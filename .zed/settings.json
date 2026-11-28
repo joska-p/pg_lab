@@ -1,4 +1,12 @@
 {
+    "terminal": {
+        "shell": {
+            "with_arguments": {
+                "program": "podman",
+                "args": ["exec", "-it", "coding-box", "zsh"]
+            }
+        }
+    },
     "lsp": {
         "oxlint": {
             "initialization_options": {
