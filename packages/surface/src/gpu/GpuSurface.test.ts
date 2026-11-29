@@ -357,3 +357,27 @@ describe('GpuSurface resource ownership — TargetPair', () => {
         expect(fakeGl.createFramebuffer).toHaveBeenCalledTimes(4);
     });
 });
+
+describe('GpuSurface context restoration callbacks', () => {
+    it('notifies subscribers in registration order with the surface instance', () => {
+        const { surface, dispatch } = createHarness();
+        const calls: string[] = [];
+
+        surface.onContextRestored((notified) => {
+            expect(notified).toBe(surface);
+            calls.push('first');
+        });
+        const unsubscribeSecond = surface.onContextRestored(() => {
+            calls.push('second');
+        });
+
+        dispatch('webglcontextrestored', {});
+        expect(calls).toEqual(['first', 'second']);
+
+        unsubscribeSecond();
+        dispatch('webglcontextrestored', {});
+        expect(calls).toEqual(['first', 'second', 'first']);
+
+        surface.destroy();
+    });
+});

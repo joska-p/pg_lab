@@ -127,4 +127,66 @@ describe('renderGpuFrame', () => {
             uniforms: undefined,
         });
     });
+
+    it('evaluates the gate once before uniforms and draw', () => {
+        const { surface } = createFakeSurface();
+        const program = fakeProgram('prog1');
+        const order: string[] = [];
+
+        renderGpuFrame({
+            surface,
+            program,
+            renderedProgram: null,
+            gate: () => {
+                order.push('gate');
+                return true;
+            },
+            uniforms: () => {
+                order.push('uniforms');
+                return {};
+            },
+            renderFrame: () => {
+                order.push('draw');
+            },
+        });
+
+        expect(order).toEqual(['gate', 'uniforms', 'draw']);
+    });
+
+    it('evaluates the gate even when a new program forces the draw', () => {
+        const { surface } = createFakeSurface();
+        const gate = vi.fn(() => false);
+        const renderFrame = vi.fn();
+
+        renderGpuFrame({
+            surface,
+            program: fakeProgram('new'),
+            renderedProgram: fakeProgram('old'),
+            gate,
+            renderFrame,
+        });
+
+        expect(gate).toHaveBeenCalledTimes(1);
+        expect(renderFrame).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not evaluate uniforms when the gate skips an already drawn program', () => {
+        const { surface } = createFakeSurface();
+        const program = fakeProgram('prog1');
+        const uniforms = vi.fn(() => ({}));
+        const renderFrame = vi.fn();
+
+        const result = renderGpuFrame({
+            surface,
+            program,
+            renderedProgram: program,
+            gate: () => false,
+            uniforms,
+            renderFrame,
+        });
+
+        expect(result).toBe(program);
+        expect(uniforms).not.toHaveBeenCalled();
+        expect(renderFrame).not.toHaveBeenCalled();
+    });
 });
