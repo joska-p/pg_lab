@@ -36,6 +36,8 @@ catalog:
 overrides:
     vite@*: 'catalog:'
 allowBuilds:
+    '@astryxdesign/cli': true
+    '@astryxdesign/core': true
     esbuild: true
 minimumReleaseAgeExclude:
     - '@voidzero-dev/vite-plus-core@1.4.0'
