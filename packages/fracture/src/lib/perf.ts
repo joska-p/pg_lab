@@ -47,7 +47,7 @@ function ema(prev: number, next: number, alpha = 0.1): number {
     return prev <= 0 ? next : prev + alpha * (next - prev);
 }
 
-/** Call once per uniforms() evaluation (i.e. once per frame per GpuCanvas). */
+/** Call once per uniforms() evaluation (i.e. once per drawn frame per GpuView). */
 export function recordFractalFrame(
     uniformsMs: number,
     w: number,
