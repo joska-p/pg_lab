@@ -8,85 +8,148 @@ export interface GpuViewRenderArgs {
     uniforms?: Record<string, UniformValue>;
 }
 
+/** Lifecycle events owned by the shell, not by callers. */
+export type GpuViewFrameCause = 'mount' | 'swap' | 'reset' | 'restore' | 'external';
+
+/** Live facts handed to the sampler once per Frame, after Surface resize and Clock update. */
+export interface GpuViewFrameFacts {
+    readonly surface: GpuSurface;
+    readonly causes: ReadonlySet<GpuViewFrameCause>;
+}
+
+/** Commands the sampler may issue without owning draw state. */
+export interface GpuViewFrameApi {
+    invalidate(reason?: GpuViewFrameCause): void;
+}
+
+/**
+ * What the caller wants drawn. `revision` is compared element-wise with `Object.is`; the Shell owns
+ * geometry, program identity and lifecycle causes, so callers only declare semantic inputs.
+ */
+export interface GpuViewFramePlan {
+    readonly revision: readonly unknown[];
+    /** Evaluated only on a Frame that is actually drawn. */
+    readonly uniforms?: () => Record<string, UniformValue>;
+    /** Replaces the default `surface.renderProgram` pass for this Frame. */
+    readonly render?: (args: GpuViewRenderArgs) => void;
+}
+
+export type GpuViewFrameSampler = (
+    frame: GpuViewFrameFacts,
+    api: GpuViewFrameApi,
+) => GpuViewFramePlan | null;
+
+interface SurfaceGeometry {
+    readonly width: number;
+    readonly height: number;
+    readonly dpr: number;
+}
+
+/**
+ * Opaque drawn-frame authority. Tests create and invalidate it, but never read or write its fields:
+ * the observable outcome is whether `renderProgram`/`render` ran.
+ */
 export interface GpuViewFrameState {
-    renderedProgram: Program | null;
-    renderedKey: unknown;
-    hasRenderedKey: boolean;
-    forceDraw: boolean;
+    drawnProgram: Program | null;
+    drawnRevision: readonly unknown[] | null;
+    drawnGeometry: SurfaceGeometry | null;
+    hasDrawn: boolean;
+    causes: Set<GpuViewFrameCause>;
 }
 
 export interface GpuViewFrameParams {
     surface: GpuSurface;
     program: Program | null;
     state: GpuViewFrameState;
-    renderKey?: unknown;
-    isSameRenderKey?: (previous: unknown, next: unknown) => boolean;
-    uniforms?: (surface: GpuSurface) => Record<string, UniformValue>;
-    renderFrame?: (args: GpuViewRenderArgs) => void;
+    /** Absent means an animated Scene: the Clock time is the revision. */
+    sample?: GpuViewFrameSampler;
 }
 
 export function createGpuViewFrameState(): GpuViewFrameState {
     return {
-        renderedProgram: null,
-        renderedKey: undefined,
-        hasRenderedKey: false,
-        forceDraw: false,
+        drawnProgram: null,
+        drawnRevision: null,
+        drawnGeometry: null,
+        hasDrawn: false,
+        causes: new Set<GpuViewFrameCause>(),
     };
 }
 
-export function invalidateGpuViewFrame(state: GpuViewFrameState): void {
-    state.forceDraw = true;
+/** Queue a one-shot redraw. N calls before a Frame coalesce into one draw. */
+export function invalidateGpuViewFrame(
+    state: GpuViewFrameState,
+    reason: GpuViewFrameCause = 'external',
+): void {
+    state.causes.add(reason);
 }
 
-function isSameKey(
-    previous: unknown,
-    next: unknown,
-    isSameRenderKey: ((previous: unknown, next: unknown) => boolean) | undefined,
-): boolean {
-    if (isSameRenderKey) {
-        return isSameRenderKey(previous, next);
+function geometryOf(surface: GpuSurface): SurfaceGeometry {
+    return { width: surface.width, height: surface.height, dpr: surface.dpr };
+}
+
+function sameGeometry(a: SurfaceGeometry | null, b: SurfaceGeometry): boolean {
+    return a !== null && a.width === b.width && a.height === b.height && a.dpr === b.dpr;
+}
+
+function sameRevision(a: readonly unknown[] | null, b: readonly unknown[]): boolean {
+    if (a === null || a.length !== b.length) {
+        return false;
     }
 
-    return Object.is(previous, next);
+    return a.every((value, index) => Object.is(value, b[index]));
+}
+
+function animatedRevision(surface: GpuSurface): GpuViewFramePlan {
+    return { revision: [surface.clock.time] };
 }
 
 /**
- * Decides whether to draw a frame and executes it. The shell owns the draw decision: a frame is
- * drawn when forced (mount/reset/restore), when the program was never drawn, or when the render key
- * changed. When no render key is provided, every frame is drawn.
+ * Pulls the caller's live inputs for this Frame, decides whether the drawn image is stale, and
+ * commits only after a successful draw. `onFrame`-style work lives in `sample`, which runs on every
+ * Frame; `uniforms` and `render` run only on a drawn Frame.
  */
-export function renderGpuViewFrame({
-    surface,
-    program,
-    state,
-    renderKey,
-    isSameRenderKey,
-    uniforms,
-    renderFrame,
-}: GpuViewFrameParams): void {
-    if (!program) {
+export function runGpuViewFrame({ surface, program, state, sample }: GpuViewFrameParams): void {
+    const api: GpuViewFrameApi = {
+        invalidate: (reason = 'external') => {
+            state.causes.add(reason);
+        },
+    };
+
+    const plan = sample
+        ? sample({ surface, causes: state.causes }, api)
+        : animatedRevision(surface);
+
+    if (!plan || !program) {
         return;
     }
 
-    const keyChanged =
-        renderKey === undefined
-            ? true
-            : !state.hasRenderedKey || !isSameKey(state.renderedKey, renderKey, isSameRenderKey);
-    const shouldDraw = state.forceDraw || program !== state.renderedProgram || keyChanged;
+    if (!Array.isArray(plan.revision)) {
+        throw new TypeError('GpuView: frame revision must be an array');
+    }
 
-    if (!shouldDraw) {
+    const geometry = geometryOf(surface);
+    const stale =
+        !state.hasDrawn ||
+        state.drawnProgram !== program ||
+        state.causes.size > 0 ||
+        !sameGeometry(state.drawnGeometry, geometry) ||
+        !sameRevision(state.drawnRevision, plan.revision);
+
+    if (!stale) {
         return;
     }
 
-    const extraUniforms = uniforms?.(surface);
-    if (renderFrame) {
-        renderFrame({ surface, program, uniforms: extraUniforms });
+    const uniforms = plan.uniforms?.();
+
+    if (plan.render) {
+        plan.render({ surface, program, uniforms });
     } else {
-        surface.renderProgram(program, extraUniforms);
+        surface.renderProgram(program, uniforms);
     }
 
-    state.renderedProgram = program;
-    state.renderedKey = renderKey;
-    state.hasRenderedKey = renderKey !== undefined;
-    state.forceDraw = false;
+    state.drawnProgram = program;
+    state.drawnRevision = [...plan.revision];
+    state.drawnGeometry = geometry;
+    state.hasDrawn = true;
+    state.causes = new Set<GpuViewFrameCause>();
 }

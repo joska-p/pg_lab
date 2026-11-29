@@ -70,15 +70,6 @@ export function getManualUniforms(
     };
 }
 
-/** Render key owned by the Manual shell: a draw is needed only when a control changes. */
-export function deriveManualRenderKey(
-    divisions: number,
-    lightness: number,
-    chroma: number,
-): string {
-    return `${divisions}|${lightness}|${chroma}`;
-}
-
 const manual = { fragmentShader };
 
 export { manual };

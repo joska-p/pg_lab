@@ -1,8 +1,7 @@
-import type { GpuSurface } from '@repo/surface/gpu/GpuSurface';
 import type { UniformValue } from '@repo/surface/gpu/types';
 import { GpuView } from '@repo/surface/react/GpuView';
 import { useCameraControls } from '@repo/surface/react/useCameraControls';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import type { RefObject } from 'react';
 
 import { WORLD_SCALE } from '../../core/camera';
@@ -13,11 +12,6 @@ import type { OrbitTextures } from '../../core/orbitTextures';
 import { computeReferenceOrbit, computeSecondaryOrbit } from '../../core/referenceOrbit';
 import type { ReferenceOrbit } from '../../core/referenceOrbit';
 import { isPerfEnabled, perfLoopEnter, perfLoopExit, recordFractalFrame } from '../../lib/perf';
-import {
-    createFractalRenderKey,
-    isSameFractalRenderKey,
-    readFractalRenderInputs,
-} from '../../lib/renderPolicy';
 import { assemble } from '../../shaders/assemble';
 import dsArithmeticChunk from '../../shaders/chunks/ds-arithmetic.glsl?raw';
 import lightingChunk from '../../shaders/chunks/lighting.glsl?raw';
@@ -162,16 +156,6 @@ function perturbationUniforms(
 
 function Perturbation() {
     const params = useParams();
-    const [size, setSize] = useState({ width: 0, height: 0 });
-    const sizeRef = useRef(size);
-    const isSameRenderKey = useCallback(
-        (previous: unknown) =>
-            isSameFractalRenderKey(
-                previous,
-                readFractalRenderInputs(params, camera, sizeRef.current),
-            ),
-        [params],
-    );
     const cameraControls = useCameraControls(camera, {
         pan: { buttons: ['left', 'middle'] },
         zoom: { speed: 1.2 },
@@ -211,51 +195,55 @@ function Perturbation() {
             {...cameraControls}
             className="h-full w-full"
             fragmentShader={perturbationShader}
-            renderKey={createFractalRenderKey(readFractalRenderInputs(params, camera, size))}
-            isSameRenderKey={isSameRenderKey}
-            onFrame={(surface) => {
-                if (
-                    surface.width !== sizeRef.current.width ||
-                    surface.height !== sizeRef.current.height
-                ) {
-                    const next = { width: surface.width, height: surface.height };
-                    sizeRef.current = next;
-                    setSize(next);
-                }
-                camera.setViewport(sizeRef.current);
-            }}
-            onContextRestored={(surface: GpuSurface) => {
-                const orbits = orbitsRef.current;
-                if (orbits) {
-                    texturesRef.current?.dispose();
-                    const textures = createOrbitTextures(surface.gl);
-                    texturesRef.current = textures;
-                    textures.upload(orbits.primary, orbits.secondary);
-                }
-            }}
-            uniforms={(surface) => {
-                const perf = isPerfEnabled();
-                const t0 = perf ? performance.now() : 0;
-                const stats: PerturbationStats = { orbitMs: 0, orbitLength: 0, maxIterations: 0 };
-                const result = perturbationUniforms(
-                    params,
-                    camera,
-                    surface.width,
-                    surface.height,
-                    surface.gl,
-                    runtime,
-                    stats,
-                );
-                if (perf) {
-                    recordFractalFrame(performance.now() - t0, surface.width, surface.height, {
-                        orbitMs: stats.orbitMs,
-                        orbitLength: stats.orbitLength,
-                        maxIterations: stats.maxIterations,
-                        zoom: camera.zoom,
-                    });
+            frame={({ surface, causes }) => {
+                if (causes.has('restore')) {
+                    const orbits = orbitsRef.current;
+                    if (orbits) {
+                        texturesRef.current?.dispose();
+                        const textures = createOrbitTextures(surface.gl);
+                        texturesRef.current = textures;
+                        textures.upload(orbits.primary, orbits.secondary);
+                    }
                 }
 
-                return result;
+                camera.setViewport({ width: surface.width, height: surface.height });
+
+                return {
+                    revision: [params, camera.getVersion()],
+                    uniforms: () => {
+                        const perf = isPerfEnabled();
+                        const t0 = perf ? performance.now() : 0;
+                        const stats: PerturbationStats = {
+                            orbitMs: 0,
+                            orbitLength: 0,
+                            maxIterations: 0,
+                        };
+                        const result = perturbationUniforms(
+                            params,
+                            camera,
+                            surface.width,
+                            surface.height,
+                            surface.gl,
+                            runtime,
+                            stats,
+                        );
+                        if (perf) {
+                            recordFractalFrame(
+                                performance.now() - t0,
+                                surface.width,
+                                surface.height,
+                                {
+                                    orbitMs: stats.orbitMs,
+                                    orbitLength: stats.orbitLength,
+                                    maxIterations: stats.maxIterations,
+                                    zoom: camera.zoom,
+                                },
+                            );
+                        }
+
+                        return result;
+                    },
+                };
             }}
         />
     );

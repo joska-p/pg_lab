@@ -1,6 +1,6 @@
 import { GpuView } from '@repo/surface/react/GpuView';
 
-import { deriveManualRenderKey, getManualUniforms, manual } from './manual';
+import { getManualUniforms, manual } from './manual';
 import { useChroma, useDivisions, useLightness } from './store';
 
 function Manual() {
@@ -11,8 +11,10 @@ function Manual() {
     return (
         <GpuView
             fragmentShader={manual.fragmentShader}
-            uniforms={() => getManualUniforms(divisions, lightness, chroma)}
-            renderKey={deriveManualRenderKey(divisions, lightness, chroma)}
+            frame={() => ({
+                revision: [divisions, lightness, chroma],
+                uniforms: () => getManualUniforms(divisions, lightness, chroma),
+            })}
         />
     );
 }

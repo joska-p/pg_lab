@@ -1,15 +1,10 @@
 import type { UniformValue } from '@repo/surface/gpu/types';
 import { GpuView } from '@repo/surface/react/GpuView';
 import { useCameraControls } from '@repo/surface/react/useCameraControls';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect } from 'react';
 
 import { computeMaxIterations } from '../../core/iterationPolicy';
 import { isPerfEnabled, perfLoopEnter, perfLoopExit, recordFractalFrame } from '../../lib/perf';
-import {
-    createFractalRenderKey,
-    isSameFractalRenderKey,
-    readFractalRenderInputs,
-} from '../../lib/renderPolicy';
 import { assemble } from '../../shaders/assemble';
 import lightingChunk from '../../shaders/chunks/lighting.glsl?raw';
 import oklchChunk from '../../shaders/chunks/oklch.glsl?raw';
@@ -61,16 +56,6 @@ function juliaUniforms(
 
 export function Julia() {
     const params = useParams();
-    const [size, setSize] = useState({ width: 0, height: 0 });
-    const sizeRef = useRef(size);
-    const isSameRenderKey = useCallback(
-        (previous: unknown) =>
-            isSameFractalRenderKey(
-                previous,
-                readFractalRenderInputs(params, camera, sizeRef.current),
-            ),
-        [params],
-    );
     const cameraControls = useCameraControls(camera, {
         pan: { buttons: ['left', 'middle'] },
         zoom: { speed: 1.2 },
@@ -91,35 +76,34 @@ export function Julia() {
             {...cameraControls}
             className="h-full w-full"
             fragmentShader={juliaShader}
-            renderKey={createFractalRenderKey(readFractalRenderInputs(params, camera, size))}
-            isSameRenderKey={isSameRenderKey}
-            onFrame={(surface) => {
-                if (
-                    surface.width !== sizeRef.current.width ||
-                    surface.height !== sizeRef.current.height
-                ) {
-                    const next = { width: surface.width, height: surface.height };
-                    sizeRef.current = next;
-                    setSize(next);
-                }
-                camera.setViewport(sizeRef.current);
-            }}
-            uniforms={(surface) => {
-                const t0 = isPerfEnabled() ? performance.now() : 0;
-                const result = juliaUniforms(params, camera, surface.width, surface.height);
-                if (isPerfEnabled()) {
-                    recordFractalFrame(performance.now() - t0, surface.width, surface.height, {
-                        maxIterations: computeMaxIterations(
-                            camera.zoom,
-                            params.iterationBase,
-                            params.iterationScale,
-                            params.iterationCap,
-                        ),
-                        zoom: camera.zoom,
-                    });
-                }
+            frame={({ surface }) => {
+                camera.setViewport({ width: surface.width, height: surface.height });
 
-                return result;
+                return {
+                    revision: [params, camera.getVersion()],
+                    uniforms: () => {
+                        const t0 = isPerfEnabled() ? performance.now() : 0;
+                        const result = juliaUniforms(params, camera, surface.width, surface.height);
+                        if (isPerfEnabled()) {
+                            recordFractalFrame(
+                                performance.now() - t0,
+                                surface.width,
+                                surface.height,
+                                {
+                                    maxIterations: computeMaxIterations(
+                                        camera.zoom,
+                                        params.iterationBase,
+                                        params.iterationScale,
+                                        params.iterationCap,
+                                    ),
+                                    zoom: camera.zoom,
+                                },
+                            );
+                        }
+
+                        return result;
+                    },
+                };
             }}
         />
     );
