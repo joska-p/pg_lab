@@ -11,6 +11,8 @@ export interface CpuSurfaceOptions {
      * back to 1 when `window` is unavailable (SSR).
      */
     dpr?: number;
+    /** Optional external clock. When omitted, the surface creates its own local Clock. */
+    clock?: Clock;
     /** Clock source for the frame loop. Defaults to `performance.now`. */
     now?: () => number;
     /** Frame scheduler. Defaults to `requestAnimationFrame`. */
@@ -48,7 +50,7 @@ export class CpuSurface {
 
         this.canvas = canvas;
         this.ctx = ctx;
-        this.clock = new Clock();
+        this.clock = options.clock ?? new Clock();
         this.#dprOverride = options.dpr;
 
         // Frame step: resize (which re-applies the DPR transform), tick the clock, then fan out to

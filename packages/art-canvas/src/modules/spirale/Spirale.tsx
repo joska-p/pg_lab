@@ -1,7 +1,7 @@
 import { GpuCanvas } from '@repo/surface/react/GpuCanvas';
 
 import spiraleFragment from './spiraleFragment.glsl?raw';
-import { useGap } from './store';
+import { clock, useGap } from './store';
 
 function Spirale() {
     const gap = useGap();
@@ -9,6 +9,7 @@ function Spirale() {
     return (
         <GpuCanvas
             fragmentShader={spiraleFragment}
+            clock={clock}
             uniforms={() => ({
                 u_gap: gap,
             })}

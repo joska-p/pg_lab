@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 
+import type { Clock } from '../core/Clock';
 import { CpuSurface } from '../cpu/CpuSurface';
 import { useLatest } from './useLatest';
 import { useNodeResource } from './useNodeResource';
@@ -19,6 +20,8 @@ export interface CpuCanvasProps extends Omit<
     onFrame?: (surface: CpuSurface) => void;
     /** Pixel ratio override. When omitted, `window.devicePixelRatio` is read each frame. */
     dpr?: number;
+    /** Optional external clock. When omitted, the surface creates its own local Clock. */
+    clock?: Clock;
     className?: string;
     style?: React.CSSProperties;
 }
@@ -33,13 +36,16 @@ export function CpuCanvas({
     onMount,
     onFrame,
     dpr,
+    clock,
     className,
     style,
     ...canvasProps
 }: CpuCanvasProps): React.ReactElement {
+    const clockRef = useLatest(clock);
+
     // Create a CpuSurface when the canvas node mounts; destroy it when it unmounts.
     const { ref, resource: surface } = useNodeResource(
-        (canvas: HTMLCanvasElement) => new CpuSurface(canvas, { dpr }),
+        (canvas: HTMLCanvasElement) => new CpuSurface(canvas, { dpr, clock: clockRef.current }),
     );
 
     // Stable references to callbacks (identity may change each render)

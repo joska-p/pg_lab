@@ -1,3 +1,4 @@
+import type { Clock } from '@repo/surface/core/Clock';
 import type { TargetPair } from '@repo/surface/gpu/TargetPair';
 import type { Program, ShaderError, GpuSurface } from '@repo/surface/react/GpuCanvas';
 import { GpuCanvas } from '@repo/surface/react/GpuCanvas';
@@ -9,7 +10,6 @@ import type { PostProcessEffectId } from '../postProcessing/effects';
 import { needsRender } from '../renderer/renderGate';
 import type { RenderKey } from '../renderer/renderGate';
 import { getActiveEffectsKey } from '../stores/postProcessingStore';
-import type { SurfaceClock } from '../stores/surfaceStore';
 
 interface RandomArtCanvasProps {
     /** Fragment shader source code (Shadertoy image shader) from randomart-core. */
@@ -18,13 +18,13 @@ interface RandomArtCanvasProps {
     animated?: boolean;
     /** Active post-processing effects. */
     activeEffects?: Readonly<Partial<Record<PostProcessEffectId, boolean>>>;
+    /** Animation clock shared with the experiment controls. */
+    clock?: Clock;
     /**
      * Callback invoked whenever shader compilation succeeds (null/undefined) or fails
      * (ShaderError).
      */
     onShaderError?: (error: ShaderError | null | undefined) => void;
-    /** Callback connecting the surface clock to the UI store. */
-    onClockStore?: (clockStore: SurfaceClock) => void;
 }
 
 interface PipelineResources {
@@ -73,8 +73,8 @@ export function RandomArtCanvas({
     fragmentShader,
     animated = true,
     activeEffects,
+    clock,
     onShaderError,
-    onClockStore,
 }: RandomArtCanvasProps) {
     const lastRenderRef = useRef<RenderKey | null>(null);
     const pipelineRef = useRef<PipelineResources | null>(null);
@@ -178,14 +178,8 @@ export function RandomArtCanvas({
                             u_resolution: [surface.deviceWidth, surface.deviceHeight],
                         });
                     }}
+                    clock={clock}
                     onShaderError={onShaderError}
-                    onMount={(surface) => {
-                        onClockStore?.({
-                            get time() {
-                                return surface.clock.time;
-                            },
-                        });
-                    }}
                     onContextRestored={() => {
                         lastRenderRef.current = null;
                     }}

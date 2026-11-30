@@ -1,10 +1,10 @@
-import { usePlayback } from '@repo/surface/react/usePlayback';
+import { useClock } from '@repo/surface/react/useClock';
 import { Button } from '@repo/ui/components/Button';
 import { Slider } from '@repo/ui/components/Slider';
 import { space } from '@repo/ui/tokens/const.stylex';
 import * as stylex from '@stylexjs/stylex';
 
-import { setGap, useGap } from './store';
+import { clock, setGap, useGap } from './store';
 
 const styles = stylex.create({
     actions: {
@@ -16,11 +16,11 @@ const styles = stylex.create({
 
 function SpiraleControls() {
     const gap = useGap();
-    const { isPlaying, togglePlay } = usePlayback();
+    useClock(clock);
 
     return (
         <div {...stylex.props(styles.actions)}>
-            <Button onClick={togglePlay}>{isPlaying ? 'Pause' : 'Play'}</Button>
+            <Button onClick={() => clock.togglePlay()}>{clock.isPlaying ? 'Pause' : 'Play'}</Button>
             <Slider
                 label="Gap"
                 value={gap}

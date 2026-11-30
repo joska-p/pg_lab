@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 
+import type { Clock } from '../core/Clock';
 import { GpuSurface } from '../gpu/GpuSurface';
 import type { Program } from '../gpu/Program';
 import type { ShaderError } from '../gpu/ShaderError';
@@ -8,7 +9,6 @@ import type { RenderFrameArgs } from './renderGpuFrame';
 import { renderGpuFrame } from './renderGpuFrame';
 import { useLatest } from './useLatest';
 import { useNodeResource } from './useNodeResource';
-import { usePlaybackStore } from './usePlayback';
 
 export type { UniformValue, ShaderError, GpuSurface, Program, RenderFrameArgs };
 
@@ -55,6 +55,8 @@ export interface GpuCanvasProps extends Omit<
     onFrame?: (surface: GpuSurface) => void;
     /** Called when the WebGL context is restored. */
     onContextRestored?: (surface: GpuSurface) => void;
+    /** Optional external clock. When omitted, the surface creates its own local Clock. */
+    clock?: Clock;
     className?: string;
     style?: React.CSSProperties;
 }
@@ -62,8 +64,8 @@ export interface GpuCanvasProps extends Omit<
 /**
  * GpuCanvas — a fullscreen WebGL2 canvas driven by a Shadertoy-compatible fragment shader.
  *
- * Auto-injects: `iResolution`, `iTime`, `iTimeDelta`, `iFrame`, `iMouse`. Syncs play/pause and
- * reset with the nearest PlaybackProvider, falling back to the global playback store.
+ * Auto-injects: `iResolution`, `iTime`, `iTimeDelta`, `iFrame`, `iMouse`. Pass `clock` to share
+ * playback control with sibling UI controls; otherwise the surface owns an isolated local clock.
  */
 export function GpuCanvas({
     fragmentShader,
@@ -74,23 +76,17 @@ export function GpuCanvas({
     onMount,
     onFrame,
     onContextRestored,
+    clock,
     className,
     style,
     ...canvasProps
 }: GpuCanvasProps): React.ReactElement {
-    const playbackStore = usePlaybackStore();
-    const playbackStoreRef = useLatest(playbackStore);
+    const clockRef = useLatest(clock);
 
     // Create a GpuSurface when the canvas node mounts; destroy it when it unmounts.
-    // Apply the current playback state immediately so the clock never runs ahead
-    // of the playback store — even before the sync effect fires.
-    const { ref, resource: surface } = useNodeResource((canvas: HTMLCanvasElement) => {
-        const s = new GpuSurface(canvas);
-        if (!playbackStoreRef.current.isPlaying) {
-            s.clock.pause();
-        }
-        return s;
-    });
+    const { ref, resource: surface } = useNodeResource(
+        (canvas: HTMLCanvasElement) => new GpuSurface(canvas, { clock: clockRef.current }),
+    );
 
     // Stable references to callbacks (identity may change each render)
     const uniformsRef = useLatest(uniforms);
@@ -159,39 +155,16 @@ export function GpuCanvas({
     }, [surface, fragmentShader, onShaderErrorRef]);
 
     // -------------------------------------------------------------------------
-    // Sync playback store → surface clock
+    // Force one redraw when the clock is reset (e.g. while paused)
     useEffect(() => {
         if (!surface) {
             return;
         }
 
-        // Apply current state immediately
-        if (playbackStore.isPlaying) {
-            surface.clock.play();
-        } else {
-            surface.clock.pause();
-        }
-
-        // Subscribe to play/pause state changes
-        const unsubState = playbackStore.subscribe(() => {
-            if (playbackStore.isPlaying) {
-                surface.clock.play();
-            } else {
-                surface.clock.pause();
-            }
-        });
-
-        // Subscribe to reset signals
-        const unsubReset = playbackStore.onReset(() => {
-            surface.clock.reset();
+        return surface.clock.onReset(() => {
             renderedProgramRef.current = null;
         });
-
-        return () => {
-            unsubState();
-            unsubReset();
-        };
-    }, [surface, playbackStore]);
+    }, [surface]);
 
     // -------------------------------------------------------------------------
     // Animation frame loop

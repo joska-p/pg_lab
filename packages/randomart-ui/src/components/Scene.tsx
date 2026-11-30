@@ -1,17 +1,21 @@
+import type { Clock } from '@repo/surface/core/Clock';
 import { useEffect } from 'react';
 
 import { useCompiledShader } from '../stores/artworkStore';
 import { useActiveEffects } from '../stores/postProcessingStore';
-import { attachClock, detachSurface, setShaderError } from '../stores/surfaceStore';
+import { setShaderError } from '../stores/surfaceStore';
 import { AppErrorBoundary } from './AppErrorBoundary';
 import { RandomArtCanvas } from './RandomArtCanvas';
 
-export function Scene() {
+interface SceneProps {
+    readonly clock: Clock;
+}
+
+export function Scene({ clock }: SceneProps) {
     const compiledShader = useCompiledShader();
     const activeEffects = useActiveEffects();
 
-    // The canvas and its clock only exist while this surface is mounted (StrictMode remounts too).
-    useEffect(() => detachSurface, []);
+    useEffect(() => () => setShaderError(null), []);
 
     return (
         <AppErrorBoundary>
@@ -19,8 +23,8 @@ export function Scene() {
                 fragmentShader={compiledShader.source}
                 animated={compiledShader.animated}
                 activeEffects={activeEffects}
+                clock={clock}
                 onShaderError={setShaderError}
-                onClockStore={attachClock}
             />
         </AppErrorBoundary>
     );

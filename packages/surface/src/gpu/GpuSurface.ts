@@ -14,6 +14,11 @@ export type { UniformValue, RenderTargetOptions };
 type FrameCallback = (surface: GpuSurface) => void;
 type ContextRestoredCallback = (surface: GpuSurface) => void;
 
+export interface GpuSurfaceOptions {
+    /** Optional external clock. When omitted, the surface creates its own local Clock. */
+    clock?: Clock;
+}
+
 /**
  * Mouse state following Shadertoy iMouse semantics. Positions are stored in CSS pixels (the input
  * space) and converted to device pixels when uploaded as `iMouse`.
@@ -74,9 +79,9 @@ export class GpuSurface {
     readonly #onPointerMove: (e: PointerEvent) => void;
     readonly #onPointerUp: (e: PointerEvent) => void;
 
-    constructor(canvas: HTMLCanvasElement) {
+    constructor(canvas: HTMLCanvasElement, options: GpuSurfaceOptions = {}) {
         this.canvas = canvas;
-        this.clock = new Clock();
+        this.clock = options.clock ?? new Clock();
 
         const gl = canvas.getContext('webgl2');
 
