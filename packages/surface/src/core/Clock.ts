@@ -72,9 +72,6 @@ export class Clock {
         this.#time += delta;
     }
 
-    // -------------------------------------------------------------------------
-    // Subscription / versioning (control state changes: play, pause, reset)
-
     /**
      * Returns the current version counter. Increments on control transitions (`play`, `pause`,
      * `reset`), not on per-frame `update` ticks.

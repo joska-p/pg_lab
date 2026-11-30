@@ -53,8 +53,6 @@ export class CpuSurface {
         this.clock = options.clock ?? new Clock();
         this.#dprOverride = options.dpr;
 
-        // Frame step: resize (which re-applies the DPR transform), tick the clock, then fan out to
-        // subscribers. Subscribers draw in CSS pixels and in an order they fully control.
         this.#loop = new FrameLoop(
             (_time, delta) => {
                 this.#resize();
@@ -65,13 +63,10 @@ export class CpuSurface {
             { now: options.now, schedule: options.schedule },
         );
 
-        // Size once up front so one-shot drawing works outside the frame loop (a later resize would
-        // otherwise reset the backing store and erase that drawing).
+        // Measure the canvas size right away so drawing outside the frame loop still works. If we
+        // waited until the first frame, a later resize would wipe that drawing.
         this.#resize();
     }
-
-    // -------------------------------------------------------------------------
-    // Public state
 
     /** Canvas width in CSS pixels. */
     get width(): number {
@@ -110,9 +105,6 @@ export class CpuSurface {
         return this.#frameCount;
     }
 
-    // -------------------------------------------------------------------------
-    // Frame loop subscription
-
     /**
      * Subscribes to the frame loop. Returns an unsubscribe function. The loop starts on the first
      * subscriber and stops on the last. The callback receives this CpuSurface instance on each
@@ -127,9 +119,6 @@ export class CpuSurface {
             callback(this);
         });
     }
-
-    // -------------------------------------------------------------------------
-    // Drawing
 
     /**
      * Clears the whole canvas, or fills it with `color`. The current transform is preserved and
@@ -162,10 +151,6 @@ export class CpuSurface {
         ctx.restore();
     }
 
-    // -------------------------------------------------------------------------
-    // Lifecycle
-
-    /** Implements the NodeDisposable interface used by `useNodeResource`. */
     dispose(): void {
         this.destroy();
     }
@@ -179,17 +164,14 @@ export class CpuSurface {
         this.#loop.dispose();
     }
 
-    // -------------------------------------------------------------------------
-    // Private
-
     #resize(): void {
         const size = measureCanvas(this.canvas, this.#dprOverride);
 
         this.#size = size;
         applyCanvasSize(this.canvas, size);
 
-        // Assigning the backing-store size resets the context state, so the DPR transform is
-        // (re)applied every frame — not only when the size changed.
+        // Changing the canvas pixel size clears its drawing settings, so we reapply the
+        // pixel-ratio transform every frame — not just when the size changes.
         this.ctx.setTransform(size.dpr, 0, 0, size.dpr, 0, 0);
     }
 }

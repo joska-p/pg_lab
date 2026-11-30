@@ -50,18 +50,15 @@ export class RenderTarget {
         return this.#fbo;
     }
 
-    /** Binds this framebuffer and sets the viewport to target dimensions. */
     bind(): void {
         this.#gl.bindFramebuffer(this.#gl.FRAMEBUFFER, this.#fbo);
         this.#gl.viewport(0, 0, this.#width, this.#height);
     }
 
-    /** Restores the default screen framebuffer. */
     unbind(): void {
         this.#gl.bindFramebuffer(this.#gl.FRAMEBUFFER, null);
     }
 
-    /** Clears the target to RGBA. Temporarily binds this framebuffer. */
     clear(r = 0, g = 0, b = 0, a = 0): void {
         if (this.#destroyed) {
             return;
@@ -73,7 +70,6 @@ export class RenderTarget {
         this.#gl.bindFramebuffer(this.#gl.FRAMEBUFFER, null);
     }
 
-    /** Resizes the target. No-op if dimensions did not change. */
     resize(width: number, height: number): void {
         if (width === this.#width && height === this.#height) {
             return;

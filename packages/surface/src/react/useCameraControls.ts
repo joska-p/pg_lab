@@ -4,9 +4,6 @@ import { useRef } from 'react';
 import type { Camera2D } from '../core/Camera2D';
 import { useLatest } from './useLatest';
 
-// ---------------------------------------------------------------------------
-// Types
-
 /** Buttons that trigger panning. Mirrors the `PointerEvent.button` values. */
 export type PanButton = 'left' | 'middle' | 'right';
 
@@ -53,9 +50,6 @@ export interface CameraControlHandlers {
     onContextMenu: (event: React.MouseEvent<HTMLCanvasElement>) => void;
 }
 
-// ---------------------------------------------------------------------------
-// Pure math helpers (exported for testing)
-
 /**
  * Maps a `PointerEvent.button` integer to a `PanButton` label. Returns `null` for buttons that have
  * no label.
@@ -81,8 +75,8 @@ export function buttonLabel(button: number): PanButton | null {
  * @returns A positive zoom factor (> 1 to zoom in, < 1 to zoom out).
  */
 export function wheelZoomFactor(deltaY: number, speed = 1.15): number {
-    // Normalize to a [-1, 1]-ish range so the speed is consistent across
-    // devices regardless of whether the browser sends 100-px or 3-line deltas.
+    // Turn the scroll amount into a small number so the zoom speed feels the same on every device,
+    // whatever units the browser reports.
     const normalizedDelta = deltaY / 100;
     return speed ** -normalizedDelta;
 }
@@ -101,9 +95,6 @@ export function wheelFocalPoint(
 ): { x: number; y: number } {
     return { x: clientX - rect.left, y: clientY - rect.top };
 }
-
-// ---------------------------------------------------------------------------
-// Hook internals
 
 const DEFAULT_PAN_BUTTONS: PanButton[] = ['middle'];
 const DEFAULT_ZOOM_SPEED = 1.15;
@@ -139,18 +130,17 @@ export function useCameraControls(
     camera: Camera2D,
     options: CameraControlsOptions = {},
 ): CameraControlHandlers {
-    // Stable refs to the latest camera and options. These are only read inside event handlers
-    // (outside render), so accessing `.current` there is React-safe.
+    // Keep references to the latest camera and options. Event handlers read them when they fire,
+    // not during rendering.
     const cameraRef = useLatest(camera);
     const optionsRef = useLatest(options);
 
-    // Mutable drag state — also only accessed in event handlers, never during render.
+    // Drag state that changes while the user drags. It is only read when an event fires, never
+    // during rendering.
     const panPointerIdRef = useRef<number | null>(null);
     const lastPosRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
 
-    // ---------------------------------------------------------------------------
-    // Handlers — recreated each render, but only read from refs at event time.
-    // This is the same pattern as useCellPainting: simple, React Compiler-compatible.
+    // Handlers are recreated each render, but only read from refs when an event fires.
 
     const onPointerDown = (event: React.PointerEvent<HTMLCanvasElement>): void => {
         const { pan } = optionsRef.current;

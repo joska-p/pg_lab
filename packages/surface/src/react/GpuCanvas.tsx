@@ -88,7 +88,8 @@ export function GpuCanvas({
         (canvas: HTMLCanvasElement) => new GpuSurface(canvas, { clock: clockRef.current }),
     );
 
-    // Stable references to callbacks (identity may change each render)
+    // Keep references to the latest callbacks so effects do not need to re-run when a callback
+    // changes.
     const uniformsRef = useLatest(uniforms);
     const renderFrameRef = useLatest(renderFrame);
     const shouldRenderRef = useLatest(shouldRender);
@@ -97,16 +98,14 @@ export function GpuCanvas({
     const onFrameRef = useLatest(onFrame);
     const onContextRestoredRef = useLatest(onContextRestored);
 
-    // Current compiled program — managed imperatively, not through effect cleanup.
-    // Kept as ref so the frame loop always reads the latest version.
+    // The program currently in use. It is updated directly instead of through effect cleanup, so
+    // the frame loop always reads the latest version.
     const programRef = useRef<Program | null>(null);
 
-    // Last program actually drawn. A never-drawn program (fresh shader swap) always gets one
-    // redraw even when `shouldRender` says no; otherwise the previous image would stay on screen.
+    // The last program that was drawn. A brand-new program always draws once, even when rendering
+    // is turned off — otherwise the old image would stay on screen.
     const renderedProgramRef = useRef<Program | null>(null);
 
-    // -------------------------------------------------------------------------
-    // onMount callback — fires once per GpuSurface instance
     useEffect(() => {
         if (!surface) {
             return;
@@ -114,8 +113,6 @@ export function GpuCanvas({
         onMountRef.current?.(surface);
     }, [surface, onMountRef]);
 
-    // -------------------------------------------------------------------------
-    // onContextRestored callback
     useEffect(() => {
         if (!surface) {
             return;
@@ -128,7 +125,6 @@ export function GpuCanvas({
         });
     }, [surface, onContextRestoredRef]);
 
-    // -------------------------------------------------------------------------
     // Compile shader whenever fragmentShader source or surface changes.
     // Strategy: on success → replace the program; on failure → keep the previous one (fallback).
     // The previous surface's program is destroyed when the surface itself is destroyed (GpuSurface.destroy).
@@ -154,8 +150,7 @@ export function GpuCanvas({
         }
     }, [surface, fragmentShader, onShaderErrorRef]);
 
-    // -------------------------------------------------------------------------
-    // Force one redraw when the clock is reset (e.g. while paused)
+    // Redraw once when the clock is reset, for example after pausing.
     useEffect(() => {
         if (!surface) {
             return;
@@ -166,15 +161,13 @@ export function GpuCanvas({
         });
     }, [surface]);
 
-    // -------------------------------------------------------------------------
-    // Animation frame loop
     useEffect(() => {
         if (!surface) {
             return;
         }
 
         return surface.onFrame((s) => {
-            // `onFrame` runs first, every frame, whether or not a draw happens below.
+            // onFrame runs every frame, whether or not a draw happens below.
             onFrameRef.current?.(s);
 
             renderedProgramRef.current = renderGpuFrame({

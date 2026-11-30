@@ -69,10 +69,8 @@ export class GpuSurface {
     #dpr = 1;
     #destroyed = false;
 
-    // iMouse state
     #mouse: MouseState = { x: 0, y: 0, clickX: 0, clickY: 0, pressed: false };
 
-    // Bound event listeners (for cleanup)
     readonly #onContextLost: (e: Event) => void;
     readonly #onContextRestored: (e: Event) => void;
     readonly #onPointerDown: (e: PointerEvent) => void;
@@ -91,7 +89,6 @@ export class GpuSurface {
 
         this.#gl = gl;
 
-        // Frame loop step: resize, tick clock, then fan out to subscribers.
         this.#loop = new FrameLoop((_time, delta) => {
             this.#resize();
             this.clock.update(delta);
@@ -99,47 +96,40 @@ export class GpuSurface {
             this.#loop.runFrameSubscribers();
         });
 
-        // Context loss handling
         this.#onContextLost = (e: Event) => {
             e.preventDefault();
         };
 
         this.#onContextRestored = () => {
-            // Re-initialize all tracked programs
             for (const program of this.#programs) {
                 try {
                     program.reinitialize();
                 } catch {
-                    // If a program can't be restored, skip it gracefully
+                    // If a program cannot be restored, move on to the next one
                 }
             }
 
-            // Re-initialize all tracked render targets
             for (const target of this.#renderTargets) {
                 try {
                     target.reinitialize();
                 } catch {
-                    // Skip gracefully — a failed target is unusable but shouldn't crash the restore
+                    // If a target cannot be restored, keep going — one bad target must not stop the whole restore
                 }
             }
 
-            // Re-initialize all tracked target pairs
             for (const pair of this.#targetPairs) {
                 try {
                     pair.reinitialize();
-                } catch {
-                    // Skip gracefully
-                }
+                } catch {}
             }
 
-            // Notify listeners
             const snapshot = new Set(this.#contextRestoredCallbacks);
             for (const cb of snapshot) {
                 cb(this);
             }
         };
 
-        // Mouse tracking for iMouse (Y is flipped: Shadertoy origin is bottom-left)
+        // Track the mouse position. Flip the vertical axis because the screen origin is top-left, not bottom-left.
         this.#onPointerDown = (e: PointerEvent) => {
             this.canvas.setPointerCapture(e.pointerId);
             const rect = this.canvas.getBoundingClientRect();
@@ -162,7 +152,7 @@ export class GpuSurface {
         };
 
         this.#onPointerUp = () => {
-            // On release: xy goes to 0,0 but clickX/Y keeps last click position
+            // On release, reset the current position to 0,0 but remember where the last click was.
             this.#mouse = { ...this.#mouse, x: 0, y: 0, pressed: false };
         };
 
@@ -172,9 +162,6 @@ export class GpuSurface {
         canvas.addEventListener('pointermove', this.#onPointerMove);
         canvas.addEventListener('pointerup', this.#onPointerUp);
     }
-
-    // -------------------------------------------------------------------------
-    // Public state
 
     get gl(): WebGL2RenderingContext {
         return this.#gl;
@@ -216,9 +203,6 @@ export class GpuSurface {
     get frameCount(): number {
         return this.#frameCount;
     }
-
-    // -------------------------------------------------------------------------
-    // Program API
 
     /**
      * Compiles a Shadertoy-compatible fragment shader. Throws `ShaderError` on failure. The
@@ -329,9 +313,6 @@ export class GpuSurface {
         target.unbind();
     }
 
-    // -------------------------------------------------------------------------
-    // Frame loop subscription
-
     /**
      * Subscribe to the frame loop. Returns an unsubscribe function. The loop starts on the first
      * subscriber and stops on the last. The callback receives this GpuSurface instance on each
@@ -350,9 +331,6 @@ export class GpuSurface {
             this.#contextRestoredCallbacks.delete(cb);
         };
     }
-
-    // -------------------------------------------------------------------------
-    // Lifecycle
 
     /** Implements StackDisposable interface for useNodeResource compatibility. */
     dispose(): void {
@@ -391,9 +369,6 @@ export class GpuSurface {
         this.canvas.removeEventListener('pointermove', this.#onPointerMove);
         this.canvas.removeEventListener('pointerup', this.#onPointerUp);
     }
-
-    // -------------------------------------------------------------------------
-    // Private
 
     #resize(): void {
         const size = measureCanvas(this.canvas);

@@ -48,12 +48,11 @@ export function CpuCanvas({
         (canvas: HTMLCanvasElement) => new CpuSurface(canvas, { dpr, clock: clockRef.current }),
     );
 
-    // Stable references to callbacks (identity may change each render)
+    // Keep references to the latest callbacks so effects do not need to re-run when a callback
+    // changes.
     const onMountRef = useLatest(onMount);
     const onFrameRef = useLatest(onFrame);
 
-    // -------------------------------------------------------------------------
-    // onMount callback — fires once per CpuSurface instance
     useEffect(() => {
         if (!surface) {
             return;
@@ -61,8 +60,6 @@ export function CpuCanvas({
         onMountRef.current?.(surface);
     }, [surface, onMountRef]);
 
-    // -------------------------------------------------------------------------
-    // Animation frame loop — only runs when a frame callback is actually provided
     const needsFrameLoop = onFrame !== undefined;
 
     useEffect(() => {

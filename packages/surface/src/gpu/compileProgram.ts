@@ -25,7 +25,6 @@ void main() {
  * already contains `void main()`, it is used as-is (with version + preamble injected).
  */
 function wrapFragmentShader(source: string): string {
-    // Strip existing #version directive (we always inject 300 es)
     const stripped = source.replace(/^\uFEFF/, '').replace(/^\s*#version\s+\d+\s+\w+\s*/m, '');
 
     const hasMain = /void\s+main\s*\(/.test(stripped);
@@ -59,7 +58,7 @@ function wrapFragmentShader(source: string): string {
     }
 
     // Shadertoy path: wrap mainImage into main().
-    // Stage output and inputs MUST be declared at file scope for the generated main().
+    // These declarations must appear at the top of the file so the generated main() can use them.
     const preamble = [
         'precision highp float;',
         '',
@@ -156,7 +155,6 @@ export function compileProgram(
     gl.deleteShader(vertexShader);
     gl.deleteShader(fragmentShader);
 
-    // Collect active uniforms
     const uniforms = new Map<string, UniformEntry>();
     const activeUniforms = gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS);
     const numUniforms = typeof activeUniforms === 'number' ? activeUniforms : 0;

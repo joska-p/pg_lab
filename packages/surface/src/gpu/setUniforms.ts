@@ -1,11 +1,9 @@
 import type { UniformData, UniformEntry, UniformValue } from './types';
 
 /**
- * Discriminates on the numeric side on purpose: `WebGLTexture` is an empty interface in lib.dom, so
- * a guard targeting it would make every other union member assignable to it and narrow to `never`.
- *
- * Uses `ArrayBuffer.isView` to catch all TypedArray subtypes (Float32Array, Int32Array, Uint8Array,
- * etc.) without enumerating them explicitly. Plain JS arrays and scalars are covered separately.
+ * Checks whether a value is numeric data (a number, an array, or a typed array) rather than a
+ * texture. It treats all typed arrays the same way without listing each one, and handles plain
+ * arrays and single numbers separately.
  */
 function isUniformData(value: UniformValue): value is UniformData {
     return typeof value === 'number' || Array.isArray(value) || ArrayBuffer.isView(value);
@@ -102,6 +100,12 @@ function setData(gl: WebGL2RenderingContext, entry: UniformEntry, value: Uniform
         setVector(gl, entry, value);
     }
 }
+
+/**
+ * Uploads uniforms; names with no matching active uniform are silently ignored, so one map can feed
+ * programs with different uniform sets. Textures are only bound to `sampler2D` uniforms and take
+ * consecutive texture units in iteration order.
+ */
 
 function setTexture(
     gl: WebGL2RenderingContext,

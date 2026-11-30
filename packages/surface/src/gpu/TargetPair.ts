@@ -17,7 +17,9 @@ export class TargetPair {
     readonly #a: RenderTarget;
     readonly #b: RenderTarget;
     readonly #onDestroy: TargetPairDestroyHook | undefined;
-    #pingPong = 0; // 0: read=a, write=b; 1: read=b, write=a
+    static readonly #READ_A_WRITE_B = 0; // reads from #a, writes to #b
+    static readonly #READ_B_WRITE_A = 1; // reads from #b, writes to #a
+    #pingPong = TargetPair.#READ_A_WRITE_B;
     #destroyed = false;
 
     constructor(
@@ -34,11 +36,11 @@ export class TargetPair {
     }
 
     get read(): RenderTarget {
-        return this.#pingPong === 0 ? this.#a : this.#b;
+        return this.#pingPong === TargetPair.#READ_A_WRITE_B ? this.#a : this.#b;
     }
 
     get write(): RenderTarget {
-        return this.#pingPong === 0 ? this.#b : this.#a;
+        return this.#pingPong === TargetPair.#READ_A_WRITE_B ? this.#b : this.#a;
     }
 
     get width(): number {
@@ -49,9 +51,11 @@ export class TargetPair {
         return this.#a.height;
     }
 
-    /** Exchanges the read and write targets. */
     swap(): void {
-        this.#pingPong = 1 - this.#pingPong;
+        this.#pingPong =
+            this.#pingPong === TargetPair.#READ_A_WRITE_B
+                ? TargetPair.#READ_B_WRITE_A
+                : TargetPair.#READ_A_WRITE_B;
     }
 
     /**
@@ -75,7 +79,6 @@ export class TargetPair {
         this.swap();
     }
 
-    /** Uploads raw RGBA bytes (width * height * 4) into both targets. */
     initPixels(rgba: Uint8Array): void {
         const gl = this.#gl;
         for (const target of [this.#a, this.#b]) {
@@ -94,7 +97,6 @@ export class TargetPair {
         }
     }
 
-    /** Uploads a 1-byte per cell grid into both targets (R = state, G = 0, B = 0, A = 255). */
     initFromGrid(stateGrid: Uint8Array): void {
         const rgba = new Uint8Array(stateGrid.length * 4);
         for (let i = 0; i < stateGrid.length; i++) {
@@ -107,14 +109,12 @@ export class TargetPair {
         this.initPixels(rgba);
     }
 
-    /** Resizes both targets. No-op if dimensions did not change. Resets ping-pong. */
     resize(width: number, height: number): void {
         this.#a.resize(width, height);
         this.#b.resize(width, height);
-        this.#pingPong = 0;
+        this.#pingPong = TargetPair.#READ_A_WRITE_B;
     }
 
-    /** Clears both targets to RGBA. */
     clear(r = 0, g = 0, b = 0, a = 0): void {
         this.#a.clear(r, g, b, a);
         this.#b.clear(r, g, b, a);

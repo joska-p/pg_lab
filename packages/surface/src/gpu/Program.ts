@@ -42,13 +42,11 @@ export class Program {
         this.#gl.bindVertexArray(this.#vao);
     }
 
-    /** Uploads a set of uniforms. Names not present in the program are silently ignored. */
     setUniforms(values: Record<string, UniformValue>): void {
         this.#gl.useProgram(this.#compiled.program);
         setUniforms(this.#gl, this.#compiled.uniforms, values);
     }
 
-    /** Renders the fullscreen triangle with the given viewport dimensions. */
     render(width: number, height: number): void {
         this.#gl.useProgram(this.#compiled.program);
         this.#gl.bindVertexArray(this.#vao);
@@ -56,7 +54,6 @@ export class Program {
         this.#gl.drawArrays(this.#gl.TRIANGLES, 0, 3);
     }
 
-    /** Re-compiles the program (e.g. after context loss). Idempotent if already destroyed. */
     reinitialize(): void {
         if (this.#destroyed) {
             return;
@@ -72,7 +69,6 @@ export class Program {
         this.#vao = this.#gl.createVertexArray();
     }
 
-    /** Idempotent: releases GPU resources and notifies the owner exactly once. */
     destroy(): void {
         if (this.#destroyed) {
             return;

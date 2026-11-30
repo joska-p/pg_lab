@@ -34,19 +34,16 @@ type Subscriber = () => void;
  * did not change.
  */
 export class Camera2D {
-    // Public readable state (mutated only through the mutation methods below)
     #x: number;
     #y: number;
     #zoom: number;
 
-    // Constructor-locked bounds
     readonly #minZoom: number;
     readonly #maxZoom: number;
 
     // Viewport (optional; needed for `aspect`)
     #viewport: Viewport | null = null;
 
-    // Subscription / versioning
     #version = 0;
     readonly #subscribers = new Set<Subscriber>();
 
@@ -57,9 +54,6 @@ export class Camera2D {
         this.#y = options?.y ?? 0;
         this.#zoom = this.#clampZoom(options?.zoom ?? 1);
     }
-
-    // -------------------------------------------------------------------------
-    // Public readable state
 
     get x(): number {
         return this.#x;
@@ -81,10 +75,6 @@ export class Camera2D {
         return this.#maxZoom;
     }
 
-    // -------------------------------------------------------------------------
-    // Coordinate transforms
-
-    /** Converts a CSS screen-space point to world-space. */
     screenToWorld(screen: Point2D): Point2D {
         return {
             x: (screen.x - this.#x) / this.#zoom,
@@ -92,7 +82,6 @@ export class Camera2D {
         };
     }
 
-    /** Converts a world-space point to CSS screen-space. */
     worldToScreen(world: Point2D): Point2D {
         return {
             x: world.x * this.#zoom + this.#x,
@@ -100,17 +89,12 @@ export class Camera2D {
         };
     }
 
-    // -------------------------------------------------------------------------
-    // Mutation methods
-
-    /** Translates the camera by (dx, dy) in CSS pixels. */
     panBy(dx: number, dy: number): void {
         this.#x += dx;
         this.#y += dy;
         this.#bump();
     }
 
-    /** Moves the camera so the world origin (0, 0) maps to screen position (x, y). */
     panTo(x: number, y: number): void {
         if (x === this.#x && y === this.#y) {
             return;
@@ -168,7 +152,6 @@ export class Camera2D {
         }
     }
 
-    /** Resets the camera to the given state (or to the initial defaults from the constructor). */
     reset(state?: { x?: number; y?: number; zoom?: number }): void {
         const nx = state?.x ?? 0;
         const ny = state?.y ?? 0;
@@ -184,27 +167,18 @@ export class Camera2D {
         this.#bump();
     }
 
-    // -------------------------------------------------------------------------
-    // Viewport
-
-    /** Sets the CSS viewport used for `aspect`. */
     setViewport(viewport: Viewport): void {
         this.#viewport = viewport;
     }
 
-    /** Returns the current CSS viewport, or null if none has been set. */
     getViewport(): Viewport | null {
         return this.#viewport;
     }
 
-    /** Aspect ratio (width / height) of the current viewport, or 1 if no viewport is set. */
     get aspect(): number {
         const v = this.#viewport;
         return v && v.height > 0 ? v.width / v.height : 1;
     }
-
-    // -------------------------------------------------------------------------
-    // Subscription / versioning
 
     /**
      * Returns the current version counter. Increments on every mutation that changes the state.
@@ -225,9 +199,6 @@ export class Camera2D {
         };
     }
 
-    // -------------------------------------------------------------------------
-    // Private helpers
-
     #clampZoom(z: number): number {
         return Math.min(Math.max(z, this.#minZoom), this.#maxZoom);
     }
@@ -241,8 +212,8 @@ export class Camera2D {
         }
 
         if (focal) {
-            // Keep the world point under `focal` fixed:
-            //   world = (focal - pan) / zoom  →  pan = focal - world * nextZoom
+            // Keep the point under the cursor still on screen while zooming:
+            //   pan = focal - world * nextZoom
             const worldX = (focal.x - this.#x) / this.#zoom;
             const worldY = (focal.y - this.#y) / this.#zoom;
             this.#x = focal.x - worldX * nextZoom;

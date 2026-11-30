@@ -46,9 +46,9 @@ export function measureCanvas(canvas: HTMLCanvasElement, dpr?: number): CanvasSi
 }
 
 /**
- * Applies the physical size to the canvas backing store. Assigning `canvas.width`/`height` resets
- * the context state, so it is only done when the size actually changes — callers must re-apply
- * their transform afterwards.
+ * Sets the canvas pixel size to match the given size. Changing the canvas pixel size clears its
+ * drawing settings, so this only writes when the size actually changed. Callers must reapply their
+ * drawing transform after calling this.
  */
 export function applyCanvasSize(canvas: HTMLCanvasElement, size: CanvasSize): void {
     if (canvas.width !== size.deviceWidth) {

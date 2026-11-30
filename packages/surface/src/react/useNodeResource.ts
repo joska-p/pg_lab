@@ -30,7 +30,7 @@ export function useNodeResource<N extends Element, R extends NodeDisposable>(
     // The resource created from that node (null while not ready).
     const [resource, setResource] = useState<R | null>(null);
 
-    // Keep the latest `create` without making the effect re-run on every render.
+    // Keep the latest factory so the effect does not need to re-run whenever the factory changes.
     const createRef = useLatest(create);
 
     useEffect(() => {
