@@ -6,7 +6,7 @@ import { Controls } from './components/Controls';
 import { Scene } from './components/Scene';
 
 export function Experiment() {
-    // Randomart starts paused by experiment choice, scoped to this experiment instance.
+    // The randomart experiment begins paused, and this setting only applies to this experiment.
     const [clock] = useState(() => new Clock({ isPlaying: false }));
 
     return (

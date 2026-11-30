@@ -33,7 +33,7 @@ export function clampExportSize(requested: number, limits: ArrayLike<number>): n
 /** Render the shader once and encode the result as a PNG. Failures are thrown. */
 export async function renderToBlob(options: OffscreenRenderOptions): Promise<Blob> {
     const canvas = new OffscreenCanvas(1, 1);
-    // `preserveDrawingBuffer` is safe here: this context lives for one frame.
+    // It is safe to keep the drawing buffer because this drawing context is used for a single frame only.
     const gl = canvas.getContext('webgl2', {
         alpha: false,
         antialias: false,
@@ -66,7 +66,7 @@ export async function renderToBlob(options: OffscreenRenderOptions): Promise<Blo
         });
         program.render(side, side);
 
-        // `return await` is required: the context must stay alive until the blob exists.
+        // We wait for the image to be created before closing the drawing context.
         return await canvas.convertToBlob({ type: 'image/png' });
     } finally {
         program?.destroy();

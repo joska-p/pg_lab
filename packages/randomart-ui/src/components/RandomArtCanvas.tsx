@@ -143,11 +143,8 @@ export function RandomArtCanvas({
 
                         const { pair, programs } = pipeline;
 
-                        // Pass 1: Render the base shader into offscreen target pair.write
                         surface.renderTo(pair.write, program, uniforms);
                         pair.swap();
-
-                        // Intermediate passes (if any)
                         for (let i = 0; i < activeList.length - 1; i++) {
                             const effect = activeList[i];
                             if (!effect) {
@@ -166,7 +163,6 @@ export function RandomArtCanvas({
                             pair.swap();
                         }
 
-                        // Final pass: Draw into the default framebuffer (canvas)
                         let finalProgram = programs.get(finalEffect.id);
                         if (!finalProgram) {
                             finalProgram = surface.createProgram(finalEffect.fragmentShader);

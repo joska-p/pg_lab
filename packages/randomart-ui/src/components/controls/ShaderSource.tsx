@@ -39,8 +39,8 @@ export function ShaderSource() {
     const [feedback, setFeedback] = useState<string | null>(null);
     const popoverRef = useRef<HTMLDivElement>(null);
 
-    // `popover="manual"` has no light dismiss and no Escape handling: the browser only manages it
-    // when it is `auto`. Provide both while it is open.
+    // A manual popover does not close on its own or when the user presses Escape; the browser only
+    // does that for an automatic popover. We handle both while it is open.
     useEffect(() => {
         if (!open) {
             return;
@@ -63,7 +63,7 @@ export function ShaderSource() {
                 return;
             }
 
-            // The invoker already toggles the popover on click; closing it here would reopen it.
+            // The button that opens the popover already toggles it when clicked; closing it here would open it again.
             if (target.closest(`[popovertarget="${POPOVER_ID}"]`)) {
                 return;
             }
@@ -99,7 +99,7 @@ export function ShaderSource() {
             await navigator.clipboard.writeText(compiledShader.source);
             setFeedback('Copied');
         } catch {
-            // Clipboard API can fail (permissions, context).
+            // Copying to the clipboard may fail, for example because of permissions or the browser context.
             setFeedback('Copy failed');
         }
     }

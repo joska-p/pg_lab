@@ -26,8 +26,8 @@ export function GrammarSelect() {
     const presetId = presetOf(grammar);
     const preset = presetId ? getGrammarPreset(presetId) : CUSTOM_PRESET;
 
-    // "Custom" is a status, not a choice: only offer it while the grammar is actually custom.
-    // Presets stay listed so the user can always jump back to one.
+    // "Custom" means the user is editing the grammar by hand, so we only show it then. The presets
+    // stay listed so the user can always switch back to one.
     const options: readonly { value: PresetOptionValue; label: string }[] =
         presetId === undefined ? [...PRESET_OPTIONS, CUSTOM_OPTION] : PRESET_OPTIONS;
 
@@ -44,7 +44,7 @@ export function GrammarSelect() {
                             return;
                         }
 
-                        // Applying a preset keeps the current seed and applies its suggested space.
+                        // Choosing a preset keeps the current seed and uses the preset's suggested colour space.
                         applyPreset(getGrammarPreset(id));
                     }}
                 />

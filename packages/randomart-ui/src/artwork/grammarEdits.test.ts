@@ -31,13 +31,13 @@ describe('withMinDepth / withMaxNodes (G1: weights {add:1, x:1}, minDepth 2, max
 
     it('clamps minDepth to the feasible ceiling without moving maxDepth', () => {
         const next = withMinDepth(G1, 8);
-        expect(next.minDepth).toBe(4); // 2^4 - 1 = 15 <= 25 < 31 = 2^5 - 1
+        expect(next.minDepth).toBe(4); // Depth 4 needs 15 nodes, which fits in 25; depth 5 needs 31, which is too many.
         expect(next.maxDepth).toBe(8);
     });
 
     it('raises maxNodes to the minimum budget', () => {
         const next = withMaxNodes(withMinDepth(G1, 4), 5);
-        expect(next.maxNodes).toBe(15); // minimumNodes at minDepth 4
+        expect(next.maxNodes).toBe(15); // The smallest tree at depth 4 has 15 nodes.
     });
 });
 
@@ -70,7 +70,7 @@ describe('withWeight (G2: weights {neg:1, mix:1, x:1}, minDepth 5, maxDepth 6, m
 
     it('removing the last unary operator lowers minDepth to 2', () => {
         const next = withWeight(G2, 'neg', 0);
-        expect(next.minDepth).toBe(2); // mix-only: depth 3 needs 13 nodes > 10; depth 2 needs 4
+        expect(next.minDepth).toBe(2); // With only "mix" operators, depth 3 needs 13 nodes (too many for 10) but depth 2 needs only 4.
         expect(weightOf(next, 'neg')).toBe(0);
     });
 });
@@ -106,7 +106,7 @@ describe('deterministic random walk over the five edits', () => {
                     break;
                 }
             }
-            // Edits never throw: they adjust neighbouring values themselves; invariants must hold.
+            // Each edit fixes the values it touches on its own, so the grammar stays valid.
             expect(minimumNodes(grammar)).toBeLessThanOrEqual(grammar.maxNodes);
             expect(grammar.minDepth).toBeLessThanOrEqual(grammar.maxDepth);
         }

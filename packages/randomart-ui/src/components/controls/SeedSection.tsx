@@ -24,7 +24,7 @@ function SeedInput({ seed }: { readonly seed: Seed }) {
 
         setError(null);
         if (parsed === seed) {
-            setDraft(seed); // canonicalise the whitespace the user typed
+            setDraft(seed); // reset the field to a clean version of what the user typed
             return;
         }
         newSeed(parsed);

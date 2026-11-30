@@ -8,7 +8,7 @@ out vec4 o_color;
 uniform sampler2D u_source;
 uniform vec2 u_resolution;
 
-// Deterministic high-quality hash based on screen pixel coords
+// A hash that gives the same result each time, based on where the pixel is on the screen.
 float hash(vec2 p) {
     vec3 p3 = fract(vec3(p.xyx) * 0.1031);
     p3 += dot(p3, p3.yzx + 33.33);

@@ -45,7 +45,7 @@ function flush(intents: readonly Intent[]): void {
     }
 
     try {
-        // A space-only change keeps the expression: generation depends only on (grammar, seed).
+        // Changing only the colour space does not change the image itself, which is built from the grammar and seed.
         const sameExpression =
             draft.seed === artwork.seed &&
             grammarKey(draft.grammar) === grammarKey(artwork.grammar);
@@ -67,7 +67,6 @@ const enqueue = createBatcher<Intent>((run) => {
     requestAnimationFrame(run);
 }, flush);
 
-// ── selectors: the artwork is the single source of truth ───────────────────────────────────────
 export function useIsAnimated(): boolean {
     return store((state) => state.artwork.shader.animated);
 }
@@ -92,7 +91,6 @@ export function useCompiledShader() {
     return store((state) => state.artwork.shader);
 }
 
-// ── commands: each one is a producer evaluated against the latest draft ────────────────────────
 export function newSeed(seed: Seed = randomSeed()): void {
     enqueue((draft) => ({ ...draft, seed }));
 }
@@ -106,7 +104,7 @@ export function setSpace(space: ColorSpaceId): void {
 }
 
 export function randomizeGrammar(): void {
-    // Drawn now, so the producer itself stays deterministic. The current space is kept.
+    // We draw immediately so the result is predictable, and we keep the current colour space.
     const rngSeed = randomSeed();
     enqueue((draft) => ({ ...draft, grammar: drawGrammar(createRng(rngSeed)) }));
 }
