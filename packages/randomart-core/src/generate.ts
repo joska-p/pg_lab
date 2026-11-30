@@ -59,11 +59,12 @@ function drawContinuous(rng: Rng, min: number, max: number): number {
 }
 
 /**
- * Draws a value on the `step` lattice inside `[min, max]`. Only full steps are offered, so a range
- * that is not a multiple of `step` never draws a clamped partial level.
+ * Picks a value that sits on the step grid between `min` and `max`. Only whole steps are offered,
+ * so a range that is not a whole number of steps never rounds to a partial level.
  *
- * The epsilon keeps the last level reachable when floating-point error makes an exact ratio land
- * just below the next integer (`(0.3 - 0.1) / 0.1 < 2`).
+ * A tiny offset makes sure the last level can still be reached, because floating-point math can
+ * make an exact ratio fall just below the next whole number (for example `(0.3 - 0.1) / 0.1` comes
+ * out just under 2).
  */
 export function drawStepped(rng: Rng, min: number, max: number, step: number): number {
     const levelCount = Math.floor((max - min) / step + 1e-9) + 1;
@@ -108,9 +109,10 @@ function drawOperator(state: GenState, depth: number, budget: number): OpName {
         throw new RandomArtError(`No operator available at depth ${depth} within budget ${budget}`);
     }
 
-    // Keep channel roots continuous: a logic operator at the root (`gt`) forces a binary channel.
-    // Above `LOGIC_MIN_DEPTH` we simply drop logic; the fallback keeps degenerate grammars
-    // feasible rather than throwing.
+    // The top of each color channel stays continuous: a `gt` operator at the top only returns 1
+    // or -1, which would flatten the whole image to a few flat colors. Above `LOGIC_MIN_DEPTH`
+    // logic operators are left out; if none remain, the fallback keeps even small grammars
+    // working instead of failing.
     const allowed =
         depth < LOGIC_MIN_DEPTH
             ? candidates.filter((name) => getOp(name).family !== 'logic')

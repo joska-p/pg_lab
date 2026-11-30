@@ -9,12 +9,12 @@ declare const seedBrand: unique symbol;
  */
 export type Seed = string & { readonly [seedBrand]: true };
 
-/** Longest accepted seed. Keeps pathological pastes out of the hashing path. */
+/** Maximum seed length. Stops very long pasted values from slowing down the hashing step. */
 export const MAX_SEED_LENGTH = 64;
 
-/** Brands a trimmed seed whose length has already been validated. */
+/** Attaches the `Seed` marker to a string that has already been trimmed and checked for length. */
 function brandSeed(trimmed: string): Seed {
-    // `Seed` is a nominal brand over string; callers have already validated the value.
+    // `Seed` is just a string with a type marker; the caller has already confirmed the value is valid.
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion
     return trimmed as Seed;
 }

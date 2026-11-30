@@ -60,7 +60,7 @@ function readFields(
     }
 }
 
-/** Why `value` is not acceptable for `range`, or null when it is. */
+/** Returns a message explaining why `value` does not fit `range`, or null when it fits. */
 function paramProblem(range: ParamSpec, value: unknown): string | null {
     if (typeof value !== 'number' || !Number.isFinite(value)) {
         return `finite number expected, got ${String(value)}`;
@@ -125,14 +125,12 @@ export function createNode(
     const opDef = getOp(op);
     const spec = opDef.params ?? {};
 
-    // Arity assertion: catch invalid node constructions at creation time
     if (inputs.length !== opDef.arity) {
         throw new RandomArtError(
             `Operator "${op}" expects ${opDef.arity} input(s), got ${inputs.length}`,
         );
     }
 
-    // Unknown parameters are rejected here too, mirroring deserialize.
     for (const name of Object.keys(params)) {
         if (!Object.hasOwn(spec, name)) {
             throw new RandomArtError(`Operator "${op}" has no parameter "${name}"`);

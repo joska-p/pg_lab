@@ -232,8 +232,8 @@ function smoothBinary<TId extends string>(
 }
 
 /**
- * Operator registry, the single source of truth. Declaration order groups operators by family for
- * readability; `OP_NAMES` is the canonical alphabetical order used by generators and serializers.
+ * All operators are listed here, grouped by family to make the list easier to read. `OP_NAMES`
+ * lists them in alphabetical order, which generators and file writers use so results stay stable.
  */
 export const OPS = [
     {

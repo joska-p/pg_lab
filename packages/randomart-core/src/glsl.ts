@@ -1,4 +1,3 @@
-/** Seconds of `iTime` per unit of the continuous `u_phase` time. */
 export const TIME_SCALE_SECONDS = 60;
 
 /**
@@ -31,7 +30,7 @@ export const GLSL_FUNCTIONS = {
     ra_fold2: `vec2 ra_fold2(vec2 v) {
     return abs(mod(v + 3.0, 4.0) - 2.0) - 1.0;
 }`,
-    // A dedicated function keeps `sqr` reading its input once, so the DAG usage count stays exact.
+    // A separate function makes sure `sqr` reads its input only once, so the number of times each part of the tree is used stays exact.
     ra_sqr: `float ra_sqr(float value) {
     return value * value;
 }`,
