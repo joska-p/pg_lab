@@ -20,7 +20,6 @@ function parseRule<const TId extends string>({
     const birth = Array<boolean>(9).fill(false);
     const survive = Array<boolean>(9).fill(false);
 
-    // Split by slash: e.g. ['B2', 'S34', 'C8']
     const parts = notation.toUpperCase().split('/');
     const bPart = parts.find((p) => p.startsWith('B'))?.replace('B', '') ?? '';
     const sPart = parts.find((p) => p.startsWith('S'))?.replace('S', '') ?? '';

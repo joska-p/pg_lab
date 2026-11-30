@@ -33,7 +33,6 @@ void main() {
         }
     }
 
-    // --- AUTOMATON STATE LOGIC ---
     float nextState = 0.0;
     if (current == 1) {
         nextState = u_survive[neighbors] != 0 ? 1.0 / 255.0 : u_stateCount > 2 ? 2.0 / 255.0 : 0.0;
@@ -44,7 +43,6 @@ void main() {
         nextState = u_birth[neighbors] != 0 ? 1.0 / 255.0 : 0.0;
     }
 
-    // --- AGE / TRAIL ACCUMULATION LOGIC ---
     float nextAge = currentAge;
     if (nextState == 1.0 / 255.0) {
         nextAge = min(1.0, currentAge + u_ageGrowth);

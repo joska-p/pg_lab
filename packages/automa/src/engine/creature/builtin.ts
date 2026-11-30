@@ -44,7 +44,6 @@ const loaf = {
     ],
 } as const satisfies Creature;
 
-// ── Oscillators ──────────────────────────────────────────
 const blinker = {
     id: 'blinker',
     name: 'Blinker',
@@ -120,7 +119,6 @@ const pentadecathlon = {
     ],
 } as const satisfies Creature;
 
-// ── Spaceships ───────────────────────────────────────────
 // Travels diagonally across the grid
 const glider = {
     id: 'glider',
@@ -163,7 +161,6 @@ const mwss = {
     ],
 } as const satisfies Creature;
 
-// ── Methuselahs ──────────────────────────────────────────
 // 5 cells → stabilizes after 1103 generations
 const rPentomino = {
     id: 'r-pentomino',
@@ -230,7 +227,6 @@ const bHeptomino = {
     ],
 } as const satisfies Creature;
 
-// ── Infinite growth ──────────────────────────────────────
 // The first pattern discovered that grows without bound.
 // Every 30 generations it fires a new glider — population grows forever.
 const gosperGliderGun = {
@@ -284,14 +280,10 @@ export {
     beacon,
     beehive,
     bHeptomino,
-    // Oscillators
     blinker,
-    // Still lifes
     block,
     diehard,
-    // Spaceships
     glider,
-    // Infinite growth
     gosperGliderGun,
     loaf,
     lwss,
@@ -299,7 +291,6 @@ export {
     pentadecathlon,
     piHeptomino,
     pulsar,
-    // Methuselahs
     rPentomino,
     toad,
 };

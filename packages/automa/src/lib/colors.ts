@@ -53,7 +53,6 @@ function lerpColor(hexA: CssColor, hexB: CssColor, t: number): CssColor {
     return `#${((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1)}`;
 }
 
-// Computes all derived state colors given a rule's stateCount plus the dead and alive colors.
 export function computeDerivedColors(
     stateCount: number,
     deadHex: CssColor,

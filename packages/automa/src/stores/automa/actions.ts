@@ -16,8 +16,6 @@ import type { BrushMode } from './store';
 const DEAD_COLOR_FALLBACK = '#070a14';
 const ALIVE_COLOR_FALLBACK = '#d97706';
 
-// ── Engine lifecycle ──
-
 function destroySimulation(): void {
     const { engine } = automaStore.getState();
 
@@ -52,8 +50,6 @@ export function initSimulation(surface: GpuSurface): void {
     automaStore.setState({ engine });
 }
 
-// ── Playback ──
-
 export function toggleRunning(): void {
     const { engine, running } = automaStore.getState();
 
@@ -84,8 +80,6 @@ export function setSpeed(ms: number): void {
     automaStore.setState({ speedMs: ms });
 }
 
-// ── Grid editing ──
-
 export function clearGrid(): void {
     automaStore.getState().engine?.clear();
 }
@@ -102,8 +96,6 @@ export function placeCreature(column: number, row: number, id: CreatureId): void
     const creature = getCreature(id);
     automaStore.getState().engine?.placeCreature(column, row, creature);
 }
-
-// ── Rules & palette ──
 
 function recomputeDerivedColors(): void {
     const { ruleId, stateColors } = automaStore.getState();
@@ -136,8 +128,6 @@ export function setStateColor(index: number, color: CssColor): void {
         return { stateColors: computeDerivedColors(rule.stateCount, dead, alive) };
     });
 }
-
-// ── Tools ──
 
 export function setToolMode(mode: BrushMode): void {
     automaStore.setState({ toolMode: mode });
