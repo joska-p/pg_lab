@@ -1,4 +1,3 @@
-// Fractal Brownian Motion — layered noise octaves
 // Requires noise2d from preamble/noise2d.glsl
 float fbm(vec2 p, int octaves) {
     float value = 0.0;

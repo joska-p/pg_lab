@@ -88,24 +88,19 @@ const EXPERIMENTS = [
     },
 ] as const satisfies readonly Experiment[];
 
-// Derive types directly from the registry.
 export type ExperimentDefinition = (typeof EXPERIMENTS)[number];
 export type ExperimentId = ExperimentDefinition['id'];
 
-// Index experiments by ID for direct lookup.
 const experimentsById = new Map<string, ExperimentDefinition>(
     EXPERIMENTS.map((experiment) => [experiment.id, experiment]),
 );
 
-// The registry reports absence; callers own the UX default.
 export const DEFAULT_EXPERIMENT = EXPERIMENTS[0];
 
-// Resolve an experiment from an external identifier.
 export function getExperiment(id: string | undefined): ExperimentDefinition | undefined {
     return experimentsById.get(id ?? '');
 }
 
-// Select options derived from the registry.
 export const experimentOptions = EXPERIMENTS.map(({ id, label }) => ({
     value: id,
     label,

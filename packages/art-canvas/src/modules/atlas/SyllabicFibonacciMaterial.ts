@@ -107,7 +107,6 @@ export const SYLLABIC_FIBONACCI_FRAGMENT = `
     vec3 bg = getPalette(uPalette, signal / uModulo);
     vec3 shapeColor = getPalette(uPalette, 1.0);
 
-    // Subtle grid borders
     float gridLine = smoothstep(0.48, 0.5, abs(gridUv.x - 0.5)) + smoothstep(0.48, 0.5, abs(gridUv.y - 0.5));
     bg = mix(bg, bg * 1.25, gridLine * 0.12);
 

@@ -2,7 +2,6 @@ uniform float u_gap;
 
 const float TWO_PI = 6.283185307179586;
 
-// --- GLSL 3D PERLIN NOISE ---
 vec4 permute(vec4 x) {
     return mod((x * 34.0 + 1.0) * x, 289.0);
 }
@@ -60,7 +59,6 @@ float snoise(vec3 v) {
 void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     vec2 uv = (fragCoord - 0.5 * iResolution.xy) / iResolution.y;
 
-    // 1. Baseline distance for noise scaling
     float rawR = length(uv);
 
     // 2. Static Noise Vector Field (frozen noise layout for consistent print geography)
@@ -75,7 +73,6 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     // 3. Distort the coordinates
     vec2 distortedUv = uv + vec2(nX, nY) * currentStrength;
 
-    // --- ARCHIMEDEAN SPIRAL MATH ---
     float r = length(distortedUv);
     float theta = atan(distortedUv.y, distortedUv.x);
 
@@ -96,16 +93,12 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
 
     float distToLine = abs(r - spiralR);
 
-    // --- SCREEN SPACE ANTI-ALIASING ---
     float delta = fwidth(distToLine);
     float halfWidth = lineWidth * 0.5;
     float mask = 1.0 - smoothstep(halfWidth - delta, halfWidth + delta, distToLine);
 
-    // --- DRAWING PROGRESS ANIMATION ---
-    // Calculate total accumulated angle (in radians) for this specific segment of the spiral
     float totalTheta = theta + ringIndex * TWO_PI;
 
-    // Define how fast the pen draws (radians per second)
     float drawSpeed = 12.0;
     float currentMaxTheta = iTime * drawSpeed;
 
