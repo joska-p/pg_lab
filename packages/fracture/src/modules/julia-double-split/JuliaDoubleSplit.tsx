@@ -1,11 +1,12 @@
 import type { UniformValue } from '@repo/surface/gpu/types';
-import { GpuView } from '@repo/surface/react/GpuView';
+import { GpuCanvas } from '@repo/surface/react/GpuCanvas';
 import { useCameraControls } from '@repo/surface/react/useCameraControls';
 import { useEffect } from 'react';
 
 import { WORLD_SCALE } from '../../core/camera';
 import { splitDouble } from '../../core/doubleSplit';
 import { computeMaxIterations } from '../../core/iterationPolicy';
+import { useDemandRender } from '../../lib/demandRender';
 import { isPerfEnabled, perfLoopEnter, perfLoopExit, recordFractalFrame } from '../../lib/perf';
 import { assemble } from '../../shaders/assemble';
 import dsArithmeticChunk from '../../shaders/chunks/ds-arithmetic.glsl?raw';
@@ -67,6 +68,7 @@ function juliaDoubleSplitUniforms(
 
 export function JuliaDoubleSplit() {
     const params = useParams();
+    const demand = useDemandRender(params, camera);
     const cameraControls = useCameraControls(camera, {
         pan: { buttons: ['left', 'middle'] },
         zoom: { speed: 1.2 },
@@ -83,43 +85,35 @@ export function JuliaDoubleSplit() {
     }, []);
 
     return (
-        <GpuView
+        <GpuCanvas
             {...cameraControls}
             className="h-full w-full"
             fragmentShader={juliaDoubleSplitShader}
-            frame={({ surface }) => {
+            shouldRender={demand.shouldRender}
+            onMount={demand.handleMount}
+            uniforms={(surface) => {
                 camera.setViewport({ width: surface.width, height: surface.height });
 
-                return {
-                    revision: [params, camera.getVersion()],
-                    uniforms: () => {
-                        const t0 = isPerfEnabled() ? performance.now() : 0;
-                        const result = juliaDoubleSplitUniforms(
-                            params,
-                            camera,
-                            surface.width,
-                            surface.height,
-                        );
-                        if (isPerfEnabled()) {
-                            recordFractalFrame(
-                                performance.now() - t0,
-                                surface.width,
-                                surface.height,
-                                {
-                                    maxIterations: computeMaxIterations(
-                                        camera.zoom,
-                                        params.iterationBase,
-                                        params.iterationScale,
-                                        params.iterationCap,
-                                    ),
-                                    zoom: camera.zoom,
-                                },
-                            );
-                        }
+                const t0 = isPerfEnabled() ? performance.now() : 0;
+                const result = juliaDoubleSplitUniforms(
+                    params,
+                    camera,
+                    surface.width,
+                    surface.height,
+                );
+                if (isPerfEnabled()) {
+                    recordFractalFrame(performance.now() - t0, surface.width, surface.height, {
+                        maxIterations: computeMaxIterations(
+                            camera.zoom,
+                            params.iterationBase,
+                            params.iterationScale,
+                            params.iterationCap,
+                        ),
+                        zoom: camera.zoom,
+                    });
+                }
 
-                        return result;
-                    },
-                };
+                return result;
             }}
         />
     );

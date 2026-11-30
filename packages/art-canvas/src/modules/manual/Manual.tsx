@@ -1,6 +1,6 @@
-import { GpuView } from '@repo/surface/react/GpuView';
+import { GpuCanvas } from '@repo/surface/react/GpuCanvas';
 
-import { getManualUniforms, manual } from './manual';
+import { manual } from './manual';
 import { useChroma, useDivisions, useLightness } from './store';
 
 function Manual() {
@@ -9,11 +9,12 @@ function Manual() {
     const chroma = useChroma();
 
     return (
-        <GpuView
+        <GpuCanvas
             fragmentShader={manual.fragmentShader}
-            frame={() => ({
-                revision: [divisions, lightness, chroma],
-                uniforms: () => getManualUniforms(divisions, lightness, chroma),
+            uniforms={() => ({
+                uDivisions: divisions,
+                uLightness: lightness,
+                uChroma: chroma,
             })}
         />
     );

@@ -1,15 +1,15 @@
-import type { ShaderError } from '@repo/surface/react/GpuCanvas';
+import type { TargetPair } from '@repo/surface/gpu/TargetPair';
+import type { Program, ShaderError, GpuSurface } from '@repo/surface/react/GpuCanvas';
 import { GpuCanvas } from '@repo/surface/react/GpuCanvas';
 import * as stylex from '@stylexjs/stylex';
 import { useEffect, useRef } from 'react';
 
+import { POST_PROCESS_EFFECTS } from '../postProcessing/effects';
 import type { PostProcessEffectId } from '../postProcessing/effects';
-import { createPostProcessPipeline } from '../renderer/postProcessPipeline';
 import { needsRender } from '../renderer/renderGate';
 import type { RenderKey } from '../renderer/renderGate';
 import { getActiveEffectsKey } from '../stores/postProcessingStore';
-import type { SurfaceClock } from '../surfaceClock';
-import { attachSurfaceClock, detachSurfaceClock } from '../surfaceClock';
+import type { SurfaceClock } from '../stores/surfaceStore';
 
 interface RandomArtCanvasProps {
     /** Fragment shader source code (Shadertoy image shader) from randomart-core. */
@@ -23,8 +23,14 @@ interface RandomArtCanvasProps {
      * (ShaderError).
      */
     onShaderError?: (error: ShaderError | null | undefined) => void;
-    /** Live clock ref filled by mount and cleared on unmount. */
-    clockRef: { current: SurfaceClock | null };
+    /** Callback connecting the surface clock to the UI store. */
+    onClockStore?: (clockStore: SurfaceClock) => void;
+}
+
+interface PipelineResources {
+    surface: GpuSurface;
+    pair: TargetPair;
+    programs: Map<string, Program>;
 }
 
 const styles = stylex.create({
@@ -68,26 +74,16 @@ export function RandomArtCanvas({
     animated = true,
     activeEffects,
     onShaderError,
-    clockRef,
+    onClockStore,
 }: RandomArtCanvasProps) {
     const lastRenderRef = useRef<RenderKey | null>(null);
-    const pipelineRef = useRef<ReturnType<typeof createPostProcessPipeline> | null>(null);
-    if (pipelineRef.current === null) {
-        pipelineRef.current = createPostProcessPipeline();
-    }
+    const pipelineRef = useRef<PipelineResources | null>(null);
 
     useEffect(() => {
         return () => {
-            pipelineRef.current?.destroy();
             pipelineRef.current = null;
         };
     }, []);
-
-    useEffect(() => {
-        return () => {
-            detachSurfaceClock(clockRef);
-        };
-    }, [clockRef]);
 
     return (
         <div {...stylex.props(styles.parentContainer)}>
@@ -113,16 +109,82 @@ export function RandomArtCanvas({
                         return render;
                     }}
                     renderFrame={({ surface, program, uniforms }) => {
-                        pipelineRef.current?.render({
-                            surface,
-                            program,
-                            uniforms,
-                            activeEffects,
+                        if (surface.deviceWidth <= 0 || surface.deviceHeight <= 0) {
+                            return;
+                        }
+
+                        const activeList = POST_PROCESS_EFFECTS.filter(
+                            (effect) => activeEffects?.[effect.id] === true,
+                        ).sort((a, b) => a.order - b.order);
+                        const finalEffect = activeList[activeList.length - 1];
+                        if (!finalEffect) {
+                            surface.renderProgram(program, uniforms);
+                            return;
+                        }
+
+                        let pipeline = pipelineRef.current;
+                        if (!pipeline || pipeline.surface !== surface) {
+                            pipeline = {
+                                surface,
+                                pair: surface.createTargetPair(
+                                    surface.deviceWidth,
+                                    surface.deviceHeight,
+                                    { filter: 'linear' },
+                                ),
+                                programs: new Map(),
+                            };
+                            pipelineRef.current = pipeline;
+                        } else if (
+                            pipeline.pair.width !== surface.deviceWidth ||
+                            pipeline.pair.height !== surface.deviceHeight
+                        ) {
+                            pipeline.pair.resize(surface.deviceWidth, surface.deviceHeight);
+                        }
+
+                        const { pair, programs } = pipeline;
+
+                        // Pass 1: Render the base shader into offscreen target pair.write
+                        surface.renderTo(pair.write, program, uniforms);
+                        pair.swap();
+
+                        // Intermediate passes (if any)
+                        for (let i = 0; i < activeList.length - 1; i++) {
+                            const effect = activeList[i];
+                            if (!effect) {
+                                continue;
+                            }
+                            let effectProgram = programs.get(effect.id);
+                            if (!effectProgram) {
+                                effectProgram = surface.createProgram(effect.fragmentShader);
+                                programs.set(effect.id, effectProgram);
+                            }
+
+                            surface.renderTo(pair.write, effectProgram, {
+                                u_source: pair.read.texture,
+                                u_resolution: [surface.deviceWidth, surface.deviceHeight],
+                            });
+                            pair.swap();
+                        }
+
+                        // Final pass: Draw into the default framebuffer (canvas)
+                        let finalProgram = programs.get(finalEffect.id);
+                        if (!finalProgram) {
+                            finalProgram = surface.createProgram(finalEffect.fragmentShader);
+                            programs.set(finalEffect.id, finalProgram);
+                        }
+
+                        surface.renderProgram(finalProgram, {
+                            u_source: pair.read.texture,
+                            u_resolution: [surface.deviceWidth, surface.deviceHeight],
                         });
                     }}
                     onShaderError={onShaderError}
                     onMount={(surface) => {
-                        attachSurfaceClock(clockRef, surface);
+                        onClockStore?.({
+                            get time() {
+                                return surface.clock.time;
+                            },
+                        });
                     }}
                     onContextRestored={() => {
                         lastRenderRef.current = null;

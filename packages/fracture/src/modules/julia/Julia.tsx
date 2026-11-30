@@ -1,9 +1,10 @@
 import type { UniformValue } from '@repo/surface/gpu/types';
-import { GpuView } from '@repo/surface/react/GpuView';
+import { GpuCanvas } from '@repo/surface/react/GpuCanvas';
 import { useCameraControls } from '@repo/surface/react/useCameraControls';
 import { useEffect } from 'react';
 
 import { computeMaxIterations } from '../../core/iterationPolicy';
+import { useDemandRender } from '../../lib/demandRender';
 import { isPerfEnabled, perfLoopEnter, perfLoopExit, recordFractalFrame } from '../../lib/perf';
 import { assemble } from '../../shaders/assemble';
 import lightingChunk from '../../shaders/chunks/lighting.glsl?raw';
@@ -56,6 +57,7 @@ function juliaUniforms(
 
 export function Julia() {
     const params = useParams();
+    const demand = useDemandRender(params, camera);
     const cameraControls = useCameraControls(camera, {
         pan: { buttons: ['left', 'middle'] },
         zoom: { speed: 1.2 },
@@ -72,38 +74,30 @@ export function Julia() {
     }, []);
 
     return (
-        <GpuView
+        <GpuCanvas
             {...cameraControls}
             className="h-full w-full"
             fragmentShader={juliaShader}
-            frame={({ surface }) => {
+            shouldRender={demand.shouldRender}
+            onMount={demand.handleMount}
+            uniforms={(surface) => {
                 camera.setViewport({ width: surface.width, height: surface.height });
 
-                return {
-                    revision: [params, camera.getVersion()],
-                    uniforms: () => {
-                        const t0 = isPerfEnabled() ? performance.now() : 0;
-                        const result = juliaUniforms(params, camera, surface.width, surface.height);
-                        if (isPerfEnabled()) {
-                            recordFractalFrame(
-                                performance.now() - t0,
-                                surface.width,
-                                surface.height,
-                                {
-                                    maxIterations: computeMaxIterations(
-                                        camera.zoom,
-                                        params.iterationBase,
-                                        params.iterationScale,
-                                        params.iterationCap,
-                                    ),
-                                    zoom: camera.zoom,
-                                },
-                            );
-                        }
+                const t0 = isPerfEnabled() ? performance.now() : 0;
+                const result = juliaUniforms(params, camera, surface.width, surface.height);
+                if (isPerfEnabled()) {
+                    recordFractalFrame(performance.now() - t0, surface.width, surface.height, {
+                        maxIterations: computeMaxIterations(
+                            camera.zoom,
+                            params.iterationBase,
+                            params.iterationScale,
+                            params.iterationCap,
+                        ),
+                        zoom: camera.zoom,
+                    });
+                }
 
-                        return result;
-                    },
-                };
+                return result;
             }}
         />
     );

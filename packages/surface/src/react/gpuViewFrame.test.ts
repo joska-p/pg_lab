@@ -2,211 +2,148 @@ import { describe, expect, it, vi } from 'vite-plus/test';
 
 import type { GpuSurface } from '../gpu/GpuSurface';
 import type { Program } from '../gpu/Program';
-import { createGpuViewFrameState, invalidateGpuViewFrame, runGpuViewFrame } from './gpuViewFrame';
-import type { GpuViewFrameApi, GpuViewFrameFacts, GpuViewFramePlan } from './gpuViewFrame';
+import {
+    createGpuViewFrameState,
+    invalidateGpuViewFrame,
+    renderGpuViewFrame,
+} from './gpuViewFrame';
+
+function createFakeSurface(): { surface: GpuSurface; renderProgram: ReturnType<typeof vi.fn> } {
+    const renderProgram = vi.fn();
+    return { surface: { renderProgram } as unknown as GpuSurface, renderProgram };
+}
 
 function fakeProgram(name = 'prog'): Program {
     return { name } as unknown as Program;
 }
 
-function createHarness() {
-    const renderProgram = vi.fn();
-    const clock = {
-        time: 0,
-        deltaTime: 0,
-        play: vi.fn(),
-        pause: vi.fn(),
-        reset: vi.fn(),
-        update: vi.fn(),
-    };
-    const surface = {
-        width: 800,
-        height: 600,
-        dpr: 1,
-        clock,
-        renderProgram,
-    } as unknown as GpuSurface;
+describe('renderGpuViewFrame', () => {
+    it('does nothing when program is null', () => {
+        const { surface, renderProgram } = createFakeSurface();
+        const state = createGpuViewFrameState();
 
-    return { surface, renderProgram, clock };
-}
+        renderGpuViewFrame({ surface, program: null, state, renderKey: 1 });
 
-type Sampler = (frame: GpuViewFrameFacts, api: GpuViewFrameApi) => GpuViewFramePlan | null;
+        expect(renderProgram).not.toHaveBeenCalled();
+        expect(state.renderedProgram).toBeNull();
+    });
 
-describe('runGpuViewFrame', () => {
-    it('draws on Clock changes by default and skips while the Clock is frozen', () => {
-        const { surface, renderProgram, clock } = createHarness();
+    it('draws when there is no render key', () => {
+        const { surface, renderProgram } = createFakeSurface();
         const state = createGpuViewFrameState();
         const program = fakeProgram();
 
-        runGpuViewFrame({ surface, program, state });
-        runGpuViewFrame({ surface, program, state });
-        clock.time = 1;
-        runGpuViewFrame({ surface, program, state });
+        renderGpuViewFrame({ surface, program, state });
+        renderGpuViewFrame({ surface, program, state });
 
         expect(renderProgram).toHaveBeenCalledTimes(2);
     });
 
-    it('runs the sampler every Frame but evaluates uniforms only on a drawn Frame', () => {
-        const { surface, renderProgram } = createHarness();
+    it('draws once for the same render key and skips until it changes', () => {
+        const { surface, renderProgram } = createFakeSurface();
         const state = createGpuViewFrameState();
         const program = fakeProgram();
-        const sampler = vi.fn<Sampler>(() => ({
-            revision: ['same'],
-            uniforms: () => ({ u: 1 }),
-        }));
         const uniforms = vi.fn(() => ({ u: 1 }));
 
-        sampler.mockImplementation(() => ({
-            revision: ['same'],
-            uniforms,
-        }));
-
-        runGpuViewFrame({ surface, program, state, sample: sampler });
-        runGpuViewFrame({ surface, program, state, sample: sampler });
-
-        expect(sampler).toHaveBeenCalledTimes(2);
-        expect(uniforms).toHaveBeenCalledTimes(1);
-        expect(renderProgram).toHaveBeenCalledTimes(1);
-    });
-
-    it('draws once for the same revision and again when a caller input changes', () => {
-        const { surface, renderProgram } = createHarness();
-        const state = createGpuViewFrameState();
-        const program = fakeProgram();
-        let version = 0;
-        const sample: Sampler = () => ({ revision: [version] });
-
-        runGpuViewFrame({ surface, program, state, sample });
-        runGpuViewFrame({ surface, program, state, sample });
-        version = 1;
-        runGpuViewFrame({ surface, program, state, sample });
-        runGpuViewFrame({ surface, program, state, sample });
+        renderGpuViewFrame({ surface, program, state, renderKey: 'k1', uniforms });
+        renderGpuViewFrame({ surface, program, state, renderKey: 'k1', uniforms });
+        renderGpuViewFrame({ surface, program, state, renderKey: 'k2', uniforms });
 
         expect(renderProgram).toHaveBeenCalledTimes(2);
+        expect(uniforms).toHaveBeenCalledTimes(2);
     });
 
-    it('settles after a mutable input changes without a React render', () => {
-        const { surface, renderProgram } = createHarness();
+    it('forces one redraw after invalidation even when the key is unchanged', () => {
+        const { surface } = createFakeSurface();
         const state = createGpuViewFrameState();
         const program = fakeProgram();
-        let cameraVersion = 0;
-        const sample: Sampler = () => ({ revision: [cameraVersion] });
+        const renderFrame = vi.fn();
 
-        runGpuViewFrame({ surface, program, state, sample });
-        cameraVersion = 1;
-        runGpuViewFrame({ surface, program, state, sample });
-        runGpuViewFrame({ surface, program, state, sample });
+        renderGpuViewFrame({ surface, program, state, renderKey: 1, renderFrame });
+        renderGpuViewFrame({ surface, program, state, renderKey: 1, renderFrame });
+
+        invalidateGpuViewFrame(state);
+        renderGpuViewFrame({ surface, program, state, renderKey: 1, renderFrame });
+
+        expect(renderFrame).toHaveBeenCalledTimes(2);
+    });
+
+    it('forces one redraw when the program changes even when the key is unchanged', () => {
+        const { surface, renderProgram } = createFakeSurface();
+        const state = createGpuViewFrameState();
+
+        renderGpuViewFrame({ surface, program: fakeProgram('a'), state, renderKey: 'same' });
+        renderGpuViewFrame({ surface, program: fakeProgram('b'), state, renderKey: 'same' });
 
         expect(renderProgram).toHaveBeenCalledTimes(2);
+        expect(state.renderedProgram).toEqual({ name: 'b' });
     });
 
-    it('forces exactly one redraw after a lifecycle cause', () => {
-        const { surface, renderProgram } = createHarness();
+    it('uses isSameRenderKey when provided', () => {
+        const { surface, renderProgram } = createFakeSurface();
         const state = createGpuViewFrameState();
         const program = fakeProgram();
-        const sample: Sampler = () => ({ revision: ['same'] });
 
-        runGpuViewFrame({ surface, program, state, sample });
-        invalidateGpuViewFrame(state, 'restore');
-        runGpuViewFrame({ surface, program, state, sample });
-        runGpuViewFrame({ surface, program, state, sample });
+        const isSameRenderKey = (a: unknown, b: unknown) =>
+            (a as { id: string }).id === (b as { id: string }).id;
 
-        expect(renderProgram).toHaveBeenCalledTimes(2);
-    });
-
-    it('coalesces queued causes and an invalidate issued by the sampler into one draw', () => {
-        const { surface, renderProgram } = createHarness();
-        const state = createGpuViewFrameState();
-        const program = fakeProgram();
-        let invalidated = false;
-        const sample: Sampler = (_frame, api) => {
-            if (!invalidated) {
-                api.invalidate('external');
-                invalidated = true;
-            }
-            return { revision: ['same'] };
-        };
-
-        invalidateGpuViewFrame(state, 'reset');
-        invalidateGpuViewFrame(state, 'restore');
-        runGpuViewFrame({ surface, program, state, sample });
-        runGpuViewFrame({ surface, program, state, sample });
-
-        expect(renderProgram).toHaveBeenCalledTimes(1);
-    });
-
-    it('detects a Surface resize the caller never declared', () => {
-        const { surface, renderProgram } = createHarness();
-        const state = createGpuViewFrameState();
-        const program = fakeProgram();
-        const sample: Sampler = () => ({ revision: ['same'] });
-
-        runGpuViewFrame({ surface, program, state, sample });
-        (surface as { width: number }).width = 801;
-        runGpuViewFrame({ surface, program, state, sample });
-        runGpuViewFrame({ surface, program, state, sample });
-
-        expect(renderProgram).toHaveBeenCalledTimes(2);
-    });
-
-    it('forces a draw when the compiled program changes', () => {
-        const { surface, renderProgram } = createHarness();
-        const state = createGpuViewFrameState();
-        const first = fakeProgram('a');
-        const second = fakeProgram('b');
-        const sample: Sampler = () => ({ revision: ['same'] });
-
-        runGpuViewFrame({ surface, program: first, state, sample });
-        runGpuViewFrame({ surface, program: second, state, sample });
-
-        expect(renderProgram).toHaveBeenCalledTimes(2);
-    });
-
-    it('uses the render thunk and skips uniforms when nothing changed', () => {
-        const { surface, renderProgram } = createHarness();
-        const state = createGpuViewFrameState();
-        const program = fakeProgram();
-        const render = vi.fn();
-        const uniforms = vi.fn(() => ({ u: 1 }));
-        const sample: Sampler = () => ({ revision: ['same'], uniforms, render });
-
-        runGpuViewFrame({ surface, program, state, sample });
-        runGpuViewFrame({ surface, program, state, sample });
-
-        expect(render).toHaveBeenCalledTimes(1);
-        expect(uniforms).toHaveBeenCalledTimes(1);
-        expect(renderProgram).not.toHaveBeenCalled();
-    });
-
-    it('keeps the cause queued while the sampler is not ready', () => {
-        const { surface, renderProgram } = createHarness();
-        const state = createGpuViewFrameState();
-        const program = fakeProgram();
-        let ready = false;
-        const sample: Sampler = () => (ready ? { revision: ['ready'] } : null);
-
-        invalidateGpuViewFrame(state, 'restore');
-        runGpuViewFrame({ surface, program, state, sample });
-        expect(renderProgram).not.toHaveBeenCalled();
-
-        ready = true;
-        runGpuViewFrame({ surface, program, state, sample });
-        expect(renderProgram).toHaveBeenCalledTimes(1);
-    });
-
-    it('does not commit a failed draw, so the next Frame retries', () => {
-        const { surface, renderProgram } = createHarness();
-        const state = createGpuViewFrameState();
-        const program = fakeProgram();
-        const sample: Sampler = () => ({ revision: ['same'] });
-
-        renderProgram.mockImplementationOnce(() => {
-            throw new Error('draw failed');
+        renderGpuViewFrame({
+            surface,
+            program,
+            state,
+            renderKey: { id: 'a', version: 1 },
+            isSameRenderKey,
+        });
+        renderGpuViewFrame({
+            surface,
+            program,
+            state,
+            renderKey: { id: 'a', version: 2 },
+            isSameRenderKey,
+        });
+        renderGpuViewFrame({
+            surface,
+            program,
+            state,
+            renderKey: { id: 'b', version: 2 },
+            isSameRenderKey,
         });
 
-        expect(() => runGpuViewFrame({ surface, program, state, sample })).toThrow('draw failed');
-        runGpuViewFrame({ surface, program, state, sample });
-
         expect(renderProgram).toHaveBeenCalledTimes(2);
+    });
+
+    it('passes uniforms and renderFrame args on draw', () => {
+        const { surface, renderProgram } = createFakeSurface();
+        const state = createGpuViewFrameState();
+        const program = fakeProgram();
+        const renderFrame = vi.fn();
+
+        renderGpuViewFrame({
+            surface,
+            program,
+            state,
+            renderKey: 1,
+            uniforms: () => ({ u_time: 1 }),
+            renderFrame,
+        });
+
+        expect(renderFrame).toHaveBeenCalledWith({
+            surface,
+            program,
+            uniforms: { u_time: 1 },
+        });
+        expect(renderProgram).not.toHaveBeenCalled();
+    });
+
+    it('does not evaluate uniforms when draw is skipped', () => {
+        const { surface } = createFakeSurface();
+        const state = createGpuViewFrameState();
+        const program = fakeProgram();
+        const uniforms = vi.fn(() => ({ u: 1 }));
+
+        renderGpuViewFrame({ surface, program, state, renderKey: 7, uniforms });
+        renderGpuViewFrame({ surface, program, state, renderKey: 7, uniforms });
+
+        expect(uniforms).toHaveBeenCalledTimes(1);
     });
 });

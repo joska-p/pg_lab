@@ -4,7 +4,6 @@ import { useState } from 'react';
 
 import { Controls } from './components/Controls';
 import { Scene } from './components/Scene';
-import { SurfaceClockProvider } from './SurfaceClockProvider';
 
 export function Experiment() {
     // Randomart starts paused by experiment choice, scoped to this experiment instance.
@@ -12,11 +11,9 @@ export function Experiment() {
 
     return (
         <PlaybackProvider store={playbackStore}>
-            <SurfaceClockProvider>
-                <ExperimentLayout stageLabel="randomart" panel={<Controls />}>
-                    <Scene />
-                </ExperimentLayout>
-            </SurfaceClockProvider>
+            <ExperimentLayout stageLabel="randomart" panel={<Controls />}>
+                <Scene />
+            </ExperimentLayout>
         </PlaybackProvider>
     );
 }

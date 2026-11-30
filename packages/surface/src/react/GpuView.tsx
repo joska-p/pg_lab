@@ -3,20 +3,18 @@ import React, { useEffect, useRef } from 'react';
 import { GpuSurface } from '../gpu/GpuSurface';
 import type { Program } from '../gpu/Program';
 import type { ShaderError } from '../gpu/ShaderError';
-import { createGpuViewFrameState, invalidateGpuViewFrame, runGpuViewFrame } from './gpuViewFrame';
+import type { UniformValue } from '../gpu/types';
+import {
+    createGpuViewFrameState,
+    invalidateGpuViewFrame,
+    renderGpuViewFrame,
+} from './gpuViewFrame';
+import type { GpuViewRenderArgs } from './gpuViewFrame';
 import { useLatest } from './useLatest';
 import { useNodeResource } from './useNodeResource';
 import { usePlaybackStore } from './usePlayback';
 
-export type {
-    GpuViewFrameApi,
-    GpuViewFrameCause,
-    GpuViewFrameFacts,
-    GpuViewFramePlan,
-    GpuViewFrameSampler,
-    GpuViewRenderArgs,
-} from './gpuViewFrame';
-import type { GpuViewFrameSampler } from './gpuViewFrame';
+export type { GpuViewRenderArgs };
 
 export interface GpuViewProps extends Omit<
     React.CanvasHTMLAttributes<HTMLCanvasElement>,
@@ -30,28 +28,51 @@ export interface GpuViewProps extends Omit<
      */
     fragmentShader: string;
     /**
-     * Pulls this Scene's live inputs once per Frame and declares what should be drawn. Called on
-     * every Frame, even when the draw is skipped. Omit for an animated Scene: the Surface Clock
-     * time then drives the draw.
+     * Additional uniforms (on top of the auto-injected `iResolution`, `iTime`, etc.). Called only
+     * on frames that are actually drawn; return a fresh object.
      */
-    frame?: GpuViewFrameSampler;
+    uniforms?: (surface: GpuSurface) => Record<string, UniformValue>;
+    /**
+     * Custom frame render pass. When provided, replaces `surface.renderProgram(program,
+     * extraUniforms)`. Useful for multi-pass offscreen pipelines (e.g. post-processing ping-pong).
+     */
+    renderFrame?: (args: GpuViewRenderArgs) => void;
+    /**
+     * Render key owned by the shell. When it changes, the shell draws once; when it stays the same,
+     * the draw is skipped. When omitted, every frame is drawn.
+     */
+    renderKey?: unknown;
+    /** Optional key comparator. When omitted, the shell uses `Object.is`. */
+    isSameRenderKey?: (previous: unknown, next: unknown) => boolean;
     /**
      * Called when the shader fails to compile or link (`ShaderError`), or `undefined` after a
      * successful recompilation.
      */
     onShaderError?: (error: ShaderError | undefined) => void;
+    /** Called once, right after the GpuSurface is created — the right place for one-time setup. */
+    onMount?: (surface: GpuSurface) => void;
+    /** Called each frame, before the draw and before `uniforms` — even when the draw is skipped. */
+    onFrame?: (surface: GpuSurface) => void;
+    /** Called when the WebGL context is restored. */
+    onContextRestored?: (surface: GpuSurface) => void;
     className?: string;
     style?: React.CSSProperties;
 }
 
 /**
- * GpuView — additive GPU facade. The shell owns the drawn-frame state; a Scene only declares the
- * inputs that make its image stale through `frame`.
+ * GpuView — additive GPU facade. It keeps the same runtime ownership as `GpuCanvas` but moves the
+ * draw decision into the shell through `renderKey`.
  */
 export function GpuView({
     fragmentShader,
-    frame,
+    uniforms,
+    renderFrame,
+    renderKey,
+    isSameRenderKey,
     onShaderError,
+    onMount,
+    onFrame,
+    onContextRestored,
     className,
     style,
     ...canvasProps
@@ -67,8 +88,14 @@ export function GpuView({
         return s;
     });
 
-    const frameRef = useLatest(frame);
+    const uniformsRef = useLatest(uniforms);
+    const renderFrameRef = useLatest(renderFrame);
+    const renderKeyRef = useLatest(renderKey);
+    const isSameRenderKeyRef = useLatest(isSameRenderKey);
     const onShaderErrorRef = useLatest(onShaderError);
+    const onMountRef = useLatest(onMount);
+    const onFrameRef = useLatest(onFrame);
+    const onContextRestoredRef = useLatest(onContextRestored);
 
     const programRef = useRef<Program | null>(null);
     const frameStateRef = useRef(createGpuViewFrameState());
@@ -77,19 +104,19 @@ export function GpuView({
         if (!surface) {
             return;
         }
-
-        invalidateGpuViewFrame(frameStateRef.current, 'mount');
-    }, [surface]);
+        onMountRef.current?.(surface);
+    }, [surface, onMountRef]);
 
     useEffect(() => {
         if (!surface) {
             return;
         }
 
-        return surface.onContextRestored(() => {
-            invalidateGpuViewFrame(frameStateRef.current, 'restore');
+        return surface.onContextRestored((s) => {
+            invalidateGpuViewFrame(frameStateRef.current);
+            onContextRestoredRef.current?.(s);
         });
-    }, [surface]);
+    }, [surface, onContextRestoredRef]);
 
     useEffect(() => {
         if (!surface) {
@@ -101,7 +128,7 @@ export function GpuView({
         if (result.ok) {
             programRef.current?.destroy();
             programRef.current = result.program;
-            invalidateGpuViewFrame(frameStateRef.current, 'swap');
+            invalidateGpuViewFrame(frameStateRef.current);
             onShaderErrorRef.current?.(undefined);
         } else {
             if (onShaderErrorRef.current) {
@@ -133,7 +160,7 @@ export function GpuView({
 
         const unsubReset = playbackStore.onReset(() => {
             surface.clock.reset();
-            invalidateGpuViewFrame(frameStateRef.current, 'reset');
+            invalidateGpuViewFrame(frameStateRef.current);
         });
 
         return () => {
@@ -148,14 +175,19 @@ export function GpuView({
         }
 
         return surface.onFrame((s) => {
-            runGpuViewFrame({
+            onFrameRef.current?.(s);
+
+            renderGpuViewFrame({
                 surface: s,
                 program: programRef.current,
                 state: frameStateRef.current,
-                sample: frameRef.current,
+                renderKey: renderKeyRef.current,
+                isSameRenderKey: isSameRenderKeyRef.current,
+                uniforms: uniformsRef.current,
+                renderFrame: renderFrameRef.current,
             });
         });
-    }, [surface, frameRef]);
+    }, [surface, uniformsRef, renderFrameRef, renderKeyRef, isSameRenderKeyRef, onFrameRef]);
 
     return (
         <canvas

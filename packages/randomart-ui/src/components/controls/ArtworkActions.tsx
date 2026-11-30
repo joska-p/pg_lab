@@ -5,13 +5,13 @@ import { useState } from 'react';
 import { exportPng } from '../../commands/exportPng';
 import { newSeed, useCompiledShader, useSeed } from '../../stores/artworkStore';
 import { reportError } from '../../stores/errorStore';
-import { readSurfaceClockTime, useSurfaceClockRef } from '../../surfaceClock';
+import { useClockStore } from '../../stores/surfaceStore';
 
 /** Toy-level generation/output actions: draw a new seed and export the current artwork. */
 export function ArtworkActions() {
     const seed = useSeed();
     const compiledShader = useCompiledShader();
-    const clockRef = useSurfaceClockRef();
+    const clockStore = useClockStore();
     const [exporting, setExporting] = useState(false);
 
     return (
@@ -30,7 +30,7 @@ export function ArtworkActions() {
                 color="purple"
                 disabled={exporting}
                 onClick={() => {
-                    const time = compiledShader.animated ? readSurfaceClockTime(clockRef) : 0;
+                    const time = compiledShader.animated ? (clockStore?.time ?? 0) : 0;
                     setExporting(true);
                     void exportPng({
                         fragmentShader: compiledShader.source,

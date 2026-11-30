@@ -57,19 +57,6 @@ const fragmentShader = `
   }
 `;
 
-/** Uniforms driven by the Manual controls — the shader itself is time-independent. */
-export function getManualUniforms(
-    divisions: number,
-    lightness: number,
-    chroma: number,
-): Record<string, number> {
-    return {
-        uDivisions: divisions,
-        uLightness: lightness,
-        uChroma: chroma,
-    };
-}
-
 const manual = { fragmentShader };
 
 export { manual };
