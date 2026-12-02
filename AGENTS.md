@@ -1,15 +1,5 @@
-# Playground: Recreational Coding Ecosystem
+PG_LAB is a personal creative coding Workbench: a Vite+ monorepo of React 19 Experiments and shared packages.
 
-High-performance Monorepo powered by **Vite+** and **React 19**.
-
-- `vp check --fix` : Format, lint, and type-check. Docs are local at `node_modules/vite-plus/docs`.
-- `vp -C <path> <command>` : Run task in a specific package. (ex: `vp -C packages/randomart check`).
-
-## Guidelines & Flow
-
-- **Before starting any task**: Make sure to have a well define scope and that you understand the underlying goal.
-- **Coding conventions**: codex/docs/conventions/README.md.
-- **Vocabulary**: when clarifying or renaming a project concept, use the `domain-modeling` skill; the glossary is `codex/docs/GLOSSARY.md` (§2.1.8, §2.1.9).
-- **Tooling**: `uv`, `rg`, `jq`; list files with `fd . <dir>` (pattern comes first).
-- **Language**: French for discussions, English for code, docs, and specs.
-- **SSOT**: Ecosystem conventions and docs live in `./codex/`. Propose updates when patterns evolve.
+- Package manager: pnpm 12 (Vite+ `vp` orchestrates tasks).
+- `vp check --fix` formats, lints and type-checks the workspace; `vp -C <package> <task>` runs a task in one package.
+- Discuss in French. Write code, docs and specs in English.
