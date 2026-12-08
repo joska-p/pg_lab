@@ -30,6 +30,11 @@ import { log2026327 } from './logs/stardate-2026-327';
 import { log2026328 } from './logs/stardate-2026-328';
 import { log2026329 } from './logs/stardate-2026-329';
 import { log2026330 } from './logs/stardate-2026-330';
+import { log2026331 } from './logs/stardate-2026-331';
+import { log2026333 } from './logs/stardate-2026-333';
+import { log2026334 } from './logs/stardate-2026-334';
+import { log2026336 } from './logs/stardate-2026-336';
+import { log2026342 } from './logs/stardate-2026-342';
 import type { CaptainLog, LogSortOrder } from './types';
 
 /** Chronological order is the canonical order, used to derive days between entries. */
@@ -66,6 +71,11 @@ export const CAPTAIN_LOGS: readonly CaptainLog[] = [
     log2026328,
     log2026329,
     log2026330,
+    log2026331,
+    log2026333,
+    log2026334,
+    log2026336,
+    log2026342,
 ];
 
 export function sortLogs(
