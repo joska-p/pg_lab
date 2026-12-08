@@ -8,7 +8,7 @@ export function SelectNote() {
 
     return (
         <Select
-            label="Choose an experiment"
+            label="Choose a note"
             options={noteOptions}
             onValueChange={setNoteId}
             value={noteId}

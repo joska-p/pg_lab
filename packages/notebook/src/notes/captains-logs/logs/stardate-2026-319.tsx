@@ -1,4 +1,4 @@
-import type { CaptainLog } from '../types';
+import type { CaptainLog } from '../logs';
 
 export const log2026319: CaptainLog = {
     id: 'stardate-2026-319',

@@ -3,9 +3,8 @@ import { ExperimentLayout } from '@repo/ui/components/ExperimentLayout';
 import { Fragment } from 'react';
 
 import { Commands } from './commands';
-import { CAPTAIN_LOGS, sortLogs } from './logs';
-import { useLogSortOrder } from './store';
-import type { CaptainLog } from './types';
+import { CAPTAIN_LOGS, sortedLogs } from './logs';
+import type { CaptainLog } from './logs';
 
 const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
 const DATE_FORMATTER = new Intl.DateTimeFormat('fr-FR', {
@@ -26,8 +25,7 @@ function formatDayCount(count: number): string {
 }
 
 export function Note() {
-    const sortOrder = useLogSortOrder();
-    const logs = sortLogs(CAPTAIN_LOGS, sortOrder);
+    const logs = sortedLogs();
 
     const daysSincePrevious = new Map<string, number>();
     for (let index = 1; index < CAPTAIN_LOGS.length; index += 1) {
