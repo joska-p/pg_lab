@@ -1,22 +1,15 @@
-import { ErrorBoundary } from '@repo/ui/components/ErrorBoundary';
-import { ExperimentLayout } from '@repo/ui/components/ExperimentLayout';
+import { ExperimentWrapper } from '@repo/ui/components/ExperimentWrapper';
 
-import { Controls } from './components/Controls';
-import { Scene } from './components/Scene';
+import { getNoteEntry } from './notes/registry';
+import { useNoteId } from './stores/appStore';
 
 export function Experiment() {
+    const noteId = useNoteId();
+    const { Note } = getNoteEntry(noteId);
+
     return (
-        <ExperimentLayout
-            stageLabel="notebook"
-            panel={
-                <ErrorBoundary showStack={import.meta.env.DEV}>
-                    <Controls />
-                </ErrorBoundary>
-            }
-        >
-            <ErrorBoundary showStack={import.meta.env.DEV}>
-                <Scene />
-            </ErrorBoundary>
-        </ExperimentLayout>
+        <ExperimentWrapper>
+            <Note />
+        </ExperimentWrapper>
     );
 }

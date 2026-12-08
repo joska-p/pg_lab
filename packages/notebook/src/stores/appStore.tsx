@@ -1,19 +1,19 @@
 import { create } from 'zustand';
 
-export type NoteSlug = 'birth-of-complexity' | 'genese' | 'captains-logs';
+import { DEFAULT_NOTE_ENTRY } from '../notes/registry';
+import type { NoteEntryId } from '../notes/registry';
 
-interface appStore {
-    selectedNoteSlug: NoteSlug;
+interface AppStore {
+    noteId: NoteEntryId;
 }
-
-const appStore = create<appStore>(() => ({
-    selectedNoteSlug: 'captains-logs',
+const appStore = create<AppStore>(() => ({
+    noteId: DEFAULT_NOTE_ENTRY.id,
 }));
 
-export function useSelectedNoteSlug(): NoteSlug {
-    return appStore((s) => s.selectedNoteSlug);
+export function useNoteId() {
+    return appStore((state) => state.noteId);
 }
 
-export function setSelectedNoteSlug(noteSlug: NoteSlug): void {
-    appStore.setState({ selectedNoteSlug: noteSlug });
+export function setNoteId(noteId: NoteEntryId) {
+    appStore.setState({ noteId });
 }
