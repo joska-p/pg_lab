@@ -1,0 +1,135 @@
+# PG_LAB
+
+PG_LAB is a personal creative coding workbench of interactive experiments, UI primitives, and GPU rendering tools. This glossary defines the canonical vocabulary shared across the monorepo.
+
+## Language
+
+### Playground & Experiments
+
+**Experiment**:
+A standalone creative coding mini-app or a registered module hosted inside a playground shell.
+_Avoid_: demo, prototype
+
+**Shell**:
+The outer playground chrome and layout wrapper framing an Experiment.
+
+**Stage**:
+The primary viewport area within an Experiment where the creative output is rendered.
+_Avoid_: canvas (when referring to the layout region)
+
+**Scenario**:
+An internal development use case used to build, inspect, or verify a library or app in isolation. It is not a user-facing Experiment.
+
+### Sequences & Signals
+
+**Sequence**:
+An OEIS integer sequence definition that produces a **Signal** within a term budget.
+_Avoid_: Module (reserved for JavaScript and workspace modules), generator
+
+**Signal**:
+A stream of the terms of a **Sequence**, consumed one term at a time until its budget is exhausted.
+_Avoid_: iterator, stream
+
+**Viz**:
+The renderer that draws a **Signal** onto a 2D target and owns when to clear and redraw.
+_Avoid_: Visual (the SVG decoration family in `@repo/ui/visuals`), visualization
+
+### UI & Controls
+
+**Controls**:
+The user-facing interface elements used to inspect and adjust an Experiment's parameters.
+_Avoid_: Controller (use `Controller` for a shared rendering object)
+
+**Surface**:
+A UI container styling abstraction defined by background, border, and elevation.
+_Avoid_: canvas runtime, rendering surface
+
+**:user-invalid bridge**:
+A hook (`useFieldInvalid`) that mirrors the CSS `:user-invalid` state in ARIA: `aria-invalid` starts at `false`, flips to `true` only once an interacted field is invalid, and returns to `false` when it becomes valid again. Errors are announced once after the first interaction, never before.
+
+### Appearance
+
+**Theme**:
+The light or dark rendering of the UI, defaulting to `dark` unless the user pins `light` or `dark` through a stored **Theme override**. The browser reflects it through the `color-scheme` metadata and CSS property.
+_Avoid_: color scheme, color mode, mode
+
+**Theme override**:
+A stored user choice that pins the **Theme** to `light` or `dark`, overriding the dark default; it is absent while the UI uses that default.
+_Avoid_: theme preference, theme setting
+
+### Time & Simulation
+
+**Clock**:
+The time source that turns real time into simulated time and ticks due, applying playback speed and pause.
+
+**Simulated time**:
+The time value seen by shaders and simulations, scaled by playback speed and pausable independently of real time.
+_Unit_: seconds
+
+**Tick**:
+One discrete simulation step.
+
+**Tick interval**:
+The fixed duration between two ticks.
+_Unit_: seconds
+
+**Ticks due**:
+The integer number of ticks to run for the current frame.
+_Range_: nonnegative integer
+
+### Rendering
+
+**Consumer**:
+Code that uses a rendering toolkit (an Experiment, its UI, or a facade) and owns experiment-specific logic.
+
+**Controller**:
+An object created outside the rendering canvas and shared with it, such as view, pointer, clock, or uniforms.
+_Avoid_: Controls (use `Controls` for UI components)
+
+**Frame**:
+One rendered output produced for a given state, with or without simulation ticks.
+
+**Frame scheduler**:
+The coordinator that decides when to produce a frame, on invalidation or when ticks are due.
+
+**Invalidate**:
+To mark that a new frame should be produced.
+
+**Pass**:
+A shader step that writes to a target.
+
+**Blend**:
+Per-pass compositing mode (`alpha` for straight-alpha over the target; omitted to replace the target).
+
+**Cadence**:
+The schedule determining when a pass runs: initialization, tick, or frame.
+
+**Target**:
+The destination of a pass: the screen or an offscreen resource.
+
+**Resource**:
+An offscreen texture or framebuffer, with or without feedback.
+
+**Pipeline**:
+A graph of passes described as data.
+
+**Brush pass**:
+An experiment-written pass that injects pointer input into a state resource.
+
+**Uniform**:
+A parameter value passed to a shader.
+
+**Experiment uniform**:
+An observable experiment parameter whose updates invalidate the frame.
+
+**Frame environment**:
+Per-render uniform values (resolution, time, frame index, view, pointer) derived from the current frame context without persisting or notifying.
+
+**Pointer**:
+A controller holding current and previous pointer positions in scene coordinates along with primary-button state.
+
+**Previous position**:
+The pointer position at the previous frame, used for continuous strokes.
+
+**View**:
+A 2D zoom and pan transform.

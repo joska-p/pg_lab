@@ -1,4 +1,4 @@
-import type { Clock } from '@repo/surface/core/Clock';
+import { useClock } from '@repo/glaze/react/hooks';
 import { Button } from '@repo/ui/components/Button';
 import { Grid } from '@repo/ui/components/Grid';
 import { useState } from 'react';
@@ -7,14 +7,11 @@ import { exportPng } from '../../commands/exportPng';
 import { newSeed, useCompiledShader, useSeed } from '../../stores/artworkStore';
 import { reportError } from '../../stores/errorStore';
 
-interface ArtworkActionsProps {
-    readonly clock: Clock;
-}
-
 /** Toy-level generation/output actions: draw a new seed and export the current artwork. */
-export function ArtworkActions({ clock }: ArtworkActionsProps) {
+export function ArtworkActions() {
     const seed = useSeed();
     const compiledShader = useCompiledShader();
+    const clock = useClock();
     const [exporting, setExporting] = useState(false);
 
     return (
@@ -33,7 +30,7 @@ export function ArtworkActions({ clock }: ArtworkActionsProps) {
                 color="purple"
                 disabled={exporting}
                 onClick={() => {
-                    const time = compiledShader.animated ? clock.time : 0;
+                    const time = compiledShader.animated ? clock.elapsedSeconds : 0;
                     setExporting(true);
                     void exportPng({
                         fragmentShader: compiledShader.source,

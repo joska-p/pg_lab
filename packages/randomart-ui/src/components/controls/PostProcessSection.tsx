@@ -1,5 +1,5 @@
+import { Checkbox } from '@repo/ui/components/Checkbox';
 import { ControlSection } from '@repo/ui/components/ControlSection';
-import { Toggle } from '@repo/ui/components/Toggle';
 
 import { POST_PROCESS_EFFECTS } from '../../postProcessing/effects';
 import { setEffectActive, useActiveEffects } from '../../stores/postProcessingStore';
@@ -11,7 +11,7 @@ export function PostProcessSection() {
     return (
         <ControlSection title="post-processing">
             {POST_PROCESS_EFFECTS.map((effect) => (
-                <Toggle
+                <Checkbox
                     key={effect.id}
                     label={effect.label}
                     checked={activeEffects[effect.id] ?? false}

@@ -1,0 +1,62 @@
+/* Base browser normalization */
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    margin: 0;
+}
+
+:root {
+    color-scheme: light dark;
+}
+
+:root:has(> head > meta[name='color-scheme'][content='light']) {
+    color-scheme: light;
+}
+
+:root:has(> head > meta[name='color-scheme'][content='dark']) {
+    color-scheme: dark;
+}
+
+::selection {
+    background: light-dark(oklch(0.756 0.108 137.676), oklch(0.534 0.082 155.401));
+    color: light-dark(oklch(0.277 0 0), oklch(0.956 0.055 96.155));
+}
+
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+}
+
+body {
+    min-height: 100dvh;
+}
+
+/* Visually hidden but exposed to assistive technologies: used by the error
+   announcer live region so messages reach screen readers without adding
+   visible UI. */
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+img,
+svg,
+video,
+canvas {
+    display: block;
+}

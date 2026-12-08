@@ -1,4 +1,3 @@
-import type { Clock } from '@repo/surface/core/Clock';
 import { ControlPanel } from '@repo/ui/components/ControlPanel';
 import { Stack } from '@repo/ui/components/Stack';
 
@@ -14,21 +13,17 @@ import { ShaderSource } from './controls/ShaderSource';
 import { StructureSection } from './controls/StructureSection';
 import { ErrorReadout } from './ErrorReadout';
 
-interface ControlsProps {
-    readonly clock: Clock;
-}
-
 /**
  * Single control panel, ordered from the coarse, everyday actions down to the fine controls. Each
  * element lives in its own component so the layout can be rearranged by moving lines here.
  */
-export function Controls({ clock }: ControlsProps) {
+export function Controls() {
     return (
         <ControlPanel>
             <AppErrorBoundary>
                 <Stack gap="6">
                     {/* Toy-level: the actions and presets a visitor reaches for first. */}
-                    <PrimaryActions clock={clock} />
+                    <PrimaryActions />
                     <GrammarSelect />
                     <ColorSection />
 

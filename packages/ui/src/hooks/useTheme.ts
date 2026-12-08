@@ -37,11 +37,20 @@ export function useTheme() {
     const [theme, setTheme] = useState<Theme>(readStoredTheme);
 
     useEffect(() => {
-        const root = document.documentElement;
-        if (theme === 'system') {
-            delete root.dataset.theme;
-        } else {
-            root.dataset.theme = theme;
+        window.onstorage = (event) => {
+            if (event.key === 'theme') {
+                setTheme(readStoredTheme());
+            }
+        };
+        return () => {
+            window.onstorage = null;
+        };
+    }, []);
+
+    useEffect(() => {
+        const meta = document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]');
+        if (meta) {
+            meta.content = theme === 'system' ? 'light dark' : theme;
         }
 
         writeStoredTheme(theme);

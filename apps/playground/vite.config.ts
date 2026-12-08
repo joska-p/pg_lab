@@ -1,7 +1,3 @@
-import { defineAppConfig } from '../../vite.config.ts';
+import { defineAppConfig } from '@repo/config/defineAppConfig';
 
-// Check for existence of the variables rather than exact string matches
-const isVercel = Boolean(process.env.VERCEL);
-const basePath = isVercel ? '/' : '/pg_lab/';
-
-export default defineAppConfig({ base: basePath });
+export default defineAppConfig({ base: '/pg_lab/' });

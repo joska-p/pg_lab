@@ -1,10 +1,20 @@
-import { naturalsModule } from '../modules/naturals';
-import type { Module } from './types';
+import { naturalsSequence } from '../sequences/naturals';
+import type { Sequence } from './types';
 
-const modules = { naturals: naturalsModule } satisfies Record<string, Module>;
+const SEQUENCES = [naturalsSequence] as const satisfies readonly Sequence[];
 
-export type ModuleId = keyof typeof modules;
+export type SequenceId = (typeof SEQUENCES)[number]['id'];
 
-export function getModule(id: ModuleId): Module {
-    return modules[id];
+const sequenceById = new Map<string, Sequence>(
+    SEQUENCES.map((sequence): [string, Sequence] => [sequence.id, sequence]),
+);
+
+export function getSequence(id: SequenceId): Sequence {
+    const sequence = sequenceById.get(id);
+
+    if (!sequence) {
+        throw new Error(`Unknown sequence: ${id}`);
+    }
+
+    return sequence;
 }

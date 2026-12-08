@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { runTemplateCLI } from 'bingo';
+import { runTemplateCli } from 'bingo';
 import type { Template } from 'bingo';
 
 import template from '../src/template.ts';
@@ -9,4 +9,4 @@ import template from '../src/template.ts';
 // broad `Template` type. `createTemplate()` returns a narrower, strongly typed
 // template, so cast through `unknown` to bridge bingo's incompatible generics.
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-process.exitCode = await runTemplateCLI(template as unknown as Template);
+process.exitCode = await runTemplateCli(template as unknown as Template);

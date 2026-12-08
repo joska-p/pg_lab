@@ -16,7 +16,8 @@ function createSoftClipFragmentShader(operator: 'ra_smin' | 'ra_smax'): string {
 #version 300 es
 precision highp float;
 
-in vec2 vUv;
+uniform vec3 uResolution;
+
 out vec4 o_color;
 
 uniform sampler2D u_source;
@@ -24,6 +25,7 @@ uniform sampler2D u_source;
 ${GLSL_FUNCTIONS[operator]}
 
 void main() {
+    vec2 vUv = gl_FragCoord.xy / uResolution.xy;
     vec4 src = texture(u_source, vUv);
     float lum = dot(src.rgb, vec3(0.2126, 0.7152, 0.0722));
     float clipped = ${operator}(lum, ${glslFloat(CLIP_LEVEL)}, ${glslFloat(SMOOTH_RADIUS)});

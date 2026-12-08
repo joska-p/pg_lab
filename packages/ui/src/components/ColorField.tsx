@@ -2,6 +2,7 @@ import * as stylex from '@stylexjs/stylex';
 import type { StyleXStyles } from '@stylexjs/stylex';
 import { useId, useState } from 'react';
 
+import { useFieldInvalid } from '../hooks/useFieldInvalid';
 import { field } from '../recipes/fields';
 import { interactionStyles } from '../recipes/interactions';
 import { surfaceStyle } from '../recipes/surface';
@@ -80,7 +81,13 @@ export function ColorField({
     const isControlled = value !== undefined;
     const current = asHex(isControlled ? value : internal);
 
+    const { ariaInvalid, describedby, markTouched } = useFieldInvalid({
+        invalid,
+        errorId: errorMessage ? messageId : undefined,
+    });
+
     function handleChange(event: React.ChangeEvent<HTMLInputElement>) {
+        markTouched();
         const next = event.currentTarget.value;
         if (!isControlled) {
             setInternal(next);
@@ -107,9 +114,18 @@ export function ColorField({
                     type="color"
                     value={current}
                     onChange={handleChange}
+                    onBlur={() => {
+                        markTouched();
+                    }}
+                    onInput={() => {
+                        markTouched();
+                    }}
+                    onInvalid={() => {
+                        markTouched();
+                    }}
                     disabled={disabled}
-                    aria-invalid={invalid || undefined}
-                    aria-describedby={errorMessage ? messageId : undefined}
+                    aria-invalid={ariaInvalid}
+                    aria-describedby={describedby}
                     {...stylex.props(
                         surfaceStyle({
                             color: invalid ? 'error' : 'neutral',
@@ -128,7 +144,7 @@ export function ColorField({
             </div>
 
             {errorMessage ? (
-                <span id={messageId} role="alert" {...stylex.props(fieldText.message)}>
+                <span id={messageId} {...stylex.props(fieldText.message)}>
                     {errorMessage}
                 </span>
             ) : null}

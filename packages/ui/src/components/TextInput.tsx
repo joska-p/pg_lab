@@ -2,6 +2,7 @@ import * as stylex from '@stylexjs/stylex';
 import type { StyleXStyles } from '@stylexjs/stylex';
 import { useId } from 'react';
 
+import { useFieldInvalid } from '../hooks/useFieldInvalid';
 import { wellStyles } from '../recipes/fields';
 import { fieldText } from '../recipes/typography';
 import { interaction, space } from '../tokens/const.stylex';
@@ -46,6 +47,11 @@ export function TextInput({
     const controlId = idProp ?? id;
     const messageId = useId();
 
+    const { ariaInvalid, describedby, markTouched } = useFieldInvalid({
+        invalid,
+        errorId: errorMessage ? messageId : undefined,
+    });
+
     return (
         <div {...stylex.props(styles.col, style)}>
             {label ? (
@@ -63,15 +69,30 @@ export function TextInput({
                 type="text"
                 value={value}
                 defaultValue={defaultValue}
-                onChange={(event) => onValueChange?.(event.currentTarget.value)}
+                onChange={(event) => {
+                    markTouched();
+                    onValueChange?.(event.currentTarget.value);
+                }}
+                onBlur={(event) => {
+                    markTouched();
+                    props.onBlur?.(event);
+                }}
+                onInput={(event) => {
+                    markTouched();
+                    props.onInput?.(event);
+                }}
+                onInvalid={(event) => {
+                    markTouched();
+                    props.onInvalid?.(event);
+                }}
                 disabled={disabled}
-                aria-invalid={invalid || undefined}
-                aria-describedby={errorMessage ? messageId : undefined}
+                aria-invalid={ariaInvalid}
+                aria-describedby={describedby}
                 {...stylex.props(fieldText.value, ...wellStyles({ invalid, disabled }))}
             />
 
             {errorMessage ? (
-                <span id={messageId} role="alert" {...stylex.props(fieldText.message)}>
+                <span id={messageId} {...stylex.props(fieldText.message)}>
                     {errorMessage}
                 </span>
             ) : null}

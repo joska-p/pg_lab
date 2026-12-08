@@ -1,1 +1,1 @@
-# next ui
+# @repo/ui

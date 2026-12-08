@@ -8,8 +8,8 @@ import * as stylex from '@stylexjs/stylex';
 import type { KeyboardEvent } from 'react';
 import { useNavigate } from 'react-router';
 
-import { experimentPath } from '../../experiments';
-import type { ExperimentEntry } from '../../experiments';
+import { experimentPath } from '../../registry';
+import type { ExperimentEntry } from '../../registry';
 import { ExperimentVisual } from './ExperimentVisual';
 
 const styles = stylex.create({

@@ -51,7 +51,6 @@ export function OperatorWeights() {
                     <Grid columns="1" gap="2" justifyItem="stretch" alignItem="stretch">
                         {operators.map((name) => (
                             <Slider
-                                color="orange"
                                 key={name}
                                 label={name}
                                 value={weightOf(grammar, name)}

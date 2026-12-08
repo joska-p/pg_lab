@@ -4,7 +4,7 @@
  * needed on the live surface.
  */
 
-import { Program } from '@repo/surface/gpu/Program';
+import { wrapShadertoyFragment } from '@repo/glaze/core/shadertoy/wrap';
 
 export interface OffscreenRenderOptions {
     /** Complete Shadertoy fragment shader produced by randomart-core's `compile`. */
@@ -13,6 +13,31 @@ export interface OffscreenRenderOptions {
     readonly time: number;
     /** Requested side of the square output, in pixels. */
     readonly size: number;
+}
+
+const FULLSCREEN_VERTEX_SHADER = `#version 300 es
+void main() {
+    vec2 position = vec2(
+        float((gl_VertexID & 1) << 2) - 1.0,
+        float((gl_VertexID & 2) << 1) - 1.0
+    );
+    gl_Position = vec4(position, 0.0, 1.0);
+}
+`;
+
+function compileShader(gl: WebGL2RenderingContext, type: number, source: string): WebGLShader {
+    const shader = gl.createShader(type);
+    if (!shader) {
+        throw new Error('Failed to create shader');
+    }
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+        const log = gl.getShaderInfoLog(shader) ?? 'unknown error';
+        gl.deleteShader(shader);
+        throw new Error(`Shader compilation failed: ${log}`);
+    }
+    return shader;
 }
 
 /** Largest usable square side: the request, capped by every viewport limit, at least 1. */
@@ -43,7 +68,7 @@ export async function renderToBlob(options: OffscreenRenderOptions): Promise<Blo
         throw new Error('PNG export failed: WebGL2 is not available on an OffscreenCanvas');
     }
 
-    let program: Program | undefined;
+    let program: WebGLProgram | null = null;
     try {
         const limitsParam = gl.getParameter(gl.MAX_VIEWPORT_DIMS);
         const limits: ArrayLike<number> =
@@ -59,17 +84,45 @@ export async function renderToBlob(options: OffscreenRenderOptions): Promise<Blo
             );
         }
 
-        program = new Program(gl, options.fragmentShader);
-        program.setUniforms({
-            iResolution: [side, side, 1],
-            iTime: options.time,
-        });
-        program.render(side, side);
+        const vertexShader = compileShader(gl, gl.VERTEX_SHADER, FULLSCREEN_VERTEX_SHADER);
+        const fragmentShader = compileShader(
+            gl,
+            gl.FRAGMENT_SHADER,
+            wrapShadertoyFragment(options.fragmentShader),
+        );
+        program = gl.createProgram();
+        if (!program) {
+            throw new Error('PNG export failed: unable to create WebGL program');
+        }
+        gl.attachShader(program, vertexShader);
+        gl.attachShader(program, fragmentShader);
+        gl.linkProgram(program);
+        if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+            const log = gl.getProgramInfoLog(program) ?? 'unknown error';
+            throw new Error(`PNG export failed: program linking failed: ${log}`);
+        }
+
+        gl.useProgram(program);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        gl.viewport(0, 0, side, side);
+
+        const iResolutionLoc = gl.getUniformLocation(program, 'iResolution');
+        const iTimeLoc = gl.getUniformLocation(program, 'iTime');
+        if (iResolutionLoc !== null) {
+            gl.uniform3f(iResolutionLoc, side, side, 1);
+        }
+        if (iTimeLoc !== null) {
+            gl.uniform1f(iTimeLoc, options.time);
+        }
+
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
 
         // We wait for the image to be created before closing the drawing context.
         return await canvas.convertToBlob({ type: 'image/png' });
     } finally {
-        program?.destroy();
+        if (program) {
+            gl.deleteProgram(program);
+        }
         gl.getExtension('WEBGL_lose_context')?.loseContext();
     }
 }

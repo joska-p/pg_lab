@@ -2,6 +2,7 @@ import * as stylex from '@stylexjs/stylex';
 import type { StyleXStyles } from '@stylexjs/stylex';
 import { useId, useState } from 'react';
 
+import { useFieldInvalid } from '../hooks/useFieldInvalid';
 import { wellStyles } from '../recipes/fields';
 import { fieldText } from '../recipes/typography';
 import { interaction, space } from '../tokens/const.stylex';
@@ -75,6 +76,11 @@ export function NumberField({
     const isInvalid = invalid || clampNotice !== null;
     const message = errorMessage ?? clampNotice;
 
+    const { ariaInvalid, describedby, markTouched } = useFieldInvalid({
+        invalid: isInvalid,
+        errorId: message ? messageId : undefined,
+    });
+
     function commit(next: number) {
         const clamped = Math.min(max, Math.max(min, next));
         if (clamped !== next) {
@@ -90,6 +96,7 @@ export function NumberField({
     }
 
     function handleChange(event: React.ChangeEvent<HTMLInputElement>) {
+        markTouched();
         const raw = event.currentTarget.value;
         setDraft(raw);
         const parsed = Number(raw);
@@ -119,18 +126,27 @@ export function NumberField({
                 value={draft ?? String(current)}
                 onChange={handleChange}
                 onBlur={(event) => {
+                    markTouched();
                     props.onBlur?.(event);
                     setDraft(null);
                     setClampNotice(null);
                 }}
+                onInput={(event) => {
+                    markTouched();
+                    props.onInput?.(event);
+                }}
+                onInvalid={(event) => {
+                    markTouched();
+                    props.onInvalid?.(event);
+                }}
                 disabled={disabled}
-                aria-invalid={isInvalid || undefined}
-                aria-describedby={message ? messageId : undefined}
+                aria-invalid={ariaInvalid}
+                aria-describedby={describedby}
                 {...stylex.props(fieldText.value, ...wellStyles({ invalid: isInvalid, disabled }))}
             />
 
             {message && (
-                <span id={messageId} role="alert" {...stylex.props(fieldText.message)}>
+                <span id={messageId} {...stylex.props(fieldText.message)}>
                     {message}
                 </span>
             )}

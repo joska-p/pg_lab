@@ -18,9 +18,11 @@
         "./tree": "./src/tree.ts"
     },
     "scripts": {
-        "lint": "vp lint"
+        "lint": "vp lint",
+        "test": "vp test"
     },
     "devDependencies": {
+        "@repo/config": "workspace:*",
         "fast-check": "catalog:",
         "typescript": "catalog:",
         "vite-plus": "catalog:"

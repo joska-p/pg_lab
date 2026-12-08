@@ -1,27 +1,16 @@
 import * as stylex from '@stylexjs/stylex';
 import type { StyleXStyles } from '@stylexjs/stylex';
-import { useSyncExternalStore } from 'react';
 
 import { useTheme } from '../hooks/useTheme';
-import type { SurfaceStyleProps } from '../recipes/surface';
+import type { Theme } from '../hooks/useTheme';
 import { layout, motion } from '../tokens/const.stylex';
 import { Button } from './Button';
 
-const DARK_MODE_QUERY = '(prefers-color-scheme: dark)';
-
-function subscribeToSystemTheme(onChange: () => void): () => void {
-    const query = window.matchMedia(DARK_MODE_QUERY);
-    query.addEventListener('change', onChange);
-    return () => query.removeEventListener('change', onChange);
-}
-
-function getSystemIsDark(): boolean {
-    return window.matchMedia(DARK_MODE_QUERY).matches;
-}
-
-function getServerIsDark(): boolean {
-    return false;
-}
+const NEXT_THEME: Record<Theme, Theme> = {
+    dark: 'light',
+    light: 'dark',
+    system: 'light',
+};
 
 const styles = stylex.create({
     button: {
@@ -69,19 +58,14 @@ const styles = stylex.create({
     },
 });
 
-interface ThemeToggleProps
-    extends
-        Omit<React.ComponentProps<'button'>, 'style' | 'className' | 'color' | 'type' | 'children'>,
-        SurfaceStyleProps {
+interface ThemeToggleProps extends Omit<
+    React.ComponentProps<'button'>,
+    'style' | 'className' | 'color' | 'type' | 'children'
+> {
     style?: StyleXStyles;
 }
 
 export function ThemeToggle({
-    color = 'neutral',
-    background = 'soft',
-    border = 'subtle',
-    radius = 'full',
-    elevation = 'raised',
     disabled = false,
     style,
     'aria-label': ariaLabel,
@@ -89,19 +73,15 @@ export function ThemeToggle({
     ...props
 }: ThemeToggleProps) {
     const [theme, setTheme] = useTheme();
-    const systemIsDark = useSyncExternalStore(
-        subscribeToSystemTheme,
-        getSystemIsDark,
-        getServerIsDark,
-    );
 
-    const isDark = theme === 'system' ? systemIsDark : theme === 'dark';
+    const isDark = theme === 'dark';
+    const nextTheme = NEXT_THEME[theme];
     const label = ariaLabel ?? (isDark ? 'Switch to light theme' : 'Switch to dark theme');
 
     const handleClick = (event: React.MouseEvent<HTMLButtonElement>) => {
         onClick?.(event);
         if (!event.defaultPrevented) {
-            setTheme(isDark ? 'light' : 'dark');
+            setTheme(nextTheme);
         }
     };
 
@@ -109,11 +89,6 @@ export function ThemeToggle({
         <Button
             {...props}
             type="button"
-            color={color}
-            background={background}
-            border={border}
-            radius={radius}
-            elevation={elevation}
             disabled={disabled}
             aria-label={label}
             onClick={handleClick}

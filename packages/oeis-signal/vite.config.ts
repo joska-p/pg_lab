@@ -1,3 +1,3 @@
-import { defineAppConfig } from '../../vite.config.ts';
+import { defineAppConfig } from '@repo/config/defineAppConfig';
 
 export default defineAppConfig();

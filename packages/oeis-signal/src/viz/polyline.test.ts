@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vite-plus/test';
 
 import { createSimpleSignal } from '../core/create-simple-signal';
 import { createPolylineViz } from './polyline';
-import type { VizTarget } from './types';
+import type { Canvas2DTarget } from './types';
 
 function createFakeTarget(): {
-    target: VizTarget;
+    target: Canvas2DTarget;
     clears: (string | undefined)[];
     drawnPaths: string[];
 } {
@@ -34,7 +34,7 @@ function createFakeTarget(): {
         fillRect: () => {},
     } as unknown as CanvasRenderingContext2D;
 
-    const target: VizTarget = {
+    const target: Canvas2DTarget = {
         ctx: fakeCtx,
         width: 800,
         height: 600,
@@ -48,7 +48,7 @@ function createFakeTarget(): {
 }
 
 describe('createPolylineViz', () => {
-    it('implements growing term buffer and clear + full redraw render policy', () => {
+    it('plots terms from the bottom-left and redraws the whole line each frame', () => {
         const viz = createPolylineViz({
             xSpacing: 10,
             yScale: 2,
@@ -60,32 +60,29 @@ describe('createPolylineViz', () => {
         const signal = createSimpleSignal((n) => n * 10, { maxTerms: 5 });
         const { target, clears, drawnPaths } = createFakeTarget();
 
-        // Frame 1: pulls term 0 (value 0). points = [{ x: 0, y: 0 }]
+        // Frame 1: term 0 (value 0) sits on the bottom edge.
         viz.render(signal, target);
         expect(clears).toHaveLength(1);
-        // Only 1 point, no line yet, 1 point circle
-        expect(drawnPaths).toContain('A 0 0 3');
-        expect(drawnPaths).not.toContain('M 0 0');
+        expect(drawnPaths).toContain('A 0 600 3');
+        expect(drawnPaths).not.toContain('M 0 600');
 
-        // Frame 2: pulls term 1 (value 10). points = [{ x: 0, y: 0 }, { x: 10, y: -20 }]
+        // Frame 2: term 1 (value 10) is 20px above the bottom.
         drawnPaths.length = 0;
         viz.render(signal, target);
         expect(clears).toHaveLength(2);
-        // Line drawn: M 0 0, L 10 -20, STROKE
-        expect(drawnPaths).toContain('M 0 0');
-        expect(drawnPaths).toContain('L 10 -20');
-        // Point circles drawn for both points
-        expect(drawnPaths).toContain('A 0 0 3');
-        expect(drawnPaths).toContain('A 10 -20 3');
+        expect(drawnPaths).toContain('M 0 600');
+        expect(drawnPaths).toContain('L 10 580');
+        expect(drawnPaths).toContain('A 0 600 3');
+        expect(drawnPaths).toContain('A 10 580 3');
 
-        // Frame 3: pulls term 2 (value 20). points = 0, 1, 2
+        // Frame 3: term 2 (value 20) extends the line.
         drawnPaths.length = 0;
         viz.render(signal, target);
         expect(clears).toHaveLength(3);
-        expect(drawnPaths).toContain('L 20 -40');
+        expect(drawnPaths).toContain('L 20 560');
     });
 
-    it('resets buffer when given a new signal', () => {
+    it('resets the term buffer when given a new signal', () => {
         const viz = createPolylineViz({ xSpacing: 5, yScale: 1, termsPerFrame: 1 });
         const signal1 = createSimpleSignal((n) => n, { maxTerms: 5 });
         const signal2 = createSimpleSignal((n) => n + 100, { maxTerms: 5 });
@@ -95,10 +92,19 @@ describe('createPolylineViz', () => {
         viz.render(signal1, target);
 
         drawnPaths.length = 0;
-        // Swap to signal2
         viz.render(signal2, target);
-        // Should have reset: only 1 point from signal2 (value 100, x = 0)
-        expect(drawnPaths).toContain('A 0 -100 3');
-        expect(drawnPaths).not.toContain('L 5 -1');
+
+        expect(drawnPaths).toContain('A 0 500 3');
+        expect(drawnPaths.some((path) => path.startsWith('L '))).toBe(false);
+    });
+
+    it('forwards the clear color to the target', () => {
+        const viz = createPolylineViz({ clearColor: 'black' });
+        const signal = createSimpleSignal((n) => n, { maxTerms: 5 });
+        const { target, clears } = createFakeTarget();
+
+        viz.render(signal, target);
+
+        expect(clears).toEqual(['black']);
     });
 });

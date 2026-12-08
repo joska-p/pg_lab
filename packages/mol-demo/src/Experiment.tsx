@@ -1,3 +1,4 @@
+import { ErrorBoundary } from '@repo/ui/components/ErrorBoundary';
 import { ExperimentLayout } from '@repo/ui/components/ExperimentLayout';
 import type { StageProps } from '@repo/ui/components/ExperimentLayout';
 
@@ -35,8 +36,18 @@ const stageProps = {
 
 export function Experiment() {
     return (
-        <ExperimentLayout stageLabel="mol-demo" stageProps={stageProps} panel={<Controls />}>
-            <Scene />
+        <ExperimentLayout
+            stageLabel="mol-demo"
+            stageProps={stageProps}
+            panel={
+                <ErrorBoundary showStack={import.meta.env.DEV}>
+                    <Controls />
+                </ErrorBoundary>
+            }
+        >
+            <ErrorBoundary showStack={import.meta.env.DEV}>
+                <Scene />
+            </ErrorBoundary>
         </ExperimentLayout>
     );
 }

@@ -8,10 +8,12 @@
         "./Experiment": "./src/Experiment.tsx"
     },
     "scripts": {
-        "dev": "vp dev --host",
-        "lint": "vp lint"
+        "dev": "vp dev",
+        "build": "tsc && vp build",
+        "preview": "vp preview"
     },
     "dependencies": {
+        "@repo/config": "workspace:*",
         "@repo/ui": "workspace:*",
         "react": "catalog:",
         "react-dom": "catalog:",

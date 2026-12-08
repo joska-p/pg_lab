@@ -16,14 +16,15 @@
         "./react": "./src/react/usePixel.ts",
         "./react/*": "./src/react/*",
         "./docs/*": "./src/docs/*",
-        "./App": "./src/docs/App.tsx",
         "./Experiment": "./src/docs/Experiment.tsx"
     },
     "scripts": {
-        "dev": "vp dev --host",
-        "lint": "vp lint"
+        "dev": "vp dev",
+        "build": "tsc && vp build",
+        "preview": "vp preview"
     },
     "dependencies": {
+        "@repo/config": "workspace:*",
         "@repo/ui": "workspace:*",
         "@repo/worker-pool": "workspace:*",
         "@stylexjs/stylex": "catalog:",

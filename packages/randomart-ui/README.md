@@ -1,6 +1,6 @@
 # randomart-ui
 
-Interactive playground for the **randomart** procedural art generator. Consumes `randomart-core` for grammar, generation, and GLSL compilation; renders via `@repo/surface` WebGL abstraction.
+Interactive playground for the **randomart** procedural art generator. Consumes `randomart-core` for grammar, generation, and GLSL compilation; renders via `@repo/glaze` WebGL2 toolkit.
 
 ## Architecture
 
@@ -16,16 +16,16 @@ Interactive playground for the **randomart** procedural art generator. Consumes 
     ┌─────┴─────┐
     ▼           ▼
 Scene       Controls
-(RandomArtCanvas)  (PrimaryActions, GrammarSelect, SeedSection, …)
+(canvas)  (PrimaryActions, GrammarSelect, SeedSection, …)
 ```
 
 ### Stores
 
-| Store          | Responsibility                                                                                                                                                                                              |
-| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `artworkStore` | Single source of truth: `Artwork { grammar, seed, space, expression, shader }`. Mutations go through `editGrammar`, `newSeed`, `setSpace`, `randomizeGrammar`, `applyPreset` (batched via RAF).             |
-| `surfaceStore` | Holds the mounted surface clock for PNG export and the latest shader error. Playback is scoped by `Experiment.tsx` via `PlaybackProvider`/`createPlaybackStore(false)`, not by a global import side effect. |
-| `errorStore`   | Action errors of the latest action (`actionErrors`), replaced by the next failing action and cleared by the next successful one.                                                                            |
+| Store          | Responsibility                                                                                                                                                                                  |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `artworkStore` | Single source of truth: `Artwork { grammar, seed, space, expression, shader }`. Mutations go through `editGrammar`, `newSeed`, `setSpace`, `randomizeGrammar`, `applyPreset` (batched via RAF). |
+| `surfaceStore` | Holds the latest shader error. The playback clock is scoped by `Experiment.tsx` via a `Clock({ paused: true })` provided to `<GlazeProvider>`, not by a global import side effect.              |
+| `errorStore`   | Action errors of the latest action (`actionErrors`), replaced by the next failing action and cleared by the next successful one.                                                                |
 
 ### Components
 
@@ -35,7 +35,7 @@ controls. Each element is its own component, so the layout is rearranged by movi
 
 ```
 App
-├── Scene (RandomArtCanvas)
+├── Scene (canvas)
 └── Controls
     ├── PrimaryActions            # toy level
     │   ├── PlaybackControls (play/pause, reset)
@@ -58,12 +58,11 @@ App
 
 ### Rendering
 
-`RandomArtCanvas` wraps `@repo/surface/react/GpuCanvas`:
+`Scene` wraps `@repo/glaze/react/GlazeCanvas`, driven by a `ShadertoyAdapter` built from the compiled Shadertoy shader:
 
-- **Timed clock**: `Experiment.tsx` provides a scoped playback store created with `createPlaybackStore(false)`, so randomart starts paused by experiment choice.
-- **Lazy rendering**: `shouldRender` gate only redraws on time change (animated shaders), resize, or context restore.
-- **Square canvas** via CSS `aspect-ratio: 1/1`.
-- **Time**: `@repo/surface` auto-injects `iTime = surface.clock.time`. The shader's `ra_phase()` hook (from `@repo/randomart-core/glsl`) derives continuous animation time from it.
+- **Timed clock**: `Experiment.tsx` creates a scoped `Clock({ paused: true })` provided to `<GlazeProvider>`, so randomart starts paused by experiment choice.
+- **Frame uniforms**: glaze injects `iResolution`, `iTime`, `iTimeDelta`, `iFrameRate`, `iFrame`, and `iDate` each frame; `iTime` comes from `context.elapsedSeconds`. The shader's `ra_phase()` hook (from `@repo/randomart-core/glsl`) derives continuous animation time from it.
+- **Post-processing**: active effects (grain, smin, smax) run as full-screen passes reading `u_source` from an intermediate `main` resource; glaze handles the ping-pong swap automatically.
 
 ### Post-processing
 
@@ -119,9 +118,9 @@ exact rendered source for pasting into `shadertoy.com/new` (Image tab), using th
 ### PNG export
 
 `exportPng` renders the compiled shader offscreen in a dedicated WebGL2 `OffscreenCanvas` via
-`@repo/surface/gpu/Program` at `EXPORT_SIZE` px square (capped by the GPU viewport limits),
-independent of the displayed canvas. It exports at the current surface clock `time` (the same
-`iTime` as the canvas), so the PNG matches the live image. For static shaders time is irrelevant.
+`renderer/renderOffscreen.ts` at `EXPORT_SIZE` px square (capped by the GPU viewport limits),
+independent of the displayed canvas. It exports at the current clock `time` (the same `iTime`
+as the canvas), so the PNG matches the live image. For static shaders time is irrelevant.
 Filename: `randomart-<sanitized-seed>.png`.
 
 ### Conventions

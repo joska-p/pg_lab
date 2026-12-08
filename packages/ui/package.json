@@ -5,7 +5,7 @@
     "type": "module",
     "sideEffects": false,
     "exports": {
-        "./styles": "./src/styles.css",
+        "./style": "./src/style.css",
         "./components/*": "./src/components/*.tsx",
         "./hooks/*": "./src/hooks/*.ts",
         "./mount": "./src/mount.ts",
@@ -15,17 +15,24 @@
         "./visuals/*": "./src/visuals/*.tsx"
     },
     "scripts": {
-        "lint": "vp lint"
+        "dev": "vp dev",
+        "build": "tsc && vp build",
+        "preview": "vp preview"
+    },
+    "dependencies": {
+        "react": "catalog:",
+        "react-dom": "catalog:"
     },
     "devDependencies": {
+        "@repo/config": "workspace:*",
         "@stylexjs/stylex": "catalog:",
+        "@testing-library/react": "catalog:",
+        "@types/node": "catalog:",
         "@types/react": "catalog:",
+        "@types/react-dom": "catalog:",
+        "jsdom": "catalog:",
         "typescript": "catalog:",
         "vite": "catalog:",
         "vite-plus": "catalog:"
-    },
-    "peerDependencies": {
-        "react": "catalog:",
-        "react-dom": "catalog:"
     }
 }

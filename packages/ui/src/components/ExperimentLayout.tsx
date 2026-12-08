@@ -31,7 +31,7 @@ const styles = stylex.create({
         containerType: 'inline-size',
         padding: space['2'],
         gap: space['2'],
-        '@media (min-width: 1024px)': {
+        '@container (inline-size > 1024px)': {
             padding: space['4'],
             gap: space['4'],
         },
@@ -48,7 +48,7 @@ const styles = stylex.create({
         scrollbarGutter: 'stable',
         padding: space['2'],
         gap: space['2'],
-        '@media (min-width: 1024px)': {
+        '@container (inline-size > 1024px)': {
             padding: space['4'],
             gap: space['4'],
         },
@@ -100,7 +100,7 @@ const styles = stylex.create({
         overflow: 'auto',
         padding: space['2'],
         gap: space['2'],
-        '@media (min-width: 1024px)': {
+        '@container (inline-size > 1024px)': {
             padding: space['4'],
             gap: space['4'],
         },
@@ -217,13 +217,6 @@ export function ExperimentLayout({
         dragRef.current = null;
     };
 
-    const handleKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
-        if (event.key === 'Enter' || event.key === ' ') {
-            event.preventDefault();
-            setCollapsed((prev) => !prev);
-        }
-    };
-
     return (
         <div {...props} {...stylex.props(styles.base, style)}>
             <section
@@ -249,7 +242,6 @@ export function ExperimentLayout({
                                 : 'Réduire le panneau de contrôles'
                         }
                         aria-expanded={!collapsed}
-                        onKeyDown={handleKeyDown}
                         onPointerDown={handlePointerDown}
                         onPointerMove={handlePointerMove}
                         onPointerUp={handlePointerEnd}
@@ -258,6 +250,24 @@ export function ExperimentLayout({
                     >
                         ≶
                     </Button>
+
+                    {/* Polite announcement of the panel state for assistive technologies. */}
+                    <span
+                        style={{
+                            position: 'absolute',
+                            width: 1,
+                            height: 1,
+                            padding: 0,
+                            margin: -1,
+                            overflow: 'hidden',
+                            clip: 'rect(0, 0, 0, 0)',
+                            whiteSpace: 'nowrap',
+                            border: 0,
+                        }}
+                        aria-live="polite"
+                    >
+                        {collapsed ? 'Panneau de contrôles réduit' : 'Panneau de contrôles agrandi'}
+                    </span>
 
                     <div {...stylex.props(styles.panelContent, collapsed && styles.contentHidden)}>
                         {panel}

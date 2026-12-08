@@ -1,18 +1,17 @@
-import type { ShaderError } from '@repo/surface/gpu/ShaderError';
 import { create } from 'zustand';
 
 interface SurfaceState {
-    readonly shaderError: ShaderError | null;
+    readonly shaderError: Error | null;
 }
 
 const INITIAL: SurfaceState = { shaderError: null };
 
 const store = create<SurfaceState>(() => INITIAL);
 
-export function useShaderError(): ShaderError | null {
+export function useShaderError(): Error | null {
     return store((state) => state.shaderError);
 }
 
-export function setShaderError(shaderError: ShaderError | null | undefined): void {
+export function setShaderError(shaderError: Error | null | undefined): void {
     store.setState({ shaderError: shaderError ?? null });
 }

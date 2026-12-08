@@ -1,0 +1,79 @@
+import { useEffect, useLayoutEffect, useRef } from 'react';
+
+import { Engine } from '../core/engine/Engine.ts';
+import { useEngineStore, useGlazeControllers } from './hooks.ts';
+import type { GlazeCanvasProps } from './types.ts';
+
+function toError(value: unknown): Error {
+    return value instanceof Error ? value : new Error(String(value));
+}
+
+/**
+ * Thin React adapter over `Engine`. Controllers come from `<GlazeProvider>`; the canvas owns its
+ * `Engine` instance and publishes it to the provider's store so controls can read it via
+ * `useEngine`.
+ */
+export function GlazeCanvas(props: GlazeCanvasProps) {
+    const { pipeline, frameUniforms, onError, className, style } = props;
+    const { clock, uniforms, view, pointer } = useGlazeControllers();
+    const engineStore = useEngineStore();
+    const canvasRef = useRef<HTMLCanvasElement | null>(null);
+
+    const onErrorRef = useRef(onError);
+    const frameUniformsRef = useRef(frameUniforms);
+    useLayoutEffect(() => {
+        onErrorRef.current = onError;
+        frameUniformsRef.current = frameUniforms;
+    });
+
+    useEffect(() => {
+        const canvas = canvasRef.current;
+        if (!canvas) {
+            return;
+        }
+
+        let engine: Engine;
+        try {
+            engine = new Engine({
+                canvas,
+                pipeline,
+                uniforms,
+                clock,
+                view,
+                pointer,
+                frameUniforms: (context) => frameUniformsRef.current?.(context),
+            });
+        } catch (error) {
+            const normalized = toError(error);
+            if (onErrorRef.current) {
+                onErrorRef.current(normalized);
+            } else {
+                throw normalized;
+            }
+            return;
+        }
+
+        engineStore.publish(engine);
+
+        const resizeObserver = new ResizeObserver(() => {
+            engine.resize();
+        });
+        resizeObserver.observe(canvas);
+
+        engine.start();
+
+        return () => {
+            engineStore.clear();
+            resizeObserver.disconnect();
+            engine.dispose();
+        };
+    }, [pipeline, uniforms, clock, view, pointer, engineStore, onErrorRef, frameUniformsRef]);
+
+    return (
+        <canvas
+            ref={canvasRef}
+            className={className}
+            style={style ?? { display: 'block', width: '100%', height: '100%' }}
+        />
+    );
+}

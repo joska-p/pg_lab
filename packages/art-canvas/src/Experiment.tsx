@@ -1,21 +1,15 @@
-import { ExperimentLayout } from '@repo/ui/components/ExperimentLayout';
-import { useState } from 'react';
+import { ExperimentWrapper } from '@repo/ui/components/ExperimentWrapper';
 
-import { Controls } from './components/Controls';
-import { Scene } from './components/Scene';
-import { DEFAULT_EXPERIMENT, getExperiment } from './experiments';
-import type { ExperimentId } from './experiments';
+import { getExperimentEntry } from './experiments/registry';
+import { useExperimentId } from './stores/appStore';
 
 export function Experiment() {
-    const [experimentId, setExperimentId] = useState<ExperimentId>(DEFAULT_EXPERIMENT.id);
-    const experiment = getExperiment(experimentId) ?? DEFAULT_EXPERIMENT;
+    const experimentId = useExperimentId();
+    const { Experiment } = getExperimentEntry(experimentId);
 
     return (
-        <ExperimentLayout
-            stageLabel="art-canvas"
-            panel={<Controls experiment={experiment} onExperimentIdChange={setExperimentId} />}
-        >
-            <Scene experiment={experiment} />
-        </ExperimentLayout>
+        <ExperimentWrapper>
+            <Experiment />
+        </ExperimentWrapper>
     );
 }

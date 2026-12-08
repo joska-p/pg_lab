@@ -2,6 +2,7 @@ export interface Budget {
     maxTerms: number;
 }
 
+/** A stream of the terms of a Sequence, consumed one term at a time. */
 export interface Signal {
     next(): IteratorResult<number>;
 
@@ -10,7 +11,8 @@ export interface Signal {
     readonly produced: number;
 }
 
-export interface Module {
+/** An OEIS integer sequence definition that produces a Signal within a term budget. */
+export interface Sequence {
     readonly id: string;
     readonly name: string;
     readonly description: string;

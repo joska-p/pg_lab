@@ -23,9 +23,7 @@ export function ErrorReadout() {
 
             {shaderError && (
                 <ControlField label="Shader Error">
-                    <Text>
-                        [{shaderError.stage}] {shaderError.message}
-                    </Text>
+                    <Text>{shaderError.message}</Text>
                 </ControlField>
             )}
         </Grid>

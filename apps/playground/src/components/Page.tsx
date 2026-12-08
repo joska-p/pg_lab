@@ -4,7 +4,7 @@ import { ExperimentWrapper } from '@repo/ui/components/ExperimentWrapper';
 import { Suspense } from 'react';
 import type { ReactNode } from 'react';
 
-import type { PageMeta } from '../experiments';
+import type { PageMeta } from '../registry';
 import { StudioHeader } from './StudioHeader';
 
 interface PageProps {

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+
 import { createTemplate } from 'bingo';
 import { z } from 'zod';
 
@@ -15,12 +17,12 @@ function packageJson(name: string): string {
             private: true,
             type: 'module',
             exports: {
-                './App': './src/App.tsx',
                 './Experiment': './src/Experiment.tsx',
             },
             scripts: {
                 dev: 'vp dev',
-                lint: 'vp lint',
+                build: 'tsc && vp build',
+                preview: 'vp preview',
             },
             dependencies: {
                 '@repo/ui': 'workspace:*',
@@ -29,6 +31,7 @@ function packageJson(name: string): string {
                 zustand: 'catalog:',
             },
             devDependencies: {
+                '@repo/config': 'workspace:*',
                 '@stylexjs/stylex': 'catalog:',
                 '@types/react': 'catalog:',
                 '@types/react-dom': 'catalog:',
@@ -49,19 +52,30 @@ function indexHtml(name: string): string {
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark" />
+    <script>
+      try {
+        if (localStorage.getItem('theme') === 'light') {
+          document.querySelector('meta[name="color-scheme"]').content = 'light';
+        }
+      } catch {
+        // Storage unavailable: keep the dark default.
+      }
+    </script>
     <title>${name}</title>
   </head>
   <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
 `;
 }
 
-const viteConfig = `import { defineAppConfig } from '../../vite.config.ts';
+const viteConfig = `import { defineAppConfig } from '@repo/config/defineAppConfig';
 
-export default defineAppConfig();`;
+export default defineAppConfig();
+`;
 
 const tsconfig = `{
     "files": [],
@@ -79,19 +93,22 @@ const tsconfigNode = `{
     "extends": "../../tsconfig.node",
     "include": ["vite.config.ts"]}`;
 
-const mainTsx = `import { StrictMode } from "react";
-import { createRoot } from "react-dom/client";
-import "./style.css";
-import { App } from "./App";
+const mainTs = `import { createElement, StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
 
-createRoot(document.getElementById("root")!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
+import { App } from './App.tsx';
+
+import './style.css';
+
+const appElement = document.querySelector<HTMLDivElement>('#app');
+if (appElement) {
+    createRoot(appElement).render(createElement(StrictMode, null, createElement(App)));
+}
 `;
 
-const styleCss = `@import '../node_modules/@repo/ui/src/styles.css';`;
+const styleCss = `@import '@repo/ui/style';`;
+
+const favicon = readFileSync(new URL('../public/favicon.svg', import.meta.url), 'utf8');
 
 function sceneTsx(name: string): string {
     return `export function Scene() {
@@ -110,32 +127,39 @@ export function Controls() {
 }
 
 function experimentTsx(name: string): string {
-    return `import { ExperimentLayout } from '@repo/ui/components/ExperimentLayout';
+    return `import { ErrorBoundary } from '@repo/ui/components/ErrorBoundary';
+      import { ExperimentLayout } from '@repo/ui/components/ExperimentLayout';
 
-import { Controls } from './components/Controls';
-import { Scene } from './components/Scene';
+      import { Controls } from './components/Controls';
+      import { Scene } from './components/Scene';
 
-export function Experiment() {
-    return (
-        <ExperimentLayout stageLabel="${name}" panel={<Controls />}>
-            <Scene />
-        </ExperimentLayout>
-    );
+      export function Experiment() {
+          return (
+              <ExperimentLayout
+                  stageLabel="${name}"
+                  panel={
+                      <ErrorBoundary showStack={import.meta.env.DEV}>
+                          <Controls />
+                      </ErrorBoundary>
+                  }
+              >
+                  <ErrorBoundary showStack={import.meta.env.DEV}>
+                      <Scene />
+                  </ErrorBoundary>
+              </ExperimentLayout>
+          );
+      }
+  `;
 }
-`;
-}
 
-const appTsx = `import { ErrorBoundary } from '@repo/ui/components/ErrorBoundary';
-import { ExperimentWrapper } from '@repo/ui/components/ExperimentWrapper';
+const appTsx = `import { ExperimentWrapper } from '@repo/ui/components/ExperimentWrapper';
 
 import { Experiment } from './Experiment';
 
 export function App() {
     return (
         <ExperimentWrapper>
-            <ErrorBoundary showStack={import.meta.env.DEV}>
-                <Experiment />
-            </ErrorBoundary>
+            <Experiment />
         </ExperimentWrapper>
     );
 }
@@ -197,7 +221,7 @@ export default createTemplate({
                 'tsconfig.node.json': tsconfigNode,
                 '.gitignore': gitignore,
                 src: {
-                    'main.tsx': mainTsx,
+                    'main.ts': mainTs,
                     'App.tsx': appTsx,
                     'Experiment.tsx': experimentTsx(name),
                     'style.css': styleCss,
@@ -206,7 +230,9 @@ export default createTemplate({
                         'Controls.tsx': controlsTsx(name),
                     },
                 },
-                public: {},
+                public: {
+                    'favicon.svg': favicon,
+                },
             },
             suggestions: [`cd packages/${name}`, `vp dev`],
         };

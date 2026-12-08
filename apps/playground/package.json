@@ -4,7 +4,7 @@
     "private": true,
     "type": "module",
     "scripts": {
-        "dev": "vp dev --host",
+        "dev": "vp dev",
         "build": "tsc -b && vp build",
         "lint": "vp lint",
         "preview": "vp preview"
@@ -22,8 +22,6 @@
         "@repo/pixel-manipulator": "workspace:*",
         "@repo/radu-machine-learning": "workspace:*",
         "@repo/randomart-ui": "workspace:*",
-        "@repo/sequencer": "workspace:*",
-        "@repo/string-art": "workspace:*",
         "@repo/three-stage": "workspace:*",
         "@repo/ui": "workspace:*",
         "react": "catalog:",
@@ -31,6 +29,7 @@
         "react-router": "catalog:"
     },
     "devDependencies": {
+        "@repo/config": "workspace:*",
         "@stylexjs/stylex": "catalog:",
         "@types/react": "catalog:",
         "@types/react-dom": "catalog:",

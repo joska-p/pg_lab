@@ -2,7 +2,7 @@ import { space, typography } from '@repo/ui/tokens/const.stylex';
 import { surface } from '@repo/ui/tokens/surface.stylex';
 import * as stylex from '@stylexjs/stylex';
 
-import { EXPERIMENTS, experimentCount } from '../../experiments';
+import { EXPERIMENT_ENTRIES, experimentCount } from '../../registry';
 import { ExperimentCard } from './ExperimentCard';
 
 const styles = stylex.create({
@@ -66,7 +66,7 @@ export function Scene() {
             </header>
 
             <div {...stylex.props(styles.grid)}>
-                {EXPERIMENTS.map((experiment) => (
+                {EXPERIMENT_ENTRIES.map((experiment) => (
                     <ExperimentCard key={experiment.id} item={experiment} />
                 ))}
             </div>

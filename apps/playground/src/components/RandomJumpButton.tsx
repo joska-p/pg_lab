@@ -1,13 +1,14 @@
 import { Button } from '@repo/ui/components/Button';
 import { useNavigate } from 'react-router';
 
-import { EXPERIMENTS, experimentPath } from '../experiments';
+import { EXPERIMENT_ENTRIES, experimentPath } from '../registry';
 
 export function RandomJumpButton() {
     const navigate = useNavigate();
 
     const handleRandomJump = () => {
-        const randomItem = EXPERIMENTS[Math.floor(Math.random() * EXPERIMENTS.length)];
+        const randomItem =
+            EXPERIMENT_ENTRIES[Math.floor(Math.random() * EXPERIMENT_ENTRIES.length)];
         if (randomItem) {
             void navigate(experimentPath(randomItem));
         }

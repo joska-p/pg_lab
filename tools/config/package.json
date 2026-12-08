@@ -1,0 +1,16 @@
+{
+    "name": "@repo/config",
+    "version": "0.0.0",
+    "private": true,
+    "type": "module",
+    "sideEffects": false,
+    "exports": {
+        "./defineAppConfig": "./defineAppConfig.ts"
+    },
+    "devDependencies": {
+        "@stylexjs/unplugin": "catalog:",
+        "lightningcss": "catalog:",
+        "typescript": "catalog:",
+        "vite-plus": "catalog:"
+    }
+}

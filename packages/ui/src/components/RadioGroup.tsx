@@ -3,17 +3,18 @@ import type { StyleXStyles } from '@stylexjs/stylex';
 import { useId } from 'react';
 
 import { interactionStyles } from '../recipes/interactions';
-import { surfaceStyle } from '../recipes/surface';
-import type { SurfaceStyleProps } from '../recipes/surface';
+import { tint } from '../recipes/tint';
 import { fieldText } from '../recipes/typography';
-import { interaction, layout, radius, space } from '../tokens/const.stylex';
+import { interaction, layout, space } from '../tokens/const.stylex';
+import type { ColorNames } from '../tokens/tint.stylex';
+import { tintVars } from '../tokens/tint.stylex';
 
 interface RadioOption<T extends string> {
     value: T;
     label?: string;
 }
 
-interface RadioGroupProps<T extends string> extends SurfaceStyleProps {
+interface RadioGroupProps<T extends string> {
     label?: string;
     options: readonly T[] | readonly RadioOption<T>[];
     value?: T;
@@ -23,6 +24,8 @@ interface RadioGroupProps<T extends string> extends SurfaceStyleProps {
     name?: string;
     disabled?: boolean;
     id?: string;
+    /** Teinte des contrôles natifs (propriété CSS `accent-color`). */
+    color?: ColorNames;
     style?: StyleXStyles;
 }
 
@@ -48,51 +51,21 @@ const styles = stylex.create({
         opacity: interaction.disabledOpacity,
     },
     input: {
-        appearance: 'none',
-        position: 'relative',
         flexShrink: 0,
         margin: 0,
         padding: 0,
         width: layout.radioCircleSize,
         height: layout.radioCircleSize,
 
-        // Zone de clic élargie.
-        '::before': {
-            content: '""',
-            position: 'absolute',
-            top: '50%',
-            left: '50%',
-            transform: 'translate(-50%, -50%)',
-            width: layout.controlTouchTarget,
-            height: layout.controlTouchTarget,
-        },
-
-        // Point central : visible seulement quand :checked, prend `currentColor`.
-        '::after': {
-            content: '""',
-            position: 'absolute',
-            top: '50%',
-            left: '50%',
-            transform: 'translate(-50%, -50%)',
-            width: layout.radioDotSize,
-            height: layout.radioDotSize,
-            borderRadius: radius.sm,
-            pointerEvents: 'none',
-            backgroundColor: {
-                default: 'transparent',
-                ':checked': 'currentColor',
-            },
-        },
+        // Contrôle natif : le navigateur peint le bouton radio, `accent-color`
+        // en fournit la teinte.
+        accentColor: tintVars.color,
     },
 });
 
 export function RadioGroup<T extends string>({
     label,
     color = 'neutral',
-    background = 'solid',
-    border = 'strong',
-    radius = 'sm',
-    elevation = 'flat',
     options,
     value,
     defaultValue,
@@ -146,13 +119,7 @@ export function RadioGroup<T extends string>({
                             onChange={() => onValueChange?.(option.value)}
                             {...stylex.props(
                                 styles.input,
-                                surfaceStyle({
-                                    color,
-                                    background,
-                                    border,
-                                    radius,
-                                    elevation,
-                                }),
+                                tint[color],
                                 interactionStyles({ disabled }),
                             )}
                         />

@@ -2,11 +2,11 @@ export const GRAIN_FRAGMENT_SHADER = /* glsl */ `
 #version 300 es
 precision highp float;
 
-in vec2 vUv;
+uniform vec3 uResolution;
+
 out vec4 o_color;
 
 uniform sampler2D u_source;
-uniform vec2 u_resolution;
 
 // A hash that gives the same result each time, based on where the pixel is on the screen.
 float hash(vec2 p) {
@@ -16,8 +16,9 @@ float hash(vec2 p) {
 }
 
 void main() {
+    vec2 vUv = gl_FragCoord.xy / uResolution.xy;
     vec4 src = texture(u_source, vUv);
-    vec2 pixel = vUv * u_resolution;
+    vec2 pixel = vUv * uResolution.xy;
     float noise = (hash(pixel) - 0.5) * 0.10;
     o_color = vec4(clamp(src.rgb + noise, 0.0, 1.0), src.a);
 }

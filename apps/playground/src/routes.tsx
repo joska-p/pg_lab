@@ -4,8 +4,8 @@ import { useParams } from 'react-router';
 
 import { NotFound } from './components/NotFound';
 import { Page } from './components/Page';
-import { getExperiment, loadExperiment } from './experiments';
-import type { ExperimentEntry, PageMeta } from './experiments';
+import { getExperiment, loadExperiment } from './registry';
+import type { ExperimentEntry, PageMeta } from './registry';
 
 const HomeScene = lazy(() => import('./components/home/Scene').then((m) => ({ default: m.Scene })));
 

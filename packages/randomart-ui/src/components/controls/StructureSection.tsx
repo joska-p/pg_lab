@@ -24,7 +24,6 @@ export function StructureSection() {
         <ControlSection title="structure">
             <Grid columns="1" gap="2">
                 <Slider
-                    color="orange"
                     label="min depth"
                     value={grammar.minDepth}
                     min={1}
@@ -34,7 +33,6 @@ export function StructureSection() {
                     }}
                 />
                 <Slider
-                    color="orange"
                     label="max depth"
                     value={grammar.maxDepth}
                     min={1}
@@ -44,7 +42,6 @@ export function StructureSection() {
                     }}
                 />
                 <Slider
-                    color="orange"
                     label="max nodes"
                     value={grammar.maxNodes}
                     min={minimumNodes(grammar)}
@@ -54,7 +51,6 @@ export function StructureSection() {
                     }}
                 />
                 <Slider
-                    color="orange"
                     label="share"
                     value={grammar.shareDepth}
                     min={0}

@@ -1,0 +1,36 @@
+{
+    "name": "@repo/glaze",
+    "version": "0.0.0",
+    "private": true,
+    "type": "module",
+    "exports": {
+        "./react/*": "./src/react/*.tsx",
+        "./react/hooks": "./src/react/hooks.ts",
+        "./core/engine/*": "./src/core/engine/*.ts",
+        "./core/input/*": "./src/core/input/*.ts",
+        "./core/pipeline/*": "./src/core/pipeline/*.ts",
+        "./core/pointer/*": "./src/core/pointer/*.ts",
+        "./core/shadertoy/*": "./src/core/shadertoy/*.ts",
+        "./core/time/*": "./src/core/time/*.ts",
+        "./core/view/*": "./src/core/view/*.ts"
+    },
+    "scripts": {
+        "dev": "vp dev",
+        "build": "tsc && vp build",
+        "preview": "vp preview"
+    },
+    "dependencies": {
+        "@repo/ui": "workspace:*",
+        "react": "catalog:",
+        "react-dom": "catalog:"
+    },
+    "devDependencies": {
+        "@repo/config": "workspace:*",
+        "@types/node": "catalog:",
+        "@types/react": "catalog:",
+        "@types/react-dom": "catalog:",
+        "typescript": "catalog:",
+        "vite": "catalog:",
+        "vite-plus": "catalog:"
+    }
+}

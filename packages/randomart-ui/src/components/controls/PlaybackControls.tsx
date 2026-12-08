@@ -1,28 +1,25 @@
-import type { Clock } from '@repo/surface/core/Clock';
-import { useClock } from '@repo/surface/react/useClock';
+import { useClock } from '@repo/glaze/react/hooks';
 import { Button } from '@repo/ui/components/Button';
 import { Grid } from '@repo/ui/components/Grid';
+import { useSyncExternalStore } from 'react';
 
 import { useIsAnimated } from '../../stores/artworkStore';
 
-interface PlaybackControlsProps {
-    readonly clock: Clock;
-}
-
 /** Toy-level animation actions: play/pause the clock and reset it to the start. */
-export function PlaybackControls({ clock }: PlaybackControlsProps) {
+export function PlaybackControls() {
     const isAnimated = useIsAnimated();
-    useClock(clock);
+    const clock = useClock();
+    const isPaused = useSyncExternalStore(clock.subscribe, () => clock.isPaused);
 
     return (
         <Grid columns="2" gap="2">
             <Button
                 title="play/pause the animation"
                 color="aurora"
-                onClick={() => clock.togglePlay()}
+                onClick={() => clock.togglePause()}
                 disabled={!isAnimated}
             >
-                {clock.isPlaying ? 'Pause' : 'Play'}
+                {isPaused ? 'Play' : 'Pause'}
             </Button>
             <Button
                 title="reset the animation clock"

@@ -1,11 +1,5 @@
-import { Suspense } from 'react';
-
-import { NaturalsDemo } from './NaturalsDemo';
+import { NaturalsCanvas } from './NaturalsCanvas';
 
 export function Scene() {
-    return (
-        <Suspense fallback={null}>
-            <NaturalsDemo />
-        </Suspense>
-    );
+    return <NaturalsCanvas />;
 }

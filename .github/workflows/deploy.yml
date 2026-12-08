@@ -27,7 +27,6 @@ jobs:
             - name: Checkout
               uses: actions/checkout@v6
 
-            # Installe Vite+, gère Node.js, pnpm et le cache global des packages en une étape
             - uses: voidzero-dev/setup-vp@v1.21.2
               with:
                   node-version: '24'
@@ -36,8 +35,6 @@ jobs:
             - run: vp check
             - run: vp run playground#build
 
-            # Téléverse le dossier de sortie généré par le build de l'application
-            # (Puisqu'on lance la commande depuis la racine, le chemin relatif est conservé)
             - name: Upload artifact
               uses: actions/upload-pages-artifact@v5
               with:

@@ -7,8 +7,8 @@ import { surface } from '@repo/ui/tokens/surface.stylex';
 import * as stylex from '@stylexjs/stylex';
 import { useNavigate } from 'react-router';
 
-import { experimentOptions, experimentPath, getExperiment } from '../experiments';
-import type { PageMeta } from '../experiments';
+import { experimentOptions, experimentPath, getExperiment } from '../registry';
+import type { PageMeta } from '../registry';
 import { RandomJumpButton } from './RandomJumpButton';
 
 const styles = stylex.create({

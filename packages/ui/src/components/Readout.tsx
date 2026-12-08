@@ -10,7 +10,8 @@ import { space } from '../tokens/const.stylex';
 const styles = stylex.create({
     base: {
         display: 'inline-flex',
-        alignItems: 'center',
+        alignItems: 'baseline',
+        justifyContent: 'center',
         gap: space['3'],
         paddingBlock: space['1'],
         paddingInline: space['3'],
