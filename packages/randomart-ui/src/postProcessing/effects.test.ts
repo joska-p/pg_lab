@@ -4,6 +4,21 @@ import { describe, expect, it } from 'vite-plus/test';
 
 import { POST_PROCESS_EFFECTS } from './effects';
 
+describe('post-processing shader uniforms', () => {
+    // glaze provides `uResolution` as a vec2 in the frame environment. A mismatched declaration
+    // makes the uniform upload fail with INVALID_OPERATION and leaves it at (0, 0), which turns the
+    // effect into a flat or black image.
+    for (const effect of POST_PROCESS_EFFECTS) {
+        it(`declares uResolution as a vec2 in the ${effect.id} pass`, () => {
+            if (!/\buResolution\b/.test(effect.fragmentShader)) {
+                return;
+            }
+            const declaration = effect.fragmentShader.match(/uniform\s+\w+\s+uResolution\s*;/);
+            expect(declaration?.[0]).toMatch(/\bvec2\b/);
+        });
+    }
+});
+
 describe('post-processing shaders', () => {
     const glslang = 'glslangValidator';
     const checkAvailable = () => {

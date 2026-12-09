@@ -16,7 +16,7 @@ function createSoftClipFragmentShader(operator: 'ra_smin' | 'ra_smax'): string {
 #version 300 es
 precision highp float;
 
-uniform vec3 uResolution;
+uniform vec2 uResolution;
 
 out vec4 o_color;
 

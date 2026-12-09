@@ -2,7 +2,7 @@ export const GRAIN_FRAGMENT_SHADER = /* glsl */ `
 #version 300 es
 precision highp float;
 
-uniform vec3 uResolution;
+uniform vec2 uResolution;
 
 out vec4 o_color;
 
