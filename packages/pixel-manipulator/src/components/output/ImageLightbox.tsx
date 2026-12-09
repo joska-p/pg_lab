@@ -1,20 +1,30 @@
 import { palette, space } from '@repo/ui/tokens/const.stylex';
 import * as stylex from '@stylexjs/stylex';
+import { useEffect, useRef } from 'react';
 
-import { useEscapeKey } from '../../hooks/useEscapeKey';
 import { Output } from './Output';
 
 const overlayBg = `light-dark(${palette.light0Hard}, ${palette.dark0})`;
 
 const styles = stylex.create({
-    backdrop: {
-        position: 'fixed',
-        inset: 0,
-        zIndex: 300,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        backgroundColor: `color-mix(in srgb, ${overlayBg} 80%, transparent)`,
+    dialog: {
+        maxWidth: '90vw',
+        maxHeight: '90vh',
+        padding: 0,
+        borderWidth: 0,
+        backgroundColor: {
+            default: 'transparent',
+            '::backdrop': `color-mix(in srgb, ${overlayBg} 80%, transparent)`,
+        },
+        color: 'inherit',
+        overflow: {
+            default: 'visible',
+            '::backdrop': 'hidden',
+        },
+        overscrollBehavior: {
+            default: 'contain',
+            '::backdrop': 'contain',
+        },
     },
     content: {
         position: 'relative',
@@ -41,22 +51,51 @@ interface ImageLightboxProps {
 }
 
 function ImageLightbox({ imageData, onClose }: ImageLightboxProps) {
-    useEscapeKey(onClose);
+    const dialogRef = useRef<HTMLDialogElement>(null);
+
+    useEffect(() => {
+        const dialog = dialogRef.current;
+
+        if (!dialog) {
+            return;
+        }
+
+        dialog.showModal();
+
+        return () => {
+            dialog.close();
+        };
+    }, []);
+
+    const handleClose = () => {
+        if (dialogRef.current?.open === false) {
+            onClose();
+        }
+    };
 
     return (
-        <div {...stylex.props(styles.backdrop)} onClick={onClose} role="dialog" aria-modal="true">
-            <div
-                {...stylex.props(styles.content)}
-                onClick={(e) => {
-                    e.stopPropagation();
-                }}
-            >
-                <button {...stylex.props(styles.closeButton)} onClick={onClose} aria-label="Close">
+        <dialog
+            ref={dialogRef}
+            aria-label="Image preview"
+            closedby="any"
+            onClose={handleClose}
+            {...stylex.props(styles.dialog)}
+        >
+            <div {...stylex.props(styles.content)}>
+                <button
+                    type="button"
+                    autoFocus
+                    {...stylex.props(styles.closeButton)}
+                    onClick={() => {
+                        dialogRef.current?.close();
+                    }}
+                    aria-label="Close"
+                >
                     ✕
                 </button>
                 <Output imageData={imageData} />
             </div>
-        </div>
+        </dialog>
     );
 }
 

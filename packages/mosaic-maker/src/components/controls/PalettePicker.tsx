@@ -3,6 +3,7 @@ import { borderWidth, layout, radius, space } from '@repo/ui/tokens/const.stylex
 import { colors } from '@repo/ui/tokens/tint.stylex';
 import * as stylex from '@stylexjs/stylex';
 import type { StyleXStyles } from '@stylexjs/stylex';
+import { useId } from 'react';
 
 import { applyPalette } from '../../stores/mosaic/actions';
 import { useCurrentPalette, useCurrentPalettes } from '../../stores/mosaic/selectors';
@@ -19,7 +20,7 @@ const styles = stylex.create({
     },
 
     option: {
-        appearance: 'none',
+        position: 'relative',
         display: 'flex',
         flexDirection: 'column',
         gap: layout.colorSwatchPad,
@@ -28,6 +29,21 @@ const styles = stylex.create({
         borderWidth: 0,
         borderRadius: radius.sm,
         backgroundColor: 'transparent',
+        outline: {
+            default: 'none',
+            [stylex.when.descendant(':focus-visible')]: '2px solid currentColor',
+        },
+        outlineOffset: '2px',
+    },
+
+    input: {
+        position: 'absolute',
+        inset: 0,
+        width: '100%',
+        height: '100%',
+        margin: 0,
+        opacity: 0,
+        cursor: 'inherit',
     },
 
     ring: {
@@ -58,6 +74,7 @@ interface PalettePickerProps {
 function PalettePicker({ style }: PalettePickerProps) {
     const currentPalette = useCurrentPalette();
     const currentPalettes = useCurrentPalettes();
+    const name = useId();
 
     return (
         <div role="radiogroup" aria-label="Color palettes" {...stylex.props(styles.group, style)}>
@@ -65,22 +82,26 @@ function PalettePicker({ style }: PalettePickerProps) {
                 const selected = palette.id === currentPalette.id;
 
                 return (
-                    <button
+                    <label
                         key={palette.id}
-                        type="button"
-                        role="radio"
-                        aria-checked={selected}
-                        aria-label={`Palette ${String(index + 1)} of ${String(currentPalettes.length)}`}
                         title={palette.id}
-                        onClick={() => {
-                            applyPalette(palette);
-                        }}
                         {...stylex.props(
                             styles.option,
                             interactionStyles(),
                             selected ? styles.ring : null,
                         )}
                     >
+                        <input
+                            type="radio"
+                            name={name}
+                            value={palette.id}
+                            checked={selected}
+                            aria-label={`Palette ${String(index + 1)} of ${String(currentPalettes.length)}`}
+                            onChange={() => {
+                                applyPalette(palette);
+                            }}
+                            {...stylex.props(styles.input, stylex.defaultMarker())}
+                        />
                         <span aria-hidden {...stylex.props(styles.strip)}>
                             {COLOR_KEYS.map((colorKey) => (
                                 <span
@@ -89,7 +110,7 @@ function PalettePicker({ style }: PalettePickerProps) {
                                 />
                             ))}
                         </span>
-                    </button>
+                    </label>
                 );
             })}
         </div>

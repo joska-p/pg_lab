@@ -17,22 +17,27 @@ const border = `light-dark(${palette.light2}, ${palette.dark2})`;
 const primary = `light-dark(${palette.brightBlue}, ${palette.fadedBlue})`;
 
 const styles = stylex.create({
-    label: {
+    button: {
         display: 'block',
+        width: '100%',
         cursor: 'pointer',
         borderRadius: radius.lg,
         border: `2px dashed ${border}`,
         paddingBlock: space['6'],
         paddingInline: space['4'],
+        backgroundColor: 'transparent',
+        color: 'inherit',
+        fontFamily: 'inherit',
         textAlign: 'center',
         transitionProperty: 'border-color, background-color',
         transitionDuration: '200ms',
     },
-    labelDragging: {
+    buttonDragging: {
         borderColor: primary,
         backgroundColor: `color-mix(in srgb, ${primary} 10%, transparent)`,
     },
     text: {
+        display: 'block',
         fontSize: typography.fontSizeSm,
         fontWeight: typography.fontWeightMedium,
     },
@@ -40,6 +45,7 @@ const styles = stylex.create({
         color: primary,
     },
     helper: {
+        display: 'block',
         marginTop: space['1'],
         fontSize: typography.fontSizeXs,
         opacity: 0.6,
@@ -56,20 +62,26 @@ function UploadDropzone({
     onFileChange,
 }: UploadDropzoneProps) {
     return (
-        <label
-            {...stylex.props(styles.label, isDragging ? styles.labelDragging : null)}
-            onDragEnter={onDragEnter}
-            onDragLeave={onDragLeave}
-            onDragOver={onDragOver}
-            onDrop={onDrop}
-        >
+        <>
             <input ref={inputRef} type="file" accept="image/*" onChange={onFileChange} hidden />
-            <UploadIcon />
-            <p {...stylex.props(styles.text, isDragging ? styles.textDragging : null)}>
-                {isDragging ? 'Drop to upload' : 'Drop image here or click to browse'}
-            </p>
-            <p {...stylex.props(styles.helper)}>PNG, JPG, WebP — max 50MB</p>
-        </label>
+            <button
+                type="button"
+                {...stylex.props(styles.button, isDragging ? styles.buttonDragging : null)}
+                onClick={() => {
+                    inputRef.current?.click();
+                }}
+                onDragEnter={onDragEnter}
+                onDragLeave={onDragLeave}
+                onDragOver={onDragOver}
+                onDrop={onDrop}
+            >
+                <UploadIcon />
+                <span {...stylex.props(styles.text, isDragging ? styles.textDragging : null)}>
+                    {isDragging ? 'Drop to upload' : 'Drop image here or click to browse'}
+                </span>
+                <span {...stylex.props(styles.helper)}>PNG, JPG, WebP — max 50MB</span>
+            </button>
+        </>
     );
 }
 

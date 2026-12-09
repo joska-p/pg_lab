@@ -30,10 +30,16 @@ const styles = stylex.create({
         margin: 0,
     },
     card: {
+        appearance: 'none',
+        display: 'block',
+        width: '100%',
+        padding: 0,
         cursor: 'pointer',
         borderStyle: 'solid',
         borderRadius: '6px',
         borderWidth: '2px',
+        backgroundColor: 'transparent',
+        color: 'inherit',
     },
     image: {
         width: '100%',
@@ -58,10 +64,12 @@ function StudentRow({ name, drawings }: { name: string; drawings: Drawing[] }) {
             {drawings.map((drawing) => {
                 const isSelected = selectedDrawingId === drawing.id;
                 return (
-                    <div
+                    <button
                         key={drawing.id}
+                        type="button"
                         data-drawing-id={String(drawing.id)}
                         data-label={drawing.label}
+                        aria-pressed={isSelected}
                         onClick={() => {
                             setSelectedDrawingId(drawing.id);
                         }}
@@ -78,7 +86,7 @@ function StudentRow({ name, drawings }: { name: string; drawings: Drawing[] }) {
                             src={raduImgUrlById[drawing.id]}
                             {...stylex.props(styles.image)}
                         />
-                    </div>
+                    </button>
                 );
             })}
         </div>

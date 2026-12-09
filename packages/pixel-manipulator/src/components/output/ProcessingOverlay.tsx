@@ -50,10 +50,10 @@ function ProcessingOverlay() {
     }
 
     return (
-        <div {...stylex.props(styles.overlay)} role="status" aria-live="polite">
-            <div {...stylex.props(styles.spinner)} />
-            <p {...stylex.props(styles.text)}>Processing&hellip;</p>
-        </div>
+        <output {...stylex.props(styles.overlay)} aria-live="polite">
+            <span aria-hidden {...stylex.props(styles.spinner)} />
+            <span {...stylex.props(styles.text)}>Processing&hellip;</span>
+        </output>
     );
 }
 

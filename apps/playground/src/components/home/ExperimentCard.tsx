@@ -1,12 +1,10 @@
-import { Button } from '@repo/ui/components/Button';
 import { interactionStyles } from '@repo/ui/recipes/interactions';
 import { surfaceStyle } from '@repo/ui/recipes/surface';
 import { layout, space, typography } from '@repo/ui/tokens/const.stylex';
 import { surface } from '@repo/ui/tokens/surface.stylex';
 import { tintVars } from '@repo/ui/tokens/tint.stylex';
 import * as stylex from '@stylexjs/stylex';
-import type { KeyboardEvent } from 'react';
-import { useNavigate } from 'react-router';
+import { Link } from 'react-router';
 
 import { experimentPath } from '../../registry';
 import type { ExperimentEntry } from '../../registry';
@@ -58,10 +56,18 @@ const styles = stylex.create({
         borderTopColor: `color-mix(in oklab, ${tintVars.color} 14%, transparent)`,
     },
     actionButton: {
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: space['2'],
         minHeight: layout.controlTouchTarget,
+        paddingBlock: space['2'],
         paddingInline: space['3'],
         width: '100%',
-        justifyContent: 'center',
+        fontFamily: typography.fontFamilySans,
+        fontSize: typography.fontSizeSm,
+        fontWeight: typography.fontWeightMedium,
+        lineHeight: typography.lineHeightTight,
     },
 });
 
@@ -70,27 +76,12 @@ interface ExperimentCardProps {
 }
 
 export function ExperimentCard({ item }: ExperimentCardProps) {
-    const navigate = useNavigate();
     const path = experimentPath(item);
 
-    const handleNavigate = () => {
-        void navigate(path);
-    };
-
-    const handleKeyDown = (event: KeyboardEvent<HTMLElement>) => {
-        if (event.key === 'Enter' || event.key === ' ') {
-            event.preventDefault();
-            handleNavigate();
-        }
-    };
-
     return (
-        <article
-            tabIndex={0}
-            role="button"
-            aria-label={`Ouvrir l'expérience ${item.label}`}
-            onClick={handleNavigate}
-            onKeyDown={handleKeyDown}
+        <Link
+            to={path}
+            aria-label={`Explorer ${item.label}`}
             {...stylex.props(
                 surfaceStyle({
                     color: item.tint,
@@ -111,21 +102,21 @@ export function ExperimentCard({ item }: ExperimentCardProps) {
             </div>
 
             <div {...stylex.props(styles.footer)}>
-                <Button
-                    color={item.tint}
-                    background="solid"
-                    border="subtle"
-                    radius="md"
-                    elevation="raised"
-                    onClick={(e) => {
-                        e.stopPropagation();
-                        handleNavigate();
-                    }}
-                    style={styles.actionButton}
+                <span
+                    {...stylex.props(
+                        styles.actionButton,
+                        surfaceStyle({
+                            color: item.tint,
+                            background: 'solid',
+                            border: 'subtle',
+                            radius: 'md',
+                            elevation: 'raised',
+                        }),
+                    )}
                 >
                     Explorer {item.label} →
-                </Button>
+                </span>
             </div>
-        </article>
+        </Link>
     );
 }

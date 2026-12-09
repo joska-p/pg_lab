@@ -1,7 +1,7 @@
 import { Badge } from '@repo/ui/components/Badge';
 import { Button } from '@repo/ui/components/Button';
 import { Card } from '@repo/ui/components/Card';
-import { palette, space, typography } from '@repo/ui/tokens/const.stylex';
+import { palette, radius, space, typography } from '@repo/ui/tokens/const.stylex';
 import * as stylex from '@stylexjs/stylex';
 import { useRef, useState } from 'react';
 
@@ -13,7 +13,16 @@ import { Output } from './Output';
 const primary = `light-dark(${palette.brightBlue}, ${palette.fadedBlue})`;
 
 const styles = stylex.create({
-    article: {
+    selectButton: {
+        position: 'absolute',
+        inset: 0,
+        zIndex: 1,
+        width: '100%',
+        height: '100%',
+        padding: 0,
+        borderWidth: 0,
+        borderRadius: radius.md,
+        backgroundColor: 'transparent',
         cursor: 'pointer',
     },
     card: {
@@ -45,6 +54,8 @@ const styles = stylex.create({
         padding: space['3'],
     },
     actions: {
+        position: 'relative',
+        zIndex: 2,
         display: 'flex',
         gap: space['2'],
         padding: space['3'],
@@ -70,8 +81,7 @@ function OutputCard({
     const [isZoomed, setIsZoomed] = useState(false);
     const cardRef = useRef<HTMLElement>(null);
 
-    const handleDownload = (e: React.MouseEvent) => {
-        e.stopPropagation();
+    const handleDownload = () => {
         const canvas = cardRef.current?.querySelector('canvas');
 
         if (!canvas) {
@@ -81,15 +91,23 @@ function OutputCard({
         downloadCanvas(canvas, `${output.name}.png`);
     };
 
-    const handleZoom = (e: React.MouseEvent) => {
-        e.stopPropagation();
+    const handleZoom = () => {
         setIsZoomed(true);
     };
 
     return (
         <>
-            <article ref={cardRef} onClick={onSelect}>
+            <article ref={cardRef}>
                 <Card style={[styles.card, isSelected ? styles.cardSelected : undefined]}>
+                    {onSelect && (
+                        <button
+                            type="button"
+                            aria-label={`Select ${output.description}`}
+                            aria-pressed={isSelected}
+                            onClick={onSelect}
+                            {...stylex.props(styles.selectButton)}
+                        />
+                    )}
                     <div {...stylex.props(styles.header)}>
                         <h3 {...stylex.props(styles.title)}>
                             {index}. {output.description}

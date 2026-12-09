@@ -108,6 +108,7 @@ function TryItOut({ sourceData, manip, paramValues, onParamChange }: TryItOutPro
 
                         return (
                             <Slider
+                                key={param.key}
                                 label={`${manip.id}-${param.key}`}
                                 min={param.min}
                                 max={param.max}

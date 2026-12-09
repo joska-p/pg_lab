@@ -7,18 +7,9 @@ interface UseCompareSliderArgs {
     result: ImageData;
 }
 
-const sliderPositionFromClientX = (container: HTMLElement, clientX: number): number => {
-    const rect = container.getBoundingClientRect();
-    const x = clientX - rect.left;
-
-    return Math.max(0, Math.min(100, (x / rect.width) * 100));
-};
-
 export function useCompareSlider({ source, result }: UseCompareSliderArgs) {
-    const containerRef = useRef<HTMLDivElement>(null);
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const [sliderPos, setSliderPos] = useState(50);
-    const isDragging = useRef(false);
 
     const offscreenRef = useRef<
         | {
@@ -95,86 +86,15 @@ export function useCompareSlider({ source, result }: UseCompareSliderArgs) {
         });
     }, [source, result, sliderPos, width, height]);
 
-    const applySliderPosition = (clientX: number) => {
-        const container = containerRef.current;
-
-        if (!container) {
-            return;
-        }
-
-        setSliderPos(sliderPositionFromClientX(container, clientX));
+    const handleSliderChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        setSliderPos(e.currentTarget.valueAsNumber);
     };
-
-    const handleMouseDown = (e: React.MouseEvent) => {
-        e.preventDefault();
-        isDragging.current = true;
-        applySliderPosition(e.clientX);
-    };
-
-    const handleTouchStart = (e: React.TouchEvent) => {
-        const touch = e.touches[0];
-
-        if (!touch) {
-            return;
-        }
-
-        isDragging.current = true;
-        applySliderPosition(touch.clientX);
-    };
-
-    const handleTouchMove = (e: React.TouchEvent) => {
-        if (!isDragging.current) {
-            return;
-        }
-
-        const touch = e.touches[0];
-
-        if (!touch) {
-            return;
-        }
-
-        applySliderPosition(touch.clientX);
-    };
-
-    const handleTouchEnd = () => {
-        isDragging.current = false;
-    };
-
-    useEffect(() => {
-        const handleMouseMove = (e: MouseEvent) => {
-            if (!isDragging.current) {
-                return;
-            }
-
-            const container = containerRef.current;
-
-            if (!container) {
-                return;
-            }
-
-            setSliderPos(sliderPositionFromClientX(container, e.clientX));
-        };
-        const handleMouseUp = () => {
-            isDragging.current = false;
-        };
-
-        document.addEventListener('mousemove', handleMouseMove);
-        document.addEventListener('mouseup', handleMouseUp);
-
-        return () => {
-            document.removeEventListener('mousemove', handleMouseMove);
-            document.removeEventListener('mouseup', handleMouseUp);
-        };
-    }, []);
 
     return {
-        containerRef,
         canvasRef,
         width,
         height,
-        handleMouseDown,
-        handleTouchStart,
-        handleTouchMove,
-        handleTouchEnd,
+        sliderPos,
+        handleSliderChange,
     };
 }

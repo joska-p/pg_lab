@@ -170,10 +170,10 @@ export function Controls() {
             </ControlSection>
 
             {isPalettesLoading && (
-                <div role="status" {...stylex.props(styles.loadingFooter)}>
+                <output {...stylex.props(styles.loadingFooter)}>
                     <span aria-hidden {...stylex.props(styles.spinner)} />
                     Loading palettes...
-                </div>
+                </output>
             )}
         </ControlPanel>
     );
