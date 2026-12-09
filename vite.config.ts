@@ -82,7 +82,7 @@ export default defineConfig({
                     'mkdir -p .reports && knip --reporter json > ./.reports/knip.json; knip --reporter markdown > ./.reports/knip.md',
                 cache: false,
             },
-            boundaries: {
+            'lint:boundaries': {
                 command: 'depcruise packages apps tools',
                 cache: false,
             },
