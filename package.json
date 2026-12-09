@@ -9,8 +9,10 @@
         "prepare": "vp config"
     },
     "devDependencies": {
+        "@swc/core": "catalog:",
         "@types/node": "catalog:",
         "@vitejs/plugin-react": "catalog:",
+        "dependency-cruiser": "catalog:",
         "knip": "catalog:",
         "oxc-transform-react": "catalog:",
         "typescript": "catalog:",

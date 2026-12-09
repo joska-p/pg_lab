@@ -10,9 +10,6 @@
         "./renderer": "./src/renderer/index.ts",
         "./controls": "./src/controls/index.ts"
     },
-    "scripts": {
-        "lint": "vp lint"
-    },
     "devDependencies": {
         "@types/node": "catalog:",
         "typescript": "catalog:",

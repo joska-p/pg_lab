@@ -65,6 +65,13 @@ export default defineConfig({
                     'typescript/no-unsafe-type-assertion': 'off',
                 },
             },
+            {
+                //  A .cjs config must use require.
+                files: ['**/*.cjs'],
+                rules: {
+                    'typescript/no-require-imports': 'off',
+                },
+            },
         ],
     },
     run: {
@@ -72,7 +79,16 @@ export default defineConfig({
         tasks: {
             knip: {
                 command:
-                    'knip --reporter json > ./reports/knip.json; knip --reporter markdown > ./reports/knip.md',
+                    'mkdir -p .reports && knip --reporter json > ./.reports/knip.json; knip --reporter markdown > ./.reports/knip.md',
+                cache: false,
+            },
+            boundaries: {
+                command: 'depcruise packages apps tools',
+                cache: false,
+            },
+            deps: {
+                command:
+                    'mkdir -p .reports && depcruise packages apps tools --output-type dot | dot -T svg > .reports/dependency-graph.svg',
                 cache: false,
             },
         },

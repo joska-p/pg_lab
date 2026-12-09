@@ -17,10 +17,6 @@
         "./seed": "./src/seed.ts",
         "./tree": "./src/tree.ts"
     },
-    "scripts": {
-        "lint": "vp lint",
-        "test": "vp test"
-    },
     "devDependencies": {
         "@repo/config": "workspace:*",
         "fast-check": "catalog:",

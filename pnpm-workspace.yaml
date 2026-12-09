@@ -10,6 +10,7 @@ catalog:
     '@react-three/fiber': ^9.8.2
     '@stylexjs/stylex': ^0.19.2
     '@stylexjs/unplugin': ^0.19.2
+    '@swc/core': ^1.16.30
     '@testing-library/react': ^16.3.3
     '@types/node': '^26.6.11'
     '@types/react': ^19.3.3
@@ -17,9 +18,10 @@ catalog:
     '@types/three': ^0.187.0
     '@vitejs/plugin-react': ^6.3.1
     bingo: ^0.17.2
+    dependency-cruiser: ^18.9.1
     fast-check: ^4.10.2
     jsdom: ^27.4.0
-    knip: ^6.52.0
+    knip: ^6.53.0
     leva: ^0.10.1
     lightningcss: ^1.33.0
     oxc-transform-react: ^0.158.0
@@ -45,3 +47,5 @@ minimumReleaseAgeExclude:
     - '@voidzero-dev/vite-plus-win32-arm64-msvc@1.10.0'
     - '@voidzero-dev/vite-plus-win32-x64-msvc@1.10.0'
     - vite-plus@1.10.0
+allowBuilds:
+    '@swc/core': true
