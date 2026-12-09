@@ -1,20 +1,6 @@
 import type { OxlintOverride } from 'vite-plus/lint';
 
 export const reactLint = {
-    plugins: [
-        'import',
-        'typescript',
-        'unicorn',
-        'oxc',
-        'react',
-        'react-perf',
-        'vitest',
-        'jsx-a11y',
-        'promise',
-        'jsdoc',
-        'eslint',
-    ],
-
     rules: {
         'react/error-boundaries': 'error',
         'react/exhaustive-deps': 'warn',
