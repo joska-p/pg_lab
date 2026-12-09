@@ -42,7 +42,7 @@ export default defineConfig({
         rules: baseLint.rules,
         overrides: [
             {
-                files: ['packages/**'],
+                files: ['packages/**', 'apps/**'],
                 ...reactLint,
             },
             {
