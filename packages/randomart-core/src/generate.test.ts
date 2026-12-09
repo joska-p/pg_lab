@@ -47,11 +47,18 @@ function checkParams(node: Node): void {
     for (const [name, range] of Object.entries(spec)) {
         const label = `${node.op}.${name}`;
         const value = defined(node.params[name], label);
-        expect(value, label).toBeGreaterThanOrEqual(range.min);
-        expect(value, label).toBeLessThanOrEqual(range.max);
-        if (range.step !== undefined) {
-            const levels = value / range.step;
-            expect(Math.abs(levels - Math.round(levels)), label).toBeLessThan(1e-9);
+        const stepError =
+            range.step === undefined
+                ? 0
+                : Math.abs(value / range.step - Math.round(value / range.step));
+
+        try {
+            expect(value).toBeGreaterThanOrEqual(range.min);
+            expect(value).toBeLessThanOrEqual(range.max);
+            expect(stepError).toBeLessThan(1e-9);
+        } catch (err) {
+            const message = err instanceof Error ? err.message : String(err);
+            throw new Error(`[${label}] ${message}`);
         }
     }
 }
@@ -100,7 +107,7 @@ describe('generate', () => {
                     expect(depthOf(channel)).toBeGreaterThanOrEqual(grammar.minDepth);
                     expect(depthOf(channel)).toBeLessThanOrEqual(grammar.maxDepth);
                     eachNode(channel, (node) => {
-                        expect(enabled.has(node.op), node.op).toBe(true);
+                        expect(enabled.has(node.op)).toBe(true);
                     });
                 }
             }

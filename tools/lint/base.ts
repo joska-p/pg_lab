@@ -1,7 +1,7 @@
 import type { OxlintOverride } from 'vite-plus/lint';
 
 export const baseLint = {
-    plugins: ['import', 'typescript', 'unicorn', 'oxc'],
+    plugins: ['import', 'typescript', 'unicorn', 'oxc', 'jsdoc', 'eslint', 'vitest'],
     rules: {
         // Repo / tooling
         // ─────────────────────────────────────────────

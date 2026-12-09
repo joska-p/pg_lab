@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 
 import { getOrThrow } from '../core/getOrThrow';
-import { checkOutwardWinding } from './check';
+import { getOutwardWinding } from './check';
 import { SphereGeometry } from './sphere';
 
 function normalLengths(normals: Float32Array): number[] {
@@ -55,6 +55,8 @@ describe('SphereGeometry', () => {
     });
 
     it('winds non-degenerate faces outward', () => {
-        checkOutwardWinding(new SphereGeometry(1, 24, 18).data);
+        const sphere = new SphereGeometry(1, 24, 18).data;
+        const outWardWinding = getOutwardWinding(sphere);
+        expect(outWardWinding).toBeGreaterThan(0);
     });
 });

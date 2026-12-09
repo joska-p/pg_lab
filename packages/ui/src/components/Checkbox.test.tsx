@@ -23,7 +23,7 @@ describe('Checkbox', () => {
     });
 
     it('est non cochée par défaut et bascule au clic sur le label', () => {
-        const onCheckedChange = vi.fn();
+        const onCheckedChange = vi.fn<() => void>();
         render(<Checkbox label="Activé" onCheckedChange={onCheckedChange} />);
 
         expect(box().checked).toBe(false);

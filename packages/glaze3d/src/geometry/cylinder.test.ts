@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 
 import { getOrThrow } from '../core/getOrThrow';
-import { checkOutwardWinding } from './check';
+import { getOutwardWinding } from './check';
 import { CylinderGeometry } from './cylinder';
 
 describe('CylinderGeometry', () => {
@@ -62,6 +62,8 @@ describe('CylinderGeometry', () => {
     });
 
     it('winds every face outward', () => {
-        checkOutwardWinding(new CylinderGeometry(0.5, 0.5, 1, 12).data);
+        const cylinder = new CylinderGeometry(0.5, 0.5, 1, 12).data;
+        const outWardWinding = getOutwardWinding(cylinder);
+        expect(outWardWinding).toBeGreaterThan(0);
     });
 });

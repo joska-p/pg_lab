@@ -41,10 +41,10 @@ describe('molecules registry', () => {
     it('refuses unknown elements, naming them', () => {
         const bad: Molecule = { ...WATER, atoms: ['C', 'Xx', 'H'] };
         const check = validateMolecule(bad, MAX_ATOMS_DESKTOP);
-        expect(check.ok).toBe(false);
-        if (!check.ok) {
-            expect(check.reason).toMatch(/Xx/);
-        }
+        expect(check).toMatchObject({
+            ok: false,
+            reason: expect.stringMatching(/Xx/),
+        });
     });
 
     it('refuses molecules over the atom budget', () => {
@@ -54,10 +54,10 @@ describe('molecules registry', () => {
             pos: Array.from({ length: 61 }, () => [0, 0, 0] as [number, number, number]),
         };
         const check = validateMolecule(big, MAX_ATOMS_DESKTOP);
-        expect(check.ok).toBe(false);
-        if (!check.ok) {
-            expect(check.reason).toMatch(/61 atoms, max is 60/);
-        }
+        expect(check).toMatchObject({
+            ok: false,
+            reason: expect.stringMatching(/molecule has 61 atoms, max is 60/),
+        });
     });
 
     it('switchMolecule keeps the current molecule on refusal', () => {
@@ -76,7 +76,7 @@ describe('molecules registry', () => {
     });
 
     it('parseAndValidate throws on refusal', () => {
-        expect(() => parseAndValidate('not a mol file', 'bad.mol', 60)).toThrow();
+        expect(() => parseAndValidate('not a mol file', 'bad.mol', 60)).toThrow(/mol/i);
     });
 });
 

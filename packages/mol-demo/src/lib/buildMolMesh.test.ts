@@ -37,10 +37,8 @@ describe('buildMolMesh', () => {
         const bond = group.children[2];
         expect(bond).toBeInstanceOf(Mesh);
 
-        if (bond instanceof Mesh) {
-            expect(bond.position.x).toBeCloseTo(0);
-            expect(bond.position.y).toBeCloseTo(0);
-            expect(bond.position.z).toBeCloseTo(0);
-        }
+        expect(bond?.position.x).toBeCloseTo(0);
+        expect(bond?.position.y).toBeCloseTo(0);
+        expect(bond?.position.z).toBeCloseTo(0);
     });
 });

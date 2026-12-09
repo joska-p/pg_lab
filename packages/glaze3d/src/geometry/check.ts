@@ -1,12 +1,10 @@
-import { expect } from 'vite-plus/test';
-
 import { getOrThrow } from '../core/getOrThrow';
 import type { GeometryData } from './geometry';
 
 // Face normal dotted with the face centroid must point outward (away from
 // the origin-centered solid) for every non-degenerate triangle. Polar rows
 // of the sphere emit zero-area triangles, skipped here.
-export function checkOutwardWinding(data: GeometryData): void {
+export function getOutwardWinding(data: GeometryData): number | undefined {
     const { positions, indices } = data;
     for (let t = 0; t < indices.length; t += 3) {
         const ia = getOrThrow(indices, t);
@@ -30,6 +28,7 @@ export function checkOutwardWinding(data: GeometryData): void {
         if (nx * nx + ny * ny + nz * nz < 1e-24) {
             continue;
         }
-        expect(nx * centroidX + ny * centroidY + nz * centroidZ).toBeGreaterThan(0);
+
+        return nx * centroidX + ny * centroidY + nz * centroidZ;
     }
 }

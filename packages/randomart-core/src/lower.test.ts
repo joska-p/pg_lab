@@ -92,23 +92,37 @@ describe('lower', () => {
         const emittedVertices = new Set<number>();
         // Context ids start at 1; the root context (0) always exists.
         const emittedContexts = new Set<number>([0]);
+        const violations: string[] = [];
+
         for (const step of steps) {
             if (step.kind === 'vertex') {
-                const vertex = step.vertex;
+                const { vertex } = step;
                 for (const input of vertex.inputs) {
-                    expect(emittedVertices.has(input)).toBe(true);
+                    if (!emittedVertices.has(input)) {
+                        violations.push(`vertex ${vertex.id} uses unemitted input ${input}`);
+                    }
                 }
-                expect(emittedContexts.has(vertex.context)).toBe(true);
+                if (!emittedContexts.has(vertex.context)) {
+                    violations.push(`vertex ${vertex.id} uses unemitted context ${vertex.context}`);
+                }
                 emittedVertices.add(vertex.id);
             } else {
-                const context = step.context;
+                const { context } = step;
                 for (const input of context.inputs) {
-                    expect(emittedVertices.has(input)).toBe(true);
+                    if (!emittedVertices.has(input)) {
+                        violations.push(`context ${context.id} uses unemitted input ${input}`);
+                    }
                 }
-                expect(emittedContexts.has(context.parent)).toBe(true);
+                if (!emittedContexts.has(context.parent)) {
+                    violations.push(
+                        `context ${context.id} uses unemitted parent ${context.parent}`,
+                    );
+                }
                 emittedContexts.add(context.id);
             }
         }
+
+        expect(violations).toEqual([]);
     });
 
     it('counts roots as usages: the same node as r, g, b has three usages', () => {

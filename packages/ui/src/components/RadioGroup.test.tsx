@@ -19,7 +19,7 @@ describe('RadioGroup', () => {
             <RadioGroup
                 label="Précision"
                 options={['float16', 'float32', 'float64']}
-                onValueChange={vi.fn()}
+                onValueChange={vi.fn<() => void>()}
             />,
         );
 
@@ -30,7 +30,7 @@ describe('RadioGroup', () => {
     });
 
     it('sélectionne la valeur par défaut et la signale au changement', () => {
-        const onValueChange = vi.fn();
+        const onValueChange = vi.fn<() => void>();
         render(
             <RadioGroup
                 label="Précision"
@@ -56,7 +56,7 @@ describe('RadioGroup', () => {
                 label="Précision"
                 options={['float16', 'float32']}
                 value="float16"
-                onValueChange={vi.fn()}
+                onValueChange={vi.fn<() => void>()}
             />,
         );
         expect(radio('float16').checked).toBe(true);
@@ -66,7 +66,7 @@ describe('RadioGroup', () => {
                 label="Précision"
                 options={['float16', 'float32']}
                 value="float32"
-                onValueChange={vi.fn()}
+                onValueChange={vi.fn<() => void>()}
             />,
         );
         expect(radio('float32').checked).toBe(true);

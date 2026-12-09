@@ -33,6 +33,12 @@ function drawSamples(): readonly Sample[] {
     return samples;
 }
 
+function assertCondition(condition: boolean, message: string): void {
+    if (!condition) {
+        throw new Error(message);
+    }
+}
+
 describe('compile', () => {
     it('emits a Shadertoy shader for every size, space and seed', () => {
         for (const { label, space, expression } of drawSamples()) {
@@ -40,30 +46,40 @@ describe('compile', () => {
             const { source } = compiled;
             const animated = usesTime(expression);
 
-            expect(source, label).toContain(
-                'void mainImage(out vec4 fragColor, in vec2 fragCoord)',
+            assertCondition(
+                source.includes('void mainImage(out vec4 fragColor, in vec2 fragCoord)'),
+                `[${label}] missing mainImage`,
             );
-            expect(source, label).toContain('vec2 v_p = fragCoord / iResolution.xy * 2.0 - 1.0;');
-            expect(source, label).toContain(`ra_${space}(vec3(`);
-            expect(source, label).toContain('fragColor = vec4(');
-            expect(source, label).not.toMatch(/^#version/m);
-            expect(source, label).not.toMatch(/\buniform\s/);
-            expect(source, label).not.toContain('out vec4 o_color');
-            expect(source, label).not.toContain('void main()');
-            expect(source, label).not.toMatch(/undefined|NaN|Infinity/);
-            expect(compiled.stats.sourceLength, label).toBe(source.length);
-            expect(compiled.stats.vertices, label).toBeGreaterThan(0);
-            expect(compiled.animated, label).toBe(animated);
+            assertCondition(
+                source.includes('vec2 v_p = fragCoord / iResolution.xy * 2.0 - 1.0;'),
+                `[${label}] missing v_p`,
+            );
+            assertCondition(source.includes(`ra_${space}(vec3(`), `[${label}] missing ra_${space}`);
+            assertCondition(source.includes('fragColor = vec4('), `[${label}] missing fragColor`);
+            assertCondition(!/^#version/m.test(source), `[${label}] unexpected #version`);
+            assertCondition(!/\buniform\s/.test(source), `[${label}] unexpected uniform`);
+            assertCondition(!source.includes('out vec4 o_color'), `[${label}] unexpected o_color`);
+            assertCondition(!source.includes('void main()'), `[${label}] unexpected void main()`);
+            assertCondition(
+                !/undefined|NaN|Infinity/.test(source),
+                `[${label}] invalid numeric/undefined token`,
+            );
 
-            if (animated) {
-                expect(source, label).toContain('float ra_phase()');
-                expect(source, label).toContain('float u_phase = ra_phase();');
-                expect(source, label).toContain('iTime');
-            } else {
-                expect(source, label).not.toContain('ra_phase(');
-                expect(source, label).not.toContain('iTime');
-                expect(source, label).not.toContain('u_phase');
-            }
+            expect(compiled.stats.sourceLength).toBe(source.length);
+            expect(compiled.stats.vertices).toBeGreaterThan(0);
+            expect(compiled.animated).toBe(animated);
+
+            const hasPhaseDef = source.includes('float ra_phase()');
+            const hasPhaseInit = source.includes('float u_phase = ra_phase();');
+            const hasPhaseCall = source.includes('ra_phase(');
+            const hasTime = source.includes('iTime');
+            const hasPhaseVar = source.includes('u_phase');
+
+            expect(hasPhaseDef).toBe(animated);
+            expect(hasPhaseInit).toBe(animated);
+            expect(hasTime).toBe(animated);
+            expect(hasPhaseCall).toBe(animated);
+            expect(hasPhaseVar).toBe(animated);
         }
     });
 

@@ -30,18 +30,27 @@ describe('ops', () => {
         }
     });
 
-    it('every operator of arity > 0 throws on missing operands', () => {
+    it('every operator of arity with more than 0 operands throws on missing operands', () => {
         for (const name of OP_NAMES) {
             const def = getOp(name);
             if (def.arity === 0) {
                 continue;
             }
             const args = { inputs: [] as readonly string[], params: {}, point: 'v_p' };
-            if (def.kind === 'warp') {
-                expect(() => def.glslPoint(args)).toThrow(/Missing operand/);
-            } else {
-                expect(() => def.glsl(args)).toThrow(/Missing operand/);
+            let thrown: unknown;
+
+            try {
+                if (def.kind === 'warp') {
+                    def.glslPoint(args);
+                } else {
+                    def.glsl(args);
+                }
+            } catch (error) {
+                thrown = error;
             }
+
+            expect(thrown).toBeInstanceOf(Error);
+            expect((thrown as Error).message).toMatch(/Missing operand/);
         }
     });
 });

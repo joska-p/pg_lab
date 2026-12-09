@@ -10,6 +10,9 @@ export const reactLint = {
         'react-perf',
         'vitest',
         'jsx-a11y',
+        'promise',
+        'jsdoc',
+        'eslint',
     ],
 
     rules: {

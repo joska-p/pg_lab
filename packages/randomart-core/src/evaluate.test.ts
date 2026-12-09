@@ -17,18 +17,16 @@ describe('evaluate', () => {
         for (const grammar of SIZE_GRAMMARS) {
             for (const seed of SEEDS) {
                 const expression = generate(grammar, seedOf(seed));
-                const label = `${grammar.minDepth}/${grammar.maxDepth}/${grammar.maxNodes}/seed ${seed}`;
 
                 for (const point of PROBE_POINTS) {
                     const rgb = evaluate(expression, point);
 
                     for (const channel of CHANNELS) {
                         const value = rgb[channel];
-                        const at = `${label} at (${point.x}, ${point.y}, ${point.phase}) ${channel}=${value}`;
 
-                        expect(Number.isFinite(value), at).toBe(true);
-                        expect(value, at).toBeGreaterThanOrEqual(-1 - EPS);
-                        expect(value, at).toBeLessThanOrEqual(1 + EPS);
+                        expect(Number.isFinite(value)).toBe(true);
+                        expect(value).toBeGreaterThanOrEqual(-1 - EPS);
+                        expect(value).toBeLessThanOrEqual(1 + EPS);
                     }
                 }
             }
