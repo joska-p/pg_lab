@@ -36,7 +36,7 @@ export function Experiment() {
 
     return (
         <ErrorBoundary showStack={import.meta.env.DEV}>
-            <GlazeProvider clock={clock} pointer={null} view={null} uniforms={uniforms}>
+            <GlazeProvider clock={clock} pointer={null} uniforms={uniforms}>
                 <ExperimentLayout
                     panel={
                         <ErrorBoundary showStack={import.meta.env.DEV}>

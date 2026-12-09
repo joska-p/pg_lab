@@ -1,9 +1,13 @@
 #version 300 es
 precision highp float;
 
+// builtin
 uniform vec2 uResolution;
 uniform float uTime;
+uniform vec2 uViewCenter;
+uniform float uViewZoom;
 
+// custom
 uniform float uRadius;
 uniform float uAmbiant;
 uniform float uSpecularPower;
@@ -21,8 +25,7 @@ float sdCircle(vec2 p, float r)
 void main()
 {
     vec2 uv = (gl_FragCoord.xy - 0.5 * uResolution.xy) / uResolution.y;
-
-    vec2 p = uv;
+    vec2 p = uViewCenter + uv / uViewZoom;
 
     p.x += sin(p.y * uDeformFreq + uTime * 0.8) * uDeformAmount;
     p.y += sin(p.x * uDeformFreq + uTime * 0.8) * uDeformAmount;

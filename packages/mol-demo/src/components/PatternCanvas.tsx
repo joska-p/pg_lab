@@ -284,6 +284,72 @@ function supportsWebGL2(): boolean {
     }
 }
 
+interface GpuInitResult {
+    program: WebGLProgram;
+    lutTexture: WebGLTexture;
+}
+
+function createGpuBackend(
+    gl: WebGL2RenderingContext,
+    maxAtomCount: number,
+    uniforms: UniformMap,
+): GpuInitResult | null {
+    let program: WebGLProgram | null = null;
+    let lutTexture: WebGLTexture | null = null;
+
+    try {
+        program = linkProgram(gl, VERTEX_SHADER_SOURCE, buildFragmentShaderSource(maxAtomCount));
+
+        gl.useProgram(program);
+
+        for (const name of ['uResolution', 'uQmin', 'uQmax', 'uNatoms', 'uNorm', 'uLUT']) {
+            uniforms[name] = gl.getUniformLocation(program, name);
+        }
+
+        for (let i = 0; i < maxAtomCount; i++) {
+            uniforms[`uAtomPos${i}`] = gl.getUniformLocation(program, `uAtomPos[${i}]`);
+            uniforms[`uFFa${i}`] = gl.getUniformLocation(program, `uFFa[${i}]`);
+            uniforms[`uFFb${i}`] = gl.getUniformLocation(program, `uFFb[${i}]`);
+            uniforms[`uFFc${i}`] = gl.getUniformLocation(program, `uFFc[${i}]`);
+        }
+
+        const texture = gl.createTexture();
+        if (texture === null) {
+            throw new Error('pattern: could not create LUT texture');
+        }
+
+        lutTexture = texture;
+
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, texture);
+
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, 256, 1, 0, gl.RGB, gl.UNSIGNED_BYTE, XRAY_LUT);
+
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
+        gl.uniform1i(uniformLoc(uniforms.uLUT), 0);
+        gl.uniform1f(uniformLoc(uniforms.uQmin), Q_MIN);
+        gl.uniform1f(uniformLoc(uniforms.uQmax), Q_MAX);
+
+        return { program, lutTexture };
+    } catch (error) {
+        console.warn('pattern: WebGL2 initialization failed:', error);
+
+        if (lutTexture !== null) {
+            gl.deleteTexture(lutTexture);
+        }
+
+        if (program !== null) {
+            gl.deleteProgram(program);
+        }
+
+        return null;
+    }
+}
+
 export function PatternCanvas({ viewerRef }: { viewerRef: ViewerRef }) {
     const canvasRef = useRef<HTMLCanvasElement | null>(null);
     const molecule = useMoleculeCurrent();
@@ -347,79 +413,20 @@ export function PatternCanvas({ viewerRef }: { viewerRef: ViewerRef }) {
                 return false;
             }
 
-            try {
-                gl = maybeGl;
-
-                program = linkProgram(
-                    gl,
-                    VERTEX_SHADER_SOURCE,
-                    buildFragmentShaderSource(maxAtomCount),
-                );
-
-                gl.useProgram(program);
-
-                for (const name of ['uResolution', 'uQmin', 'uQmax', 'uNatoms', 'uNorm', 'uLUT']) {
-                    uniforms[name] = gl.getUniformLocation(program, name);
-                }
-
-                for (let i = 0; i < maxAtomCount; i++) {
-                    uniforms[`uAtomPos${i}`] = gl.getUniformLocation(program, `uAtomPos[${i}]`);
-                    uniforms[`uFFa${i}`] = gl.getUniformLocation(program, `uFFa[${i}]`);
-                    uniforms[`uFFb${i}`] = gl.getUniformLocation(program, `uFFb[${i}]`);
-                    uniforms[`uFFc${i}`] = gl.getUniformLocation(program, `uFFc[${i}]`);
-                }
-
-                const texture = gl.createTexture();
-                if (texture === null) {
-                    throw new Error('pattern: could not create LUT texture');
-                }
-
-                lutTexture = texture;
-
-                gl.activeTexture(gl.TEXTURE0);
-                gl.bindTexture(gl.TEXTURE_2D, texture);
-
-                gl.texImage2D(
-                    gl.TEXTURE_2D,
-                    0,
-                    gl.RGB,
-                    256,
-                    1,
-                    0,
-                    gl.RGB,
-                    gl.UNSIGNED_BYTE,
-                    XRAY_LUT,
-                );
-
-                gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-                gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-                gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-                gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-
-                gl.uniform1i(uniformLoc(uniforms.uLUT), 0);
-                gl.uniform1f(uniformLoc(uniforms.uQmin), Q_MIN);
-                gl.uniform1f(uniformLoc(uniforms.uQmax), Q_MAX);
-
-                setPatternPath('gpu');
-
-                return true;
-            } catch (error) {
-                console.warn('pattern: WebGL2 initialization failed:', error);
-
-                if (lutTexture !== null) {
-                    maybeGl.deleteTexture(lutTexture);
-                    lutTexture = null;
-                }
-
-                if (program !== null) {
-                    maybeGl.deleteProgram(program);
-                    program = null;
-                }
-
+            const gpu = createGpuBackend(maybeGl, maxAtomCount, uniforms);
+            if (gpu === null) {
                 gl = null;
-
+                program = null;
+                lutTexture = null;
                 return false;
             }
+
+            gl = maybeGl;
+            program = gpu.program;
+            lutTexture = gpu.lutTexture;
+            setPatternPath('gpu');
+
+            return true;
         };
 
         const initializeCpu = (): boolean => {

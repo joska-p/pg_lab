@@ -67,13 +67,16 @@ export function Scene({ anchorRef }: SceneProps) {
             if (drift > REANCHOR_DRIFT_THRESHOLD) {
                 isReanchoring = true;
                 try {
-                    anchorRef.current = offsetAnchor(
+                    const nextAnchor = offsetAnchor(
                         anchorRef.current,
                         view.center.x,
                         view.center.y,
                     );
+                    anchorRef.current = nextAnchor;
                     view.setCenter(0, 0);
-                } finally {
+                    isReanchoring = false;
+                } catch (error) {
+                    console.error('Reanchor failed, keeping previous anchor:', error);
                     isReanchoring = false;
                 }
             }

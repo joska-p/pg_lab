@@ -1,6 +1,6 @@
 import type { OxlintOverride } from 'vite-plus/lint';
 export const nodeLint = {
-    plugins: ['import', 'typescript', 'unicorn', 'oxc'],
+    plugins: ['import', 'typescript', 'unicorn', 'oxc', 'node', 'promise'],
     env: {
         node: true,
     },

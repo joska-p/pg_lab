@@ -36,6 +36,9 @@ export default defineConfig({
         jsPlugins: [{ name: 'vite-plus', specifier: 'vite-plus/oxlint-plugin' }],
         options: { typeAware: true, typeCheck: true },
         plugins: baseLint.plugins,
+        categories: {
+            correctness: 'error',
+        },
         rules: baseLint.rules,
         overrides: [
             {
