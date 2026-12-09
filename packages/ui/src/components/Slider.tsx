@@ -29,6 +29,7 @@ const styles = stylex.create({
         opacity: 0.5,
     },
     container: {
+        display: 'flex',
         flex: 1,
         minHeight: layout.controlTouchTarget,
         alignContent: 'center',
