@@ -46,6 +46,15 @@ const EXPERIMENT_ENTRIES = [
             })),
         ),
     },
+    {
+        id: 'guilloche',
+        label: 'guilloche',
+        Experiment: lazy(() =>
+            import('./guilloche/Experiment').then((m) => ({
+                default: m.Experiment,
+            })),
+        ),
+    },
 ] as const satisfies readonly ExperimentEntryDefinition[];
 
 export type ExperimentEntry = (typeof EXPERIMENT_ENTRIES)[number];

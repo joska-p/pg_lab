@@ -1,4 +1,27 @@
+# Projet Shader : Guillochage (Rose Engine)
+
+Concept : Simuler de la gravure mécanique sur métal (type cadran de montre ou œuf de Fabergé) en utilisant des fonctions mathématiques procédurales et un éclairage réaliste.
+
+Pistes mathématiques & géométriques
+
+• Coordonnées polaires : Travailler avec l'angle (atan(y, x)) et le rayon (length(uv)) pour reproduire la rotation du tour.
+• Ondes et cames : Moduler le rayon avec des fonctions trigonométriques (sin, cos) et des interférences d'ondes (effet moiré) pour créer des rosaces et des entrelacs.
+• Motifs classiques à tester :
+• Clous de Paris (grille de pyramides / fonctions fract et abs).
+• Grain d'orge (ondes sinusoïdales déphasées).
+• Soleil (rayons fins partant du centre avec légère torsion).
+
+Rendu & Lumière (le plus important)
+
+• Heightmap -> Normals : Utiliser la profondeur de la gravure pour calculer les normales de surface (via dFdx/dFdy ou dérivées analytiques).
+• Éclairage anisotrope : Simuler les reflets métalliques directionnels qui accrochent la lumière différemment selon l'angle de la gravure.
+• Option "Flinqué" : Ajouter une couche d'émail coloré semi-transparent par-dessus le métal gravé pour jouer avec la profondeur.
+
+Mots-clés pour chercher des références plus tard
+
+Rose engine lathe, Guilloché patterns, Anisotropic shading, Procedural normal map, Flinqué enamel.
+
+## References
+
 https://en.wikipedia.org/wiki/Guilloch%C3%A9
 https://www.youtube.com/watch?v=XsmGHMic8vs
-https://gemini.google.com/app/c123bcbbb02ee76e
-https://www.google.com/search?q=salut.+je+viens+e+regarder+une+video+ou+quelqu%27un+grave+dans+du+metal+une+patterne+qu%27il+appel+%22guillochet%22+ou+quelques+choses+du+genre.+est+ce+que+tu+connais+%3F+tu+as+quelques+photos+%3F&sca_esv=7469c0a76ead865c&sxsrf=APpeQnsapsYEeRMfkCibP77qyzsrbnfVvA%3A1787599750262&source=hp&ei=hpuMaqm7DYP4kdUPwZjb2A4&iflsig=ABILxe8AAAAAaoypljoYDMgwijkNLRBVBJ1McgfeA5pA&aep=22&udm=50&ved=0ahUKEwiplvOAgLqWAxUDfKQEHUHMFusQteYPCCE&cs=1&oq=salut.+je+viens+e+regarder+une+video+ou+quelqu%27un+grave+dans+du+metal+une+patterne+qu%27il+appel+%22guillochet%22+ou+quelques+choses+du+genre.+est+ce+que+tu+connais+%3F+tu+as+quelques+photos+%3F&gs_lp=Egdnd3Mtd2l6IrgBc2FsdXQuIGplIHZpZW5zIGUgcmVnYXJkZXIgdW5lIHZpZGVvIG91IHF1ZWxxdSd1biBncmF2ZSBkYW5zIGR1IG1ldGFsIHVuZSBwYXR0ZXJuZSBxdSdpbCBhcHBlbCAiZ3VpbGxvY2hldCIgb3UgcXVlbHF1ZXMgY2hvc2VzIGR1IGdlbnJlLiBlc3QgY2UgcXVlIHR1IGNvbm5haXMgPyB0dSBhcyBxdWVscXVlcyBwaG90b3MgP0gAUABYAHAAeACQAQCYAQCgAQCqAQC4AQHIAQD4AQL4AQGYAgCgAgCYAwCSBwCgBwCyBwC4BwDCBwDIBwCACAE&sclient=gws-wiz&atvm=2&mstk=AUtExfBBPdbnpVfjfFWoY_rt2wn9TZHwW6v6GvnbLKJm_SIIvofAwgF8Tq5tmzkcDBMekpqjJI71i0cUknHvkBoTHGBKSZKgtWYWDGJUvXITXjNM-1ocAkpB_RiDuXdNwzv9cNiLWrXXbWEp5ftNa_kGn9vXwOyKo_6NkRg&csuir=1
