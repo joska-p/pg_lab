@@ -10,16 +10,16 @@ Local toolchain and CLI helpers for PG_LAB.
 
 ## Commands
 
-| Command              | Does                                                      |
-| -------------------- | --------------------------------------------------------- |
-| `vp check --fix`     | Formats, lints and type-checks the workspace              |
-| `vp test`            | Runs the Vitest suites                                    |
-| `vp build`           | Builds the workspace                                      |
-| `vp -C <pkg> <task>` | Runs a task in one package (e.g. `vp -C playground dev`)  |
-| `vpr ready`          | `vp check && vp test && vp build && pnpm lint:boundaries` |
-| `vpr boundaries`     | Checks package boundaries with dependency-cruiser         |
-| `vpr deps`           | Writes the workspace dependency graph to `.reports/`      |
-| `vp dev`             | Starts the Workbench (`vp run website#dev`)               |
+| Command               | Does                                                     |
+| --------------------- | -------------------------------------------------------- |
+| `vp check --fix`      | Formats, lints and type-checks the workspace             |
+| `vp test`             | Runs the Vitest suites                                   |
+| `vp build`            | Builds the workspace                                     |
+| `vp -C <pkg> <task>`  | Runs a task in one package (e.g. `vp -C playground dev`) |
+| `vpr ready`           | `vp check && vp test && vp build && vpr lint:boundaries` |
+| `vpr lint:boundaries` | Checks package boundaries with dependency-cruiser        |
+| `vpr deps`            | Writes the workspace dependency graph to `.reports/`     |
+| `vp dev`              | Starts the Workbench (`vp run website#dev`)              |
 
 Staged files are checked on commit via the Vite+ hook in `.vite-hooks/`.
 

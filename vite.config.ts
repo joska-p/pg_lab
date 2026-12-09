@@ -1,9 +1,14 @@
+import { readdirSync } from 'node:fs';
+
 import { defineConfig } from 'vite-plus';
 import { configDefaults } from 'vite-plus/test/config';
 
 import { baseLint } from './tools/lint/base.ts';
 import { nodeLint } from './tools/lint/node.ts';
 import { reactLint } from './tools/lint/react.ts';
+
+/** Workspace roots whose immediate children are test projects. */
+const PROJECT_ROOTS = ['packages', 'apps', 'tools'];
 
 export default defineConfig({
     defaultPackage: './apps/playground',
@@ -20,7 +25,14 @@ export default defineConfig({
         '*': 'vp check --fix',
     },
     test: {
-        projects: ['packages/*', 'apps/*', 'tools/*'],
+        // Enumerate directories rather than globbing: a glob such as
+        // `packages/*` also matches files (packages/README.md), which Vitest
+        // rejects as a project.
+        projects: PROJECT_ROOTS.flatMap((root) =>
+            readdirSync(root, { withFileTypes: true })
+                .filter((entry) => entry.isDirectory())
+                .map((entry) => `${root}/${entry.name}`),
+        ),
         exclude: [...configDefaults.exclude],
         isolate: false,
         fsModuleCache: true,

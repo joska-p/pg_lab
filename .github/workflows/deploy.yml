@@ -33,6 +33,7 @@ jobs:
                   cache: true
             - run: vp install --frozen-lockfile
             - run: vp check
+            - run: vpr lint:boundaries
             - run: vp run playground#build
 
             - name: Upload artifact
