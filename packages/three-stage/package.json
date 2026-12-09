@@ -23,7 +23,6 @@
     },
     "devDependencies": {
         "@repo/config": "workspace:*",
-        "@stylexjs/stylex": "catalog:",
         "@types/react": "catalog:",
         "@types/react-dom": "catalog:",
         "@types/three": "catalog:",

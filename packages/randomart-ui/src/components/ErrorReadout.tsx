@@ -3,13 +3,11 @@ import { Grid } from '@repo/ui/components/Grid';
 import { Text } from '@repo/ui/components/Text';
 
 import { useActionErrors } from '../stores/errorStore';
-import { useShaderError } from '../stores/surfaceStore';
 
 export function ErrorReadout() {
     const actionErrors = useActionErrors();
-    const shaderError = useShaderError();
 
-    if (actionErrors.length === 0 && !shaderError) {
+    if (actionErrors.length === 0) {
         return null;
     }
 
@@ -20,12 +18,6 @@ export function ErrorReadout() {
                     <Text>{error.message}</Text>
                 </ControlField>
             ))}
-
-            {shaderError && (
-                <ControlField label="Shader Error">
-                    <Text>{shaderError.message}</Text>
-                </ControlField>
-            )}
         </Grid>
     );
 }
