@@ -1,3 +1,4 @@
+import { Uniforms } from '@repo/glaze/core/pipeline/Uniforms';
 import { Clock } from '@repo/glaze/core/time/Clock';
 import { GlazeProvider } from '@repo/glaze/react/GlazeProvider';
 import { ErrorBoundary } from '@repo/ui/components/ErrorBoundary';
@@ -6,23 +7,48 @@ import { useState } from 'react';
 
 import { Controls } from './Controls';
 import { Scene } from './Scene';
+import {
+    useRadius,
+    useAmbiant,
+    useDeFormFreq,
+    useDeformAmount,
+    useSpecularPower,
+    useSpecularStrength,
+} from './store';
 
 export function Experiment() {
+    const uRadius = useRadius();
+    const uAmbiant = useAmbiant();
+    const uSpecularPower = useSpecularPower();
+    const uSpecularStrength = useSpecularStrength();
+    const uDeformAmount = useDeformAmount();
+    const uDeformFreq = useDeFormFreq();
+
     const [clock] = useState(() => new Clock());
+    const uniforms = new Uniforms({
+        uRadius,
+        uAmbiant,
+        uSpecularPower,
+        uSpecularStrength,
+        uDeformAmount,
+        uDeformFreq,
+    });
 
     return (
-        <GlazeProvider clock={clock} pointer={null} view={null}>
-            <ExperimentLayout
-                panel={
+        <ErrorBoundary showStack={import.meta.env.DEV}>
+            <GlazeProvider clock={clock} pointer={null} view={null} uniforms={uniforms}>
+                <ExperimentLayout
+                    panel={
+                        <ErrorBoundary showStack={import.meta.env.DEV}>
+                            <Controls />
+                        </ErrorBoundary>
+                    }
+                >
                     <ErrorBoundary showStack={import.meta.env.DEV}>
-                        <Controls />
+                        <Scene />
                     </ErrorBoundary>
-                }
-            >
-                <ErrorBoundary showStack={import.meta.env.DEV}>
-                    <Scene />
-                </ErrorBoundary>
-            </ExperimentLayout>
-        </GlazeProvider>
+                </ExperimentLayout>
+            </GlazeProvider>
+        </ErrorBoundary>
     );
 }
