@@ -37,8 +37,9 @@ void main()
     float d = sdCircle(p, uRadius);
     vec3 color = vec3(0.015);
 
-    if (d < 0.0)
-    {
+    if (d >= 0.0) {
+        fragColor = vec4(color, 0.5);
+    } else {
         float z = sqrt(max(uRadius * uRadius - dot(p, p), 0.0));
 
         z += sin(uDeformFreq + uTime * 0.8) * uDeformAmount;
@@ -56,7 +57,7 @@ void main()
         vec3 baseColor = vec3(0.22, 0.52, 1.0);
         color = baseColor * (uAmbiant + (1.0 - uAmbiant) * diffuse);
         color += vec3(1.0) * specular * uSpecularStrength;
-    }
 
-    fragColor = vec4(color, 1.0);
+        fragColor = vec4(color, 1.0);
+    }
 }
