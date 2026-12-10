@@ -1,7 +1,6 @@
 import { Fps } from '@repo/glaze/react/Fps';
 import { useClock } from '@repo/glaze/react/hooks';
 import { Button } from '@repo/ui/components/Button';
-import { ControlPanel } from '@repo/ui/components/ControlPanel';
 import { Slider } from '@repo/ui/components/Slider';
 import { useEffect, useSyncExternalStore } from 'react';
 
@@ -18,7 +17,7 @@ export function Controls() {
     }, [clock]);
 
     return (
-        <ControlPanel>
+        <>
             <SelectExperiment />
             <Slider
                 label="Gap"
@@ -32,6 +31,6 @@ export function Controls() {
                 {paused ? 'Reprendre' : 'Pause'}
             </Button>
             <Fps />
-        </ControlPanel>
+        </>
     );
 }

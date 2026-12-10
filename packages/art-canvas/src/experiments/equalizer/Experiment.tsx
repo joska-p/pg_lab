@@ -1,13 +1,15 @@
 import { Uniforms } from '@repo/glaze/core/pipeline/Uniforms';
 import { GlazeProvider } from '@repo/glaze/react/GlazeProvider';
+import { ControlPanel } from '@repo/ui/components/ControlPanel';
 import { ErrorBoundary } from '@repo/ui/components/ErrorBoundary';
 import { ExperimentLayout } from '@repo/ui/components/ExperimentLayout';
 
 import { useDivisions, useLightness, useChroma } from '../equalizer/store';
+import type { ExperimentProps } from '../types';
 import { Controls } from './Controls';
 import { Scene } from './Scene';
 
-export function Experiment() {
+export function Experiment({ selector }: ExperimentProps) {
     const divisions = useDivisions();
     const lightness = useLightness();
     const chroma = useChroma();
@@ -18,7 +20,10 @@ export function Experiment() {
             <ExperimentLayout
                 panel={
                     <ErrorBoundary showStack={import.meta.env.DEV}>
-                        <Controls />
+                        <ControlPanel>
+                            {selector}
+                            <Controls />
+                        </ControlPanel>
                     </ErrorBoundary>
                 }
             >

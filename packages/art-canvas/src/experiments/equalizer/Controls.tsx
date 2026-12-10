@@ -1,4 +1,3 @@
-import { ControlPanel } from '@repo/ui/components/ControlPanel';
 import { Slider } from '@repo/ui/components/Slider';
 
 import { SelectExperiment } from '../../components/SelectExperiment';
@@ -17,7 +16,7 @@ export function Controls() {
     const lightness = useLightness();
 
     return (
-        <ControlPanel>
+        <>
             <SelectExperiment />
             <Slider
                 label="Divisions"
@@ -43,6 +42,6 @@ export function Controls() {
                 max={1}
                 step={0.1}
             />
-        </ControlPanel>
+        </>
     );
 }
