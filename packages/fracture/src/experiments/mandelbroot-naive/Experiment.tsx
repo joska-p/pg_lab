@@ -7,7 +7,7 @@ import { ExperimentLayout } from '@repo/ui/components/ExperimentLayout';
 import { useState } from 'react';
 
 import type { ExperimentProps } from '../types';
-import { Controls } from './Controls';
+import { Controls } from './Controls.tsx';
 import { Scene } from './Scene';
 
 export function Experiment({ selector }: ExperimentProps) {

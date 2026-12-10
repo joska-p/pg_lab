@@ -8,7 +8,7 @@ import { ExperimentLayout } from '@repo/ui/components/ExperimentLayout';
 import { useRef, useState } from 'react';
 
 import type { ExperimentProps } from '../types';
-import { Controls } from './Controls';
+import { Controls } from './Controls.tsx';
 import { createAnchor, MAX_ZOOM } from './referenceOrbit.ts';
 import type { Anchor } from './referenceOrbit.ts';
 import { Scene } from './Scene.tsx';
