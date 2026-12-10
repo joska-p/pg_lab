@@ -2,8 +2,8 @@ import type { CSSProperties, ReactNode } from 'react';
 
 import type { EngineStore } from '../core/engine/EngineStore.ts';
 import type { FrameContext } from '../core/engine/types.ts';
-import type { PipelineDescription, UniformValue } from '../core/pipeline/types.ts';
-import type { Uniforms } from '../core/pipeline/Uniforms.ts';
+import type { PipelineDescription } from '../core/pipeline/types.ts';
+import type { Uniforms, UniformValue } from '../core/pipeline/Uniforms.ts';
 import type { Pointer } from '../core/pointer/Pointer.ts';
 import type { Clock } from '../core/time/Clock.ts';
 import type { View } from '../core/view/View.ts';

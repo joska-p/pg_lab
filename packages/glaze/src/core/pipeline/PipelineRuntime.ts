@@ -8,8 +8,8 @@ import type {
     PipelineRuntimeOptions,
     ResourceDescription,
     ResourceWrap,
-    UniformValue,
 } from './types.ts';
+import type { UniformValue } from './Uniforms.ts';
 import { Uniforms } from './Uniforms.ts';
 
 // Fullscreen triangle without a vertex buffer: three vertices cover [-1, 1]^2.

@@ -41,8 +41,6 @@ export interface PipelineDescription {
     readonly passes: readonly PassDescription[];
 }
 
-export type { UniformValue, UniformChangeListener } from './Uniforms.ts';
-
 export interface PipelineRuntimeOptions {
     gl: WebGL2RenderingContext;
     description: PipelineDescription;

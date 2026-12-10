@@ -288,7 +288,7 @@ export default defineConfig({
     run: {
         cache: true,
         tasks: {
-            'lint:types': { command: 'node tools/check-types-location.mjs', cache: false },
+            'lint:types': { command: 'node tools/lint/check-types-location.mjs', cache: false },
             knip: {
                 command:
                     'mkdir -p .reports && knip --reporter json > ./.reports/knip.json; knip --reporter markdown > ./.reports/knip.md',

@@ -3,8 +3,8 @@ import type {
     PassDescription,
     PipelineDescription,
     ResourceDescription,
-    UniformValue,
 } from '../pipeline/types.ts';
+import type { UniformValue } from '../pipeline/Uniforms.ts';
 import type { ShadertoyAdapter, ShadertoyAdapterOptions } from './types.ts';
 import { wrapShadertoyFragment } from './wrap.ts';
 

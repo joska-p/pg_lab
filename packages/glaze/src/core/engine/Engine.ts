@@ -1,7 +1,7 @@
 import { InputManager } from '../input/InputManager.ts';
 import { PipelineRuntime } from '../pipeline/PipelineRuntime.ts';
-import type { PipelineDescription, UniformValue } from '../pipeline/types.ts';
-import type { Uniforms } from '../pipeline/Uniforms.ts';
+import type { PipelineDescription } from '../pipeline/types.ts';
+import type { Uniforms, UniformValue } from '../pipeline/Uniforms.ts';
 import type { Pointer } from '../pointer/Pointer.ts';
 import type { Clock } from '../time/Clock.ts';
 import { FrameScheduler } from '../time/FrameScheduler.ts';

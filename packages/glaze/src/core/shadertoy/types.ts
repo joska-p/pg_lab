@@ -1,5 +1,6 @@
 import type { FrameContext } from '../engine/types.ts';
-import type { PipelineDescription, UniformValue } from '../pipeline/types.ts';
+import type { PipelineDescription } from '../pipeline/types.ts';
+import type { UniformValue } from '../pipeline/Uniforms.ts';
 
 /**
  * Passe de post-traitement appliquée après le shader source. Chaque effet lit le résultat précédent

@@ -4,7 +4,7 @@
     "private": true,
     "type": "module",
     "scripts": {
-        "ready": "vp check && vp test && vp build && vpr lint:boundaries",
+        "ready": "vp check && vp test && vp build && vpr lint:boundaries && vpr lint:types",
         "dev": "vp run playground#dev",
         "prepare": "vp config"
     },
