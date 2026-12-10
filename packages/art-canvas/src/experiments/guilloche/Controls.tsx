@@ -1,12 +1,10 @@
 import { Fps } from '@repo/glaze/react/Fps';
 import { useClock } from '@repo/glaze/react/hooks';
 import { Button } from '@repo/ui/components/Button';
-import { ControlPanel } from '@repo/ui/components/ControlPanel';
 import { RadioGroup } from '@repo/ui/components/RadioGroup';
 import { Slider } from '@repo/ui/components/Slider';
 import { useSyncExternalStore } from 'react';
 
-import { SelectExperiment } from '../../components/SelectExperiment';
 import { patternOptions } from './patterns';
 import {
     setAnisotropy,
@@ -38,8 +36,7 @@ export function Controls() {
     const paused = useSyncExternalStore(clock.subscribe, () => clock.isPaused);
 
     return (
-        <ControlPanel>
-            <SelectExperiment />
+        <>
             <RadioGroup
                 label="Motif"
                 options={patternOptions}
@@ -98,6 +95,6 @@ export function Controls() {
                 {paused ? 'Reprendre' : 'Pause'}
             </Button>
             <Fps />
-        </ControlPanel>
+        </>
     );
 }

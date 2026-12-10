@@ -4,7 +4,6 @@ import { Button } from '@repo/ui/components/Button';
 import { Slider } from '@repo/ui/components/Slider';
 import { useEffect, useSyncExternalStore } from 'react';
 
-import { SelectExperiment } from '../../components/SelectExperiment';
 import { setGap, useGap } from './store';
 
 export function Controls() {
@@ -18,7 +17,6 @@ export function Controls() {
 
     return (
         <>
-            <SelectExperiment />
             <Slider
                 label="Gap"
                 value={gap}

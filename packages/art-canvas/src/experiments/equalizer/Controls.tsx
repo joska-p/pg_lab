@@ -1,6 +1,5 @@
 import { Slider } from '@repo/ui/components/Slider';
 
-import { SelectExperiment } from '../../components/SelectExperiment';
 import {
     setChroma,
     setDivisions,
@@ -17,7 +16,6 @@ export function Controls() {
 
     return (
         <>
-            <SelectExperiment />
             <Slider
                 label="Divisions"
                 value={divisions}
