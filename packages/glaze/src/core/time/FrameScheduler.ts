@@ -1,5 +1,6 @@
 import { Clock } from './Clock.ts';
-import type { ClockStep, FrameInfo, FrameSchedulerOptions } from './types.ts';
+import type { ClockStep } from './Clock.ts';
+import type { FrameInfo, FrameSchedulerOptions } from './types.ts';
 
 /** Temps figé quand la clock est désactivée (`null`) : aucun tick, pas de temps écoulé. */
 const FROZEN_CLOCK_STEP: ClockStep = { ticksDue: 0, elapsedSeconds: 0, tickCount: 0 };

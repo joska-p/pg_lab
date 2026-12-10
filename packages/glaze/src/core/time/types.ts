@@ -1,7 +1,5 @@
 import type { Clock } from './Clock.ts';
 
-export type { ClockStep } from './Clock.ts';
-
 export interface FrameInfo {
     timestampMilliseconds: number;
     deltaSeconds: number;
