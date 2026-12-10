@@ -1,5 +1,6 @@
 import { Uniforms } from '@repo/glaze/core/pipeline/Uniforms';
 import { Clock } from '@repo/glaze/core/time/Clock';
+import { CameraControls } from '@repo/glaze/react/CameraControls';
 import { GlazeProvider } from '@repo/glaze/react/GlazeProvider';
 import { ErrorBoundary } from '@repo/ui/components/ErrorBoundary';
 import { ExperimentLayout } from '@repo/ui/components/ExperimentLayout';
@@ -46,6 +47,7 @@ export function Experiment() {
                 >
                     <ErrorBoundary showStack={import.meta.env.DEV}>
                         <Scene />
+                        <CameraControls enablePan enableZoom />
                     </ErrorBoundary>
                 </ExperimentLayout>
             </GlazeProvider>

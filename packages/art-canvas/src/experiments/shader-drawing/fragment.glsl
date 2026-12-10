@@ -24,7 +24,11 @@ float sdCircle(vec2 p, float r)
 
 void main()
 {
-    vec2 uv = (gl_FragCoord.xy - 0.5 * uResolution.xy) / uResolution.y;
+    // La grille reste carrée et centrée : elle occupe [-1, 1] sur le plus petit côté de l'écran.
+    // La view déplace et zoome la scène affichée (uViewCenter / uViewZoom).
+    float halfScale = 0.5 * min(uResolution.x, uResolution.y);
+
+    vec2 uv = (gl_FragCoord.xy - 0.5 * uResolution.xy) / halfScale;
     vec2 p = uViewCenter + uv / uViewZoom;
 
     p.x += sin(p.y * uDeformFreq + uTime * 0.8) * uDeformAmount;
