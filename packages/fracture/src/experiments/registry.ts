@@ -1,10 +1,12 @@
 import { lazy } from 'react';
 import type { ComponentType } from 'react';
 
+import type { ExperimentProps } from './types';
+
 interface ExperimentEntryDefinition<TId extends string = string> {
     readonly id: TId;
     readonly label: string;
-    readonly Experiment: ComponentType;
+    readonly Experiment: ComponentType<ExperimentProps>;
 }
 
 export const DEFAULT_EXPERIMENT_ENTRY = {

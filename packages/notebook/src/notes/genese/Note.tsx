@@ -1,14 +1,19 @@
+import { ControlPanel } from '@repo/ui/components/ControlPanel';
 import { ErrorBoundary } from '@repo/ui/components/ErrorBoundary';
 import { ExperimentLayout } from '@repo/ui/components/ExperimentLayout';
 
+import type { NoteProps } from '../types';
 import { Commands } from './commands';
 
-export function Note() {
+export function Note({ selector }: NoteProps) {
     return (
         <ExperimentLayout
             panel={
                 <ErrorBoundary showStack={import.meta.env.DEV}>
-                    <Commands />
+                    <ControlPanel>
+                        {selector}
+                        <Commands />
+                    </ControlPanel>
                 </ErrorBoundary>
             }
         >

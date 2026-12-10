@@ -1,5 +1,3 @@
-import type { ReactNode } from 'react';
-
 import { log2026089 } from './logs/stardate-2026-089';
 import { log2026186 } from './logs/stardate-2026-186';
 import { log2026187 } from './logs/stardate-2026-187';
@@ -37,20 +35,8 @@ import { log2026333 } from './logs/stardate-2026-333';
 import { log2026334 } from './logs/stardate-2026-334';
 import { log2026336 } from './logs/stardate-2026-336';
 import { log2026342 } from './logs/stardate-2026-342';
+import type { CaptainLog } from './types';
 
-interface LogDetail {
-    label: string;
-    value: ReactNode;
-}
-
-export interface CaptainLog {
-    id: string;
-    stardate: string;
-    date: string;
-    headingSuffix?: string;
-    details: readonly LogDetail[];
-    content: ReactNode;
-}
 /** Chronological order is the canonical order, used to derive days between entries. */
 export const CAPTAIN_LOGS: readonly CaptainLog[] = [
     log2026089,

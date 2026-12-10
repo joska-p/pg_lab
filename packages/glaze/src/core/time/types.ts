@@ -1,16 +1,6 @@
 import type { Clock } from './Clock.ts';
 
-export interface ClockOptions {
-    tickIntervalSeconds?: number;
-    speed?: number;
-    paused?: boolean;
-}
-
-export interface ClockStep {
-    ticksDue: number;
-    elapsedSeconds: number;
-    tickCount: number;
-}
+export type { ClockStep } from './Clock.ts';
 
 export interface FrameInfo {
     timestampMilliseconds: number;

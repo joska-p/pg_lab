@@ -2,11 +2,13 @@ import { Uniforms } from '@repo/glaze/core/pipeline/Uniforms';
 import { View } from '@repo/glaze/core/view/View';
 import { CameraControls } from '@repo/glaze/react/CameraControls';
 import { GlazeProvider } from '@repo/glaze/react/GlazeProvider';
+import { ControlPanel } from '@repo/ui/components/ControlPanel';
 import { ErrorBoundary } from '@repo/ui/components/ErrorBoundary';
 import { ExperimentLayout } from '@repo/ui/components/ExperimentLayout';
 import { useRef, useState } from 'react';
 
-import { Controls } from './Controls.tsx';
+import type { ExperimentProps } from '../types';
+import { Controls } from './Controls';
 import { createAnchor, MAX_ZOOM } from './referenceOrbit.ts';
 import type { Anchor } from './referenceOrbit.ts';
 import { Scene } from './Scene.tsx';
@@ -17,7 +19,7 @@ const INITIAL_ZOOM = 0.75;
 // uViewZoom and dz are float32 in fragment.glsl, so zoom above ~1e35 overflows/underflows.
 const FLOAT32_SAFE_MAX_ZOOM = Math.min(MAX_ZOOM, 1e35);
 
-export function Experiment() {
+export function Experiment({ selector }: ExperimentProps) {
     const anchorRef = useRef<Anchor>(createAnchor(INITIAL_ANCHOR_X, INITIAL_ANCHOR_Y));
     const [view] = useState(
         () =>
@@ -39,7 +41,10 @@ export function Experiment() {
             <ExperimentLayout
                 panel={
                     <ErrorBoundary showStack={import.meta.env.DEV}>
-                        <Controls onResetView={handleResetView} />
+                        <ControlPanel>
+                            {selector}
+                            <Controls onResetView={handleResetView} />
+                        </ControlPanel>
                     </ErrorBoundary>
                 }
             >

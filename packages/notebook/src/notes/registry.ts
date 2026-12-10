@@ -1,10 +1,12 @@
 import { lazy } from 'react';
 import type { ComponentType } from 'react';
 
+import type { NoteProps } from './types';
+
 interface NoteEntryDefinition<TId extends string = string> {
     readonly id: TId;
     readonly label: string;
-    readonly Note: ComponentType;
+    readonly Note: ComponentType<NoteProps>;
 }
 
 export const DEFAULT_NOTE_ENTRY = {

@@ -1,11 +1,8 @@
 import { Fps } from '@repo/glaze/react/Fps';
 import { useView } from '@repo/glaze/react/hooks';
 import { Button } from '@repo/ui/components/Button';
-import { ControlPanel } from '@repo/ui/components/ControlPanel';
 import { Readout } from '@repo/ui/components/Readout';
 import { useSyncExternalStore } from 'react';
-
-import { SelectExperiment } from '../../components/SelectExperiment';
 
 export function Controls() {
     const view = useView();
@@ -16,13 +13,12 @@ export function Controls() {
     }
 
     return (
-        <ControlPanel>
-            <SelectExperiment />
+        <>
             <Button color="orange" onClick={handleResetView}>
                 Réinitialiser la vue
             </Button>
             <Readout label="zoom level" value={zoomLevel.toExponential(2)} color="aqua" />
             <Fps />
-        </ControlPanel>
+        </>
     );
 }

@@ -113,9 +113,8 @@ module.exports = {
         {
             name: 'no-circular',
             comment:
-                'No dependency cycles between modules (type-only cycles are ignored: they leave no trace at runtime). ' +
-                'Warn for now: the repo has pre-existing cycles; promote to error once the debt is paid.',
-            severity: 'warn',
+                'No dependency cycles between modules (type-only cycles are ignored: they leave no trace at runtime).',
+            severity: 'error',
             from: {},
             to: { circular: true, viaOnly: { dependencyTypesNot: ['type-only'] } },
         },

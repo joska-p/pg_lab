@@ -1,4 +1,16 @@
-import type { ClockOptions, ClockStep } from './types.ts';
+/** Options used to build a {@link Clock}. */
+export interface ClockOptions {
+    tickIntervalSeconds?: number;
+    speed?: number;
+    paused?: boolean;
+}
+
+/** Result of a {@link Clock.advance} step: how many ticks are due and the resulting state. */
+export interface ClockStep {
+    ticksDue: number;
+    elapsedSeconds: number;
+    tickCount: number;
+}
 
 export type ClockChangeListener = () => void;
 

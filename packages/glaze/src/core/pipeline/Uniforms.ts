@@ -1,4 +1,12 @@
-import type { UniformChangeListener, UniformValue } from './types.ts';
+/** A value held by an uniform. */
+export type UniformValue =
+    | number
+    | readonly [number, number]
+    | readonly [number, number, number]
+    | readonly [number, number, number, number];
+
+/** Callback notified whenever an uniform value changes. */
+export type UniformChangeListener = () => void;
 
 /**
  * Contrôleur d'uniforms créé hors du canvas et partagé entre l'interface et le runtime. Ignore tout

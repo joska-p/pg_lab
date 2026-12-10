@@ -1,10 +1,12 @@
+import { ControlPanel } from '@repo/ui/components/ControlPanel';
 import { ErrorBoundary } from '@repo/ui/components/ErrorBoundary';
 import { ExperimentLayout } from '@repo/ui/components/ExperimentLayout';
 import { Fragment } from 'react';
 
+import type { NoteProps } from '../types';
 import { Commands } from './commands';
 import { CAPTAIN_LOGS, sortedLogs } from './logs';
-import type { CaptainLog } from './logs';
+import type { CaptainLog } from './types';
 
 const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
 const DATE_FORMATTER = new Intl.DateTimeFormat('fr-FR', {
@@ -24,7 +26,7 @@ function formatDayCount(count: number): string {
     return count === 1 ? '1 jour' : `${count} jours`;
 }
 
-export function Note() {
+export function Note({ selector }: NoteProps) {
     const logs = sortedLogs();
 
     const daysSincePrevious = new Map<string, number>();
@@ -41,7 +43,10 @@ export function Note() {
         <ExperimentLayout
             panel={
                 <ErrorBoundary showStack={import.meta.env.DEV}>
-                    <Commands />
+                    <ControlPanel>
+                        {selector}
+                        <Commands />
+                    </ControlPanel>
                 </ErrorBoundary>
             }
         >

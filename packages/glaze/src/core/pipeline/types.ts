@@ -41,13 +41,7 @@ export interface PipelineDescription {
     readonly passes: readonly PassDescription[];
 }
 
-export type UniformValue =
-    | number
-    | readonly [number, number]
-    | readonly [number, number, number]
-    | readonly [number, number, number, number];
-
-export type UniformChangeListener = () => void;
+export type { UniformValue, UniformChangeListener } from './Uniforms.ts';
 
 export interface PipelineRuntimeOptions {
     gl: WebGL2RenderingContext;

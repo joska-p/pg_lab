@@ -1,5 +1,6 @@
 import { ExperimentWrapper } from '@repo/ui/components/ExperimentWrapper';
 
+import { SelectNote } from './components/SelectNote';
 import { getNoteEntry } from './notes/registry';
 import { useNoteId } from './stores/appStore';
 
@@ -9,7 +10,7 @@ export function Experiment() {
 
     return (
         <ExperimentWrapper>
-            <Note />
+            <Note selector={<SelectNote />} />
         </ExperimentWrapper>
     );
 }
