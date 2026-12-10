@@ -446,7 +446,8 @@ is a reasonable evolution of a store that has become difficult to scan.
 A type is the shape of a value, so it lives as close to the code that understands it as possible, without creating barrel re-exports:
 
 - **One consumer or file-local companion** → keep it in that file (e.g. a function's `FooOptions` or a local helper shape).
-- **Several consumers or a shared domain contract** → put it in `types.ts` in the **deepest directory common to those consumers** (e.g. `core/<domain>/types.ts`).
+- **Domain contract** → keep it in the `types.ts` of the domain that owns it (`core/`, `engine/`, a store), even when consumed from outside that folder.
+- **Shared shape with no owning domain** → put it in `types.ts` in the deepest directory common to its consumers.
 - **Large type headers** → when type/interface definitions start crowding out the implementation in a file, extract them to `types.ts` even if only one implementation file currently uses them.
 - **Registry-derived types** (`*Id`, entry unions) → export them directly from the registry file that owns the runtime data (`keyof typeof`, `(typeof X)[number]`).
 -   - **Function/component companion** (`FooOptions`, `FooProps`) → keep it next to `Foo`, even if exported and used by callers. The multiple-consumers rule applies to shapes that no single function or component owns.

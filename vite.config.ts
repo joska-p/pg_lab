@@ -6,7 +6,7 @@ const baseLint = {
     rules: {
         // Repo / tooling
         // ─────────────────────────────────────────────
-
+        'local/no-type-barrel': 'error',
         'vite-plus/prefer-vite-plus-imports': 'error',
 
         // ─────────────────────────────────────────────
@@ -227,7 +227,10 @@ export default defineConfig({
         jsdoc: true,
     },
     lint: {
-        jsPlugins: [{ name: 'vite-plus', specifier: 'vite-plus/oxlint-plugin' }],
+        jsPlugins: [
+            { name: 'vite-plus', specifier: 'vite-plus/oxlint-plugin' },
+            './tools/lint/types-plugin.js',
+        ],
         options: { typeAware: true, typeCheck: true },
         plugins: [
             'import',
@@ -258,7 +261,8 @@ export default defineConfig({
             },
             {
                 // Config files run in Node and require default exports.
-                files: ['**/vite.config.ts', './tools/new-mini-app/src/*'],
+                // lint.overrides : un plugin exige un export par défaut
+                files: ['**/vite.config.ts', './tools/new-mini-app/src/*', 'tools/lint/*.js'],
                 ...nodeLint,
                 rules: {
                     ...nodeLint.rules,
@@ -284,6 +288,7 @@ export default defineConfig({
     run: {
         cache: true,
         tasks: {
+            'lint:types': { command: 'node tools/check-types-location.mjs', cache: false },
             knip: {
                 command:
                     'mkdir -p .reports && knip --reporter json > ./.reports/knip.json; knip --reporter markdown > ./.reports/knip.md',
