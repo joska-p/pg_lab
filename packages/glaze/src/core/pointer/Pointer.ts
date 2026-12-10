@@ -63,12 +63,12 @@ export class Pointer {
         this.currentPreviousPosition = this.currentPosition;
     }
 
-    subscribe(listener: PointerChangeListener): () => void {
+    readonly subscribe = (listener: PointerChangeListener): (() => void) => {
         this.listeners.add(listener);
         return () => {
             this.listeners.delete(listener);
         };
-    }
+    };
 
     private notifyListeners(): void {
         for (const listener of this.listeners) {

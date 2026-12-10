@@ -1,8 +1,12 @@
 #version 300 es
 precision highp float;
 
+// buitin
 uniform vec2 uResolution;
 uniform float uTime;
+uniform vec2 uPointerPosition;
+
+// custom
 uniform float uDivisions;
 uniform float uChroma;
 uniform float uLightness;
@@ -41,23 +45,34 @@ vec3 oklchToRgb(vec3 oklch) {
 
     return clamp(rgb, 0.0, 1.0);
 }
-
 void main() {
     vec2 uv = gl_FragCoord.xy / uResolution.xy;
     float columnId = floor(uv.x * uDivisions);
-    float normalizedId = columnId / (uDivisions - 1.0 == 0.0 ? 1.0 : uDivisions - 1.0);
+
+    float aspect = uResolution.x / uResolution.y;
+    vec2 pointer = (uPointerPosition / aspect) * 0.5 + 0.5;
+    float pointerColumnId = clamp(floor(pointer.x * uDivisions), 0.0, uDivisions - 1.0);
+
     bool isTop = uv.y > 0.5;
+    bool isInPointerCol = columnId == pointerColumnId;
 
     float targetLightness = uLightness;
     float targetChroma = uChroma;
 
-    float hueRadians = normalizedId * 2.0 * PI;
+    float hueRadians = columnId / uDivisions * 2.0 * PI;
 
     vec3 finalColor = oklchToRgb(vec3(targetLightness, targetChroma, hueRadians));
 
-    if (isTop) {
+    if (isTop && !isInPointerCol) {
         fragColor = vec4(0.0, 0.0, 0.0, 1.0);
-    } else {
-        fragColor = vec4(finalColor, 1.0);
+        return;
     }
+
+    // Même condition que isInPointerCol pour masquer la ligne à la sortie
+    if (abs(uv.x - pointer.x) < 0.002) {
+        fragColor = vec4(1.0);
+        return;
+    }
+
+    fragColor = vec4(finalColor, 1.0);
 }

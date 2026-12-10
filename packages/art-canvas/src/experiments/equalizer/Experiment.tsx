@@ -16,7 +16,7 @@ export function Experiment({ selector }: ExperimentProps) {
     const uniform = new Uniforms({ uDivisions: divisions, uLightness: lightness, uChroma: chroma });
 
     return (
-        <GlazeProvider clock={null} pointer={null} view={null} uniforms={uniform}>
+        <GlazeProvider clock={null} uniforms={uniform}>
             <ExperimentLayout
                 panel={
                     <ErrorBoundary showStack={import.meta.env.DEV}>

@@ -1,4 +1,6 @@
+import { usePointer } from '@repo/glaze/react/hooks';
 import { Slider } from '@repo/ui/components/Slider';
+import { useSyncExternalStore } from 'react';
 
 import {
     setChroma,
@@ -13,6 +15,9 @@ export function Controls() {
     const divisions = useDivisions();
     const chroma = useChroma();
     const lightness = useLightness();
+
+    const pointer = usePointer();
+    const pointerPosition = useSyncExternalStore(pointer.subscribe, () => pointer.position);
 
     return (
         <>
@@ -40,6 +45,9 @@ export function Controls() {
                 max={1}
                 step={0.1}
             />
+            <p>
+                Pointer position: x = {pointerPosition.x} , y = {pointerPosition.y}
+            </p>
         </>
     );
 }
