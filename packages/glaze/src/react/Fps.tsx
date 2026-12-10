@@ -42,17 +42,23 @@ function smoothFps(previous: number, next: number, smoothing: number): number {
 
 function useFps(updateIntervalMs: number, smoothing: number): number | null {
     const engine = useEngine();
-    const [fps, setFps] = useState<number | null>(0);
+    const [fps, setFps] = useState<number | null>(null);
+    const [activeEngine, setActiveEngine] = useState<Engine | null>(null);
     const fpsRef = useRef(0);
     const lastUpdateRef = useRef(0);
 
+    if (engine !== activeEngine) {
+        setActiveEngine(engine);
+        setFps(null);
+    }
+
     useEffect(() => {
         if (!engine) {
-            fpsRef.current = 0;
-            lastUpdateRef.current = 0;
             return;
         }
 
+        fpsRef.current = 0;
+        lastUpdateRef.current = 0;
         let idleTimeout: ReturnType<typeof setTimeout> | null = null;
 
         function clearIdleTimeout(): void {

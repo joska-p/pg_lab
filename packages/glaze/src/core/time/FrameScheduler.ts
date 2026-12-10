@@ -21,6 +21,7 @@ export class FrameScheduler {
     private readonly cancelFrame: (handle: number) => void;
     private animationFrameHandle: number | null = null;
     private running = false;
+    private disposed = false;
     private dirty = true;
     private frameIndex = 0;
     private lastRenderTimestampMilliseconds: number | null = null;
@@ -54,7 +55,7 @@ export class FrameScheduler {
     }
 
     start(): void {
-        if (this.running) {
+        if (this.running || this.disposed) {
             return;
         }
         this.running = true;
@@ -71,6 +72,10 @@ export class FrameScheduler {
     }
 
     dispose(): void {
+        if (this.disposed) {
+            return;
+        }
+        this.disposed = true;
         this.stop();
         this.unsubscribeClock?.();
         this.unsubscribeClock = null;
@@ -83,7 +88,7 @@ export class FrameScheduler {
     }
 
     private scheduleNextFrame(): void {
-        if (!this.running || this.animationFrameHandle !== null) {
+        if (this.disposed || !this.running || this.animationFrameHandle !== null) {
             return;
         }
         this.animationFrameHandle = this.requestFrame(this.handleAnimationFrame);

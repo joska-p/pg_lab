@@ -1,0 +1,199 @@
+import { describe, expect, it, vi } from 'vite-plus/test';
+
+import { Clock } from './Clock.ts';
+import { FrameScheduler } from './FrameScheduler.ts';
+import type { FrameInfo } from './types.ts';
+
+function createFrameQueue() {
+    const callbacks = new Map<number, FrameRequestCallback>();
+    let nextHandle = 1;
+
+    return {
+        requestFrame: (callback: FrameRequestCallback): number => {
+            const handle = nextHandle;
+            nextHandle += 1;
+            callbacks.set(handle, callback);
+            return handle;
+        },
+        cancelFrame: (handle: number): void => {
+            callbacks.delete(handle);
+        },
+        get size(): number {
+            return callbacks.size;
+        },
+        runNext(timestampMilliseconds: number): void {
+            const next = callbacks.entries().next().value;
+            if (!next) {
+                throw new Error('No animation frame is scheduled.');
+            }
+            const [handle, callback] = next;
+            callbacks.delete(handle);
+            callback(timestampMilliseconds);
+        },
+    };
+}
+
+describe('FrameScheduler', () => {
+    it('renders on demand and sleeps when the clock is disabled', () => {
+        const frames = createFrameQueue();
+        const onFrame = vi.fn<(frame: FrameInfo) => void>();
+        const scheduler = new FrameScheduler({
+            clock: null,
+            onFrame,
+            requestFrame: frames.requestFrame,
+            cancelFrame: frames.cancelFrame,
+        });
+
+        scheduler.start();
+        scheduler.start();
+        expect(frames.size).toBe(1);
+
+        frames.runNext(100);
+        expect(onFrame).toHaveBeenLastCalledWith({
+            timestampMilliseconds: 100,
+            deltaSeconds: 0,
+            elapsedSeconds: 0,
+            ticksDue: 0,
+            frameIndex: 0,
+        });
+        expect(frames.size).toBe(0);
+
+        scheduler.invalidate();
+        frames.runNext(150);
+        expect(onFrame).toHaveBeenLastCalledWith({
+            timestampMilliseconds: 150,
+            deltaSeconds: 0.05,
+            elapsedSeconds: 0,
+            ticksDue: 0,
+            frameIndex: 1,
+        });
+        expect(frames.size).toBe(0);
+
+        scheduler.dispose();
+    });
+
+    it('keeps presenting frames while time runs, even when no tick is due', () => {
+        const frames = createFrameQueue();
+        const onFrame = vi.fn<(frame: FrameInfo) => void>();
+        const scheduler = new FrameScheduler({
+            clock: new Clock({ tickIntervalSeconds: 0.1 }),
+            onFrame,
+            requestFrame: frames.requestFrame,
+            cancelFrame: frames.cancelFrame,
+        });
+
+        scheduler.start();
+        frames.runNext(0);
+        frames.runNext(100);
+        frames.runNext(150);
+
+        const renderedFrames = onFrame.mock.calls.map(([frame]) => frame);
+        expect(renderedFrames).toHaveLength(3);
+        expect(renderedFrames[0]).toEqual({
+            timestampMilliseconds: 0,
+            deltaSeconds: 0,
+            elapsedSeconds: 0,
+            ticksDue: 0,
+            frameIndex: 0,
+        });
+        expect(renderedFrames[1]).toEqual({
+            timestampMilliseconds: 100,
+            deltaSeconds: 0.1,
+            elapsedSeconds: 0.1,
+            ticksDue: 1,
+            frameIndex: 1,
+        });
+        expect(renderedFrames[2]).toMatchObject({
+            timestampMilliseconds: 150,
+            deltaSeconds: 0.05,
+            ticksDue: 0,
+            frameIndex: 2,
+        });
+        expect(renderedFrames[2]?.elapsedSeconds).toBeCloseTo(0.15);
+        expect(frames.size).toBe(1);
+
+        scheduler.dispose();
+        expect(frames.size).toBe(0);
+    });
+
+    it('wakes a paused scheduler for manual steps and then sleeps again', () => {
+        const frames = createFrameQueue();
+        const onFrame = vi.fn<(frame: FrameInfo) => void>();
+        const clock = new Clock({ paused: true });
+        const scheduler = new FrameScheduler({
+            clock,
+            onFrame,
+            requestFrame: frames.requestFrame,
+            cancelFrame: frames.cancelFrame,
+        });
+
+        scheduler.start();
+        frames.runNext(0);
+        expect(frames.size).toBe(0);
+
+        clock.step();
+        expect(frames.size).toBe(1);
+        frames.runNext(16);
+
+        expect(onFrame).toHaveBeenCalledTimes(2);
+        expect(onFrame.mock.calls[1]?.[0]).toMatchObject({ ticksDue: 1, elapsedSeconds: 0 });
+        expect(frames.size).toBe(0);
+
+        scheduler.dispose();
+    });
+
+    it('preserves invalidations requested during a frame', () => {
+        const frames = createFrameQueue();
+        const onFrame = vi.fn<(frame: FrameInfo) => void>();
+        const scheduler = new FrameScheduler({
+            clock: null,
+            onFrame: (frame) => {
+                onFrame(frame);
+                if (frame.frameIndex === 0) {
+                    scheduler.invalidate();
+                }
+            },
+            requestFrame: frames.requestFrame,
+            cancelFrame: frames.cancelFrame,
+        });
+
+        scheduler.start();
+        frames.runNext(0);
+        expect(frames.size).toBe(1);
+        frames.runNext(16);
+
+        expect(onFrame).toHaveBeenCalledTimes(2);
+        expect(frames.size).toBe(0);
+        scheduler.dispose();
+    });
+
+    it('cancels pending work on stop and detaches clock subscriptions on dispose', () => {
+        const frames = createFrameQueue();
+        const clock = new Clock({ paused: true });
+        const scheduler = new FrameScheduler({
+            clock,
+            onFrame: vi.fn<(frame: FrameInfo) => void>(),
+            requestFrame: frames.requestFrame,
+            cancelFrame: frames.cancelFrame,
+        });
+
+        scheduler.start();
+        expect(scheduler.isRunning).toBe(true);
+        scheduler.stop();
+        expect(scheduler.isRunning).toBe(false);
+        expect(frames.size).toBe(0);
+
+        scheduler.invalidate();
+        expect(frames.size).toBe(0);
+
+        scheduler.start();
+        scheduler.dispose();
+        clock.step();
+        scheduler.start();
+        scheduler.invalidate();
+        scheduler.dispose();
+
+        expect(frames.size).toBe(0);
+        expect(scheduler.isRunning).toBe(false);
+    });
+});

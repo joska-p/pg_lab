@@ -47,11 +47,12 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord);
 The resulting color is returned in `fragColor`. The client ignores the last component.
 
 A shader can receive several kinds of information that stay constant during a frame through the
-uniforms listed above. `iFrameRate` is averaged over about half a second and stays at 60 until the
-first sample; it is not equal to `1.0 / iTimeDelta`.
+uniforms listed above. `iFrameRate` is averaged over about half a second and stays at 60 until its
+first completed window; it is not equal to `1.0 / iTimeDelta`.
 
 ## Current glaze scope
 
-The adapter currently implements a single image pass and writes `iResolution`, `iTime`,
+The adapter implements a single source-image pass, optionally followed by chained post-processing
+passes that read the previous result through `u_source`. It writes `iResolution`, `iTime`,
 `iTimeDelta`, `iFrameRate`, `iFrame` and `iDate`. `iMouse`, channels, buffers A–D and `Common` are
 not implemented yet.

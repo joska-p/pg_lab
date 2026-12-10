@@ -1,0 +1,126 @@
+import { describe, expect, it, vi } from 'vite-plus/test';
+
+import { Clock } from './Clock.ts';
+
+describe('Clock', () => {
+    it('normalizes invalid construction options to usable defaults', () => {
+        const clock = new Clock({ tickIntervalSeconds: Number.NaN, speed: -1 });
+
+        expect(clock.tickIntervalSeconds).toBeCloseTo(1 / 60);
+        expect(clock.speed).toBe(1);
+        expect(clock.isPaused).toBe(false);
+        expect(clock.isRunning).toBe(true);
+        expect(clock.elapsedSeconds).toBe(0);
+        expect(clock.tickCount).toBe(0);
+    });
+
+    it('accumulates fractional intervals and converts elapsed time into ticks', () => {
+        const clock = new Clock({ tickIntervalSeconds: 0.1 });
+
+        expect(clock.advance(0)).toEqual({ ticksDue: 0, elapsedSeconds: 0, tickCount: 0 });
+        expect(clock.advance(150)).toEqual({
+            ticksDue: 1,
+            elapsedSeconds: 0.15,
+            tickCount: 1,
+        });
+        expect(clock.advance(250)).toEqual({
+            ticksDue: 1,
+            elapsedSeconds: 0.25,
+            tickCount: 2,
+        });
+    });
+
+    it('scales elapsed time by speed and caps catch-up work per frame', () => {
+        const clock = new Clock({ tickIntervalSeconds: 0.01, speed: 2 });
+
+        clock.advance(0);
+        const step = clock.advance(100);
+
+        expect(step.ticksDue).toBe(8);
+        expect(step.elapsedSeconds).toBeCloseTo(0.2);
+        expect(step.tickCount).toBe(8);
+        expect(clock.hasPendingSteps).toBe(false);
+
+        const nextStep = clock.advance(100);
+        expect(nextStep.ticksDue).toBe(0);
+        expect(nextStep.elapsedSeconds).toBeCloseTo(0.2);
+
+        const recoveryStep = clock.advance(105);
+        expect(recoveryStep.ticksDue).toBe(1);
+        expect(recoveryStep.elapsedSeconds).toBeCloseTo(0.21);
+    });
+
+    it('does not turn backwards timestamps into negative elapsed time', () => {
+        const clock = new Clock({ tickIntervalSeconds: 0.1 });
+
+        clock.advance(1_000);
+        expect(clock.advance(500).elapsedSeconds).toBe(0);
+        expect(clock.advance(1_100).elapsedSeconds).toBeCloseTo(0.6);
+    });
+
+    it('runs queued manual steps while paused without advancing time', () => {
+        const clock = new Clock({ paused: true });
+        clock.step(20);
+
+        expect(clock.advance(0).ticksDue).toBe(8);
+        expect(clock.hasPendingSteps).toBe(true);
+        expect(clock.advance(1).ticksDue).toBe(8);
+        expect(clock.advance(2).ticksDue).toBe(4);
+        expect(clock.hasPendingSteps).toBe(false);
+        expect(clock.tickCount).toBe(20);
+        expect(clock.elapsedSeconds).toBe(0);
+    });
+
+    it('restarts from a fresh timestamp after pausing and resuming', () => {
+        const clock = new Clock({ tickIntervalSeconds: 0.1 });
+
+        clock.advance(0);
+        clock.advance(100);
+        clock.pause();
+        expect(clock.advance(1_000).elapsedSeconds).toBeCloseTo(0.1);
+
+        clock.play();
+        expect(clock.advance(2_000).elapsedSeconds).toBeCloseTo(0.1);
+        expect(clock.advance(2_100).elapsedSeconds).toBeCloseTo(0.2);
+        expect(clock.tickCount).toBe(2);
+    });
+
+    it('treats zero speed as stopped while preserving manual stepping', () => {
+        const clock = new Clock({ speed: 0 });
+
+        expect(clock.isRunning).toBe(false);
+        expect(clock.advance(0).ticksDue).toBe(0);
+        expect(clock.advance(1_000).elapsedSeconds).toBe(0);
+
+        clock.step(1.9);
+        expect(clock.advance(2_000).ticksDue).toBe(1);
+        expect(clock.tickCount).toBe(1);
+    });
+
+    it('resets all progress and notifies subscribers only for effective changes', () => {
+        const clock = new Clock({ tickIntervalSeconds: 0.1 });
+        const listener = vi.fn<() => void>();
+        const unsubscribe = clock.subscribe(listener);
+
+        clock.pause();
+        clock.pause();
+        expect(listener).toHaveBeenCalledTimes(1);
+
+        clock.setSpeed(Number.NaN);
+        clock.setTickInterval(-1);
+        expect(listener).toHaveBeenCalledTimes(1);
+
+        clock.step(2);
+        clock.advance(0);
+        clock.reset();
+        expect(listener).toHaveBeenCalledTimes(3);
+        expect(clock.tickCount).toBe(0);
+        expect(clock.elapsedSeconds).toBe(0);
+        expect(clock.hasPendingSteps).toBe(false);
+        expect(clock.isPaused).toBe(true);
+
+        unsubscribe();
+        clock.play();
+        expect(listener).toHaveBeenCalledTimes(3);
+    });
+});
