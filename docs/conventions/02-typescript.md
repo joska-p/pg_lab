@@ -449,6 +449,7 @@ A type is the shape of a value, so it lives as close to the code that understand
 - **Several consumers or a shared domain contract** → put it in `types.ts` in the **deepest directory common to those consumers** (e.g. `core/<domain>/types.ts`).
 - **Large type headers** → when type/interface definitions start crowding out the implementation in a file, extract them to `types.ts` even if only one implementation file currently uses them.
 - **Registry-derived types** (`*Id`, entry unions) → export them directly from the registry file that owns the runtime data (`keyof typeof`, `(typeof X)[number]`).
+-   - **Function/component companion** (`FooOptions`, `FooProps`) → keep it next to `Foo`, even if exported and used by callers. The multiple-consumers rule applies to shapes that no single function or component owns.
 
 This keeps the dependency graph local and avoids both 200-line type preambles and premature `types.ts` boilerplate (§1.5). Do not create `types.ts` barrels that re-export types from other modules.
 
