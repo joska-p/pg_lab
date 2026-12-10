@@ -38,6 +38,7 @@ void main()
     vec3 color = vec3(0.015);
 
     if (d >= 0.0) {
+        // Outside the circle set alpha channel to 0.5
         fragColor = vec4(color, 0.5);
     } else {
         float z = sqrt(max(uRadius * uRadius - dot(p, p), 0.0));
