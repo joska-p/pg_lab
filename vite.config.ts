@@ -288,19 +288,19 @@ export default defineConfig({
     run: {
         cache: true,
         tasks: {
-            'lint:types': { command: 'node tools/lint/check-types-location.mjs', cache: false },
-            knip: {
+            deps: {
                 command:
-                    'mkdir -p .reports && knip --reporter json > ./.reports/knip.json; knip --reporter markdown > ./.reports/knip.md',
+                    'mkdir -p .reports && depcruise packages apps tools --output-type dot | dot -T svg > .reports/dependency-graph.svg',
                 cache: false,
             },
             'lint:boundaries': {
                 command: 'depcruise packages apps tools',
                 cache: false,
             },
-            deps: {
+            'lint:types': { command: 'node tools/lint/check-types-location.mjs', cache: false },
+            knip: {
                 command:
-                    'mkdir -p .reports && depcruise packages apps tools --output-type dot | dot -T svg > .reports/dependency-graph.svg',
+                    'mkdir -p .reports && knip --reporter json > ./.reports/knip.json; knip --reporter markdown > ./.reports/knip.md',
                 cache: false,
             },
         },
