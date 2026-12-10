@@ -5,7 +5,7 @@ PG_LAB is a personal creative coding Workbench: a Vite+ monorepo of React 19 Exp
 - Package manager: pnpm 12 (Vite+ `vp` orchestrates tasks).
 - `vp check --fix` formats, lints and type-checks the workspace; `vp -C <package> <task>` runs a task in one package.
 - Layout: the Workbench is `apps/playground`; reusable packages live in `packages/`.
-- Packages are deep modules: see [packages/README.md](packages/README.md) before adding or importing one.
+- Packages are deep modules: see [docs/packages/README.md](docs/packages/README.md) before adding or importing one.
 - Discuss in French. Write code, docs and specs in English.
 
 ## Pointers
