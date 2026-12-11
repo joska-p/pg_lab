@@ -1,13 +1,15 @@
 import { ExperimentLayout } from '@repo/ui/components/ExperimentLayout';
 import { useState } from 'react';
 
+import { ControlPanel } from '../../components/ControlPanel.tsx';
 import type { Background, Borders, Radius, Elevation } from '../../recipes/surface.ts';
 import type { ColorNames } from '../../tokens/tint.stylex.ts';
 import type { CardStyleId } from '../../visuals/index.ts';
+import type { ExperimentProps } from '../types.ts';
 import { Controls } from './Controls.tsx';
 import { Scene } from './Scene.tsx';
 
-export function Scenario() {
+export function Scenario({ selector }: ExperimentProps) {
     // Surface Studio state (live interactive card testing)
     const [activeColor, setActiveColor] = useState<ColorNames>('aurora');
     const [activeBg, setActiveBg] = useState<Background>('soft');
@@ -24,26 +26,29 @@ export function Scenario() {
     return (
         <ExperimentLayout
             panel={
-                <Controls
-                    activeColor={activeColor}
-                    setActiveColor={setActiveColor}
-                    activeBg={activeBg}
-                    setActiveBg={setActiveBg}
-                    activeBorder={activeBorder}
-                    setActiveBorder={setActiveBorder}
-                    activeRadius={activeRadius}
-                    setActiveRadius={setActiveRadius}
-                    activeElevation={activeElevation}
-                    setActiveElevation={setActiveElevation}
-                    isDisabled={isDisabled}
-                    setIsDisabled={setIsDisabled}
-                    selectedStyle={selectedStyle}
-                    setSelectedStyle={setSelectedStyle}
-                    visualMode={visualMode}
-                    setVisualMode={setVisualMode}
-                    visualSeed={visualSeed}
-                    setVisualSeed={setVisualSeed}
-                />
+                <ControlPanel>
+                    {selector}
+                    <Controls
+                        activeColor={activeColor}
+                        setActiveColor={setActiveColor}
+                        activeBg={activeBg}
+                        setActiveBg={setActiveBg}
+                        activeBorder={activeBorder}
+                        setActiveBorder={setActiveBorder}
+                        activeRadius={activeRadius}
+                        setActiveRadius={setActiveRadius}
+                        activeElevation={activeElevation}
+                        setActiveElevation={setActiveElevation}
+                        isDisabled={isDisabled}
+                        setIsDisabled={setIsDisabled}
+                        selectedStyle={selectedStyle}
+                        setSelectedStyle={setSelectedStyle}
+                        visualMode={visualMode}
+                        setVisualMode={setVisualMode}
+                        visualSeed={visualSeed}
+                        setVisualSeed={setVisualSeed}
+                    />
+                </ControlPanel>
             }
         >
             <Scene
