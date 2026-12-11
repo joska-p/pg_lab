@@ -1,12 +1,15 @@
+import { ControlPanel } from '@repo/ui/components/ControlPanel';
+import { ExperimentLayout } from '@repo/ui/components/ExperimentLayout';
 import { useState } from 'react';
 
 import { createShadertoyAdapter } from '../../core/shadertoy/adapter.ts';
 import { GlazeProvider } from '../../react/GlazeProvider.tsx';
+import type { ExperimentProps } from '../types.ts';
 import { Controls } from './Controls.tsx';
 import { DEFAULT_FRAGMENT_SHADER, Scene } from './Scene.tsx';
 
 /** Premier scénario Shadertoy minimal validant la façade <GlazeCanvas>. */
-export function Scenario() {
+export function Scenario({ selector }: ExperimentProps) {
     const [adapter] = useState(() =>
         createShadertoyAdapter({
             fragmentShader: DEFAULT_FRAGMENT_SHADER,
@@ -15,10 +18,16 @@ export function Scenario() {
 
     return (
         <GlazeProvider view={null}>
-            <main style={{ position: 'relative', height: '100vh', overflow: 'hidden' }}>
+            <ExperimentLayout
+                panel={
+                    <ControlPanel>
+                        {selector}
+                        <Controls resetAdapter={adapter.reset} />
+                    </ControlPanel>
+                }
+            >
                 <Scene adapter={adapter} />
-                <Controls resetAdapter={adapter.reset} />
-            </main>
+            </ExperimentLayout>
         </GlazeProvider>
     );
 }

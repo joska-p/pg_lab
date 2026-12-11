@@ -1,3 +1,4 @@
+import { Stack } from '@repo/ui/components/Stack';
 import { useEffect, useRef, useState } from 'react';
 
 import type { Clock } from '../../core/time/Clock.ts';
@@ -61,12 +62,12 @@ export function Readout({ clock }: ReadoutProps) {
     }, [engine, clock]);
 
     return (
-        <div style={{ display: 'flex', gap: 14, fontFamily: 'ui-monospace, monospace' }}>
+        <Stack gap="4" direction="horizontal" justify="between">
             <span>ticks {sample.tickCount}</span>
             <span>frame {sample.frameIndex}</span>
             <span>clock {sample.elapsedSeconds.toFixed(2)}s</span>
             <span>real {sample.realElapsedSeconds.toFixed(2)}s</span>
             <span>delta {(sample.frameDeltaSeconds * 1000).toFixed(1)}ms</span>
-        </div>
+        </Stack>
     );
 }

@@ -1,6 +1,5 @@
 import { Button } from '@repo/ui/components/Button';
 import { Checkbox } from '@repo/ui/components/Checkbox';
-import { ControlPanel } from '@repo/ui/components/ControlPanel';
 import { Slider } from '@repo/ui/components/Slider';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 
@@ -38,7 +37,7 @@ export function Controls() {
     }, [clock]);
 
     return (
-        <ControlPanel>
+        <>
             <Button color="aurora" onClick={handleTogglePause}>
                 {paused ? 'Reprendre' : 'Pause'}
             </Button>
@@ -63,6 +62,6 @@ export function Controls() {
                 onCheckedChange={handleGridVisibilityChange}
             />
             <Fps style={{ alignSelf: 'center', opacity: 0.85 }} />
-        </ControlPanel>
+        </>
     );
 }
