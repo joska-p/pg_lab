@@ -6,7 +6,6 @@ import { Grid } from '@repo/ui/components/Grid';
 import * as stylex from '@stylexjs/stylex';
 
 import { useExpression, useSpace } from '../../stores/artworkStore';
-import { AppErrorBoundary } from '../AppErrorBoundary';
 
 const CHANNELS = ['r', 'g', 'b'] as const;
 
@@ -26,26 +25,22 @@ export function Inspector() {
     const mono = isMonoExpression(expression);
 
     return (
-        <AppErrorBoundary>
-            <ControlSection title="expression">
-                <Grid columns="1" gap="3">
-                    {mono ? (
-                        <ControlField label={`Field (${label})`}>
+        <ControlSection title="expression">
+            <Grid columns="1" gap="3">
+                {mono ? (
+                    <ControlField label={`Field (${label})`}>
+                        <div {...stylex.props(styles.formula)}>{formatFormula(expression.r)}</div>
+                    </ControlField>
+                ) : (
+                    CHANNELS.map((channel) => (
+                        <ControlField key={channel} label={`Channel ${channel} (${label})`}>
                             <div {...stylex.props(styles.formula)}>
-                                {formatFormula(expression.r)}
+                                {formatFormula(expression[channel])}
                             </div>
                         </ControlField>
-                    ) : (
-                        CHANNELS.map((channel) => (
-                            <ControlField key={channel} label={`Channel ${channel} (${label})`}>
-                                <div {...stylex.props(styles.formula)}>
-                                    {formatFormula(expression[channel])}
-                                </div>
-                            </ControlField>
-                        ))
-                    )}
-                </Grid>
-            </ControlSection>
-        </AppErrorBoundary>
+                    ))
+                )}
+            </Grid>
+        </ControlSection>
     );
 }

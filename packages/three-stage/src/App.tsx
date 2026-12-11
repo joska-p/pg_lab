@@ -4,8 +4,10 @@ import { Experiment } from './Experiment';
 
 export function App() {
     return (
-        <ExperimentWrapper>
-            <Experiment />
-        </ExperimentWrapper>
+        <main>
+            <ExperimentWrapper>
+                <Experiment />
+            </ExperimentWrapper>
+        </main>
     );
 }

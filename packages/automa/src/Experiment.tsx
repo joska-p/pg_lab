@@ -2,7 +2,6 @@ import { Uniforms } from '@repo/glaze/core/pipeline/Uniforms';
 import { Clock } from '@repo/glaze/core/time/Clock';
 import { CameraControls } from '@repo/glaze/react/CameraControls';
 import { GlazeProvider } from '@repo/glaze/react/GlazeProvider';
-import { ErrorBoundary } from '@repo/ui/components/ErrorBoundary';
 import { ExperimentLayout } from '@repo/ui/components/ExperimentLayout';
 import { useState, useRef, useLayoutEffect, useMemo } from 'react';
 
@@ -67,18 +66,10 @@ export function Experiment() {
 
     return (
         <GlazeProvider clock={clock} uniforms={uniforms}>
-            <ExperimentLayout
-                panel={
-                    <ErrorBoundary showStack={import.meta.env.DEV}>
-                        <Controls />
-                    </ErrorBoundary>
-                }
-            >
-                <ErrorBoundary showStack={import.meta.env.DEV}>
-                    <div ref={containerRef} style={{ width: '100%', height: '100%' }}>
-                        <Scene />
-                    </div>
-                </ErrorBoundary>
+            <ExperimentLayout panel={<Controls />}>
+                <div ref={containerRef} style={{ width: '100%', height: '100%' }}>
+                    <Scene />
+                </div>
             </ExperimentLayout>
             <CameraControls enablePan={true} enableZoom={true} />
         </GlazeProvider>

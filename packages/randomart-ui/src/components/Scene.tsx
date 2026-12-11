@@ -5,7 +5,6 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { POST_PROCESS_EFFECTS } from '../postProcessing/effects';
 import { useCompiledShader } from '../stores/artworkStore';
 import { useActiveEffects } from '../stores/postProcessingStore';
-import { AppErrorBoundary } from './AppErrorBoundary';
 
 export function Scene() {
     const containerRef = useRef<HTMLDivElement>(null);
@@ -62,10 +61,8 @@ export function Scene() {
     const frameUniforms = adapter?.frameUniforms;
 
     return (
-        <AppErrorBoundary>
-            <div ref={containerRef} style={{ width: '100%', height: '100%' }}>
-                <GlazeCanvas pipeline={pipeline} frameUniforms={frameUniforms} />
-            </div>
-        </AppErrorBoundary>
+        <div ref={containerRef} style={{ width: '100%', height: '100%' }}>
+            <GlazeCanvas pipeline={pipeline} frameUniforms={frameUniforms} />
+        </div>
     );
 }

@@ -2,7 +2,6 @@ import { View } from '@repo/glaze/core/view/View';
 import { CameraControls } from '@repo/glaze/react/CameraControls';
 import { GlazeProvider } from '@repo/glaze/react/GlazeProvider';
 import { ControlPanel } from '@repo/ui/components/ControlPanel';
-import { ErrorBoundary } from '@repo/ui/components/ErrorBoundary';
 import { ExperimentLayout } from '@repo/ui/components/ExperimentLayout';
 import { useState } from 'react';
 
@@ -17,17 +16,13 @@ export function Experiment({ selector }: ExperimentProps) {
         <GlazeProvider view={view} pointer={null} clock={null}>
             <ExperimentLayout
                 panel={
-                    <ErrorBoundary showStack={import.meta.env.DEV}>
-                        <ControlPanel>
-                            {selector}
-                            <Controls />
-                        </ControlPanel>
-                    </ErrorBoundary>
+                    <ControlPanel>
+                        {selector}
+                        <Controls />
+                    </ControlPanel>
                 }
             >
-                <ErrorBoundary showStack={import.meta.env.DEV}>
-                    <Scene />
-                </ErrorBoundary>
+                <Scene />
             </ExperimentLayout>
             <CameraControls enablePan={true} enableZoom={true} />
         </GlazeProvider>

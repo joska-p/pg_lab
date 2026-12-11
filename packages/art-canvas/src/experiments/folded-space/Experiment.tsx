@@ -1,7 +1,6 @@
 import { Clock } from '@repo/glaze/core/time/Clock';
 import { GlazeProvider } from '@repo/glaze/react/GlazeProvider';
 import { ControlPanel } from '@repo/ui/components/ControlPanel';
-import { ErrorBoundary } from '@repo/ui/components/ErrorBoundary';
 import { ExperimentLayout } from '@repo/ui/components/ExperimentLayout';
 import { useState } from 'react';
 
@@ -16,17 +15,13 @@ export function Experiment({ selector }: ExperimentProps) {
         <GlazeProvider clock={clock} pointer={null} view={null}>
             <ExperimentLayout
                 panel={
-                    <ErrorBoundary showStack={import.meta.env.DEV}>
-                        <ControlPanel>
-                            {selector}
-                            <Controls />
-                        </ControlPanel>
-                    </ErrorBoundary>
+                    <ControlPanel>
+                        {selector}
+                        <Controls />
+                    </ControlPanel>
                 }
             >
-                <ErrorBoundary showStack={import.meta.env.DEV}>
-                    <Scene />
-                </ErrorBoundary>
+                <Scene />
             </ExperimentLayout>
         </GlazeProvider>
     );

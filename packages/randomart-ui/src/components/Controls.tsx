@@ -1,7 +1,6 @@
 import { ControlPanel } from '@repo/ui/components/ControlPanel';
 import { Stack } from '@repo/ui/components/Stack';
 
-import { AppErrorBoundary } from './AppErrorBoundary';
 import { ColorSection } from './controls/ColorSection';
 import { GrammarSelect } from './controls/GrammarSelect';
 import { Inspector } from './controls/Inspector';
@@ -20,24 +19,22 @@ import { ErrorReadout } from './ErrorReadout';
 export function Controls() {
     return (
         <ControlPanel>
-            <AppErrorBoundary>
-                <Stack gap="6">
-                    {/* Toy-level: the actions and presets a visitor reaches for first. */}
-                    <PrimaryActions />
-                    <GrammarSelect />
-                    <ColorSection />
+            <Stack gap="6">
+                {/* Toy-level: the actions and presets a visitor reaches for first. */}
+                <PrimaryActions />
+                <GrammarSelect />
+                <ColorSection />
 
-                    {/* Fine controls: everything needed to hand-tune the artwork. */}
-                    <PostProcessSection />
-                    <SeedSection />
-                    <OperatorWeights />
-                    <StructureSection />
-                    <Inspector />
-                    <ShaderSource />
+                {/* Fine controls: everything needed to hand-tune the artwork. */}
+                <PostProcessSection />
+                <SeedSection />
+                <OperatorWeights />
+                <StructureSection />
+                <Inspector />
+                <ShaderSource />
 
-                    <ErrorReadout />
-                </Stack>
-            </AppErrorBoundary>
+                <ErrorReadout />
+            </Stack>
         </ControlPanel>
     );
 }

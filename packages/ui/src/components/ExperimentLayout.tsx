@@ -5,6 +5,7 @@ import { useRef, useState } from 'react';
 import { surfaceStyle } from '../recipes/surface';
 import { layout, radius, space, motion } from '../tokens/const.stylex';
 import { Button } from './Button';
+import { ErrorBoundary } from './ErrorBoundary';
 
 const COLLAPSED_SIZE = 16;
 const COLLAPSE_BELOW = COLLAPSED_SIZE * 1.5;
@@ -224,7 +225,7 @@ export function ExperimentLayout({
                 {...stageSectionProps}
                 {...stylex.props(surface, styles.stage, stageStyle)}
             >
-                {children}
+                <ErrorBoundary showStack={import.meta.env.DEV}>{children}</ErrorBoundary>
             </section>
 
             {panel != null && (
@@ -270,7 +271,7 @@ export function ExperimentLayout({
                     </span>
 
                     <div {...stylex.props(styles.panelContent, collapsed && styles.contentHidden)}>
-                        {panel}
+                        <ErrorBoundary showStack={import.meta.env.DEV}>{panel}</ErrorBoundary>
                     </div>
                 </div>
             )}

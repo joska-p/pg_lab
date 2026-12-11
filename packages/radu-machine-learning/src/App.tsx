@@ -5,10 +5,12 @@ import { Experiment } from './Experiment';
 
 export function App() {
     return (
-        <ExperimentWrapper>
-            <ErrorBoundary showStack={import.meta.env.DEV}>
-                <Experiment />
-            </ErrorBoundary>
-        </ExperimentWrapper>
+        <main>
+            <ExperimentWrapper>
+                <ErrorBoundary showStack={import.meta.env.DEV}>
+                    <Experiment />
+                </ErrorBoundary>
+            </ExperimentWrapper>
+        </main>
     );
 }

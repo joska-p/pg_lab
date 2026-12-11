@@ -1,5 +1,4 @@
 import { ControlPanel } from '@repo/ui/components/ControlPanel';
-import { ErrorBoundary } from '@repo/ui/components/ErrorBoundary';
 import { ExperimentLayout } from '@repo/ui/components/ExperimentLayout';
 import { Fragment } from 'react';
 
@@ -42,55 +41,51 @@ export function Note({ selector }: NoteProps) {
     return (
         <ExperimentLayout
             panel={
-                <ErrorBoundary showStack={import.meta.env.DEV}>
-                    <ControlPanel>
-                        {selector}
-                        <Commands />
-                    </ControlPanel>
-                </ErrorBoundary>
+                <ControlPanel>
+                    {selector}
+                    <Commands />
+                </ControlPanel>
             }
         >
-            <ErrorBoundary showStack={import.meta.env.DEV}>
-                <article>
-                    <h1>Captain's Logs</h1>
+            <article>
+                <h1>Captain's Logs</h1>
 
-                    {logs.map((log, index) => {
-                        const days = daysSincePrevious.get(log.id);
+                {logs.map((log, index) => {
+                    const days = daysSincePrevious.get(log.id);
 
-                        return (
-                            <Fragment key={log.id}>
-                                {index > 0 ? <hr /> : null}
-                                <section id={log.id} aria-labelledby={`${log.id}-title`}>
-                                    <h2 id={`${log.id}-title`}>
-                                        Captain's Log: Stardate {log.stardate}
-                                        {log.headingSuffix ? ` (${log.headingSuffix})` : ''}
-                                    </h2>
+                    return (
+                        <Fragment key={log.id}>
+                            {index > 0 ? <hr /> : null}
+                            <section id={log.id} aria-labelledby={`${log.id}-title`}>
+                                <h2 id={`${log.id}-title`}>
+                                    Captain's Log: Stardate {log.stardate}
+                                    {log.headingSuffix ? ` (${log.headingSuffix})` : ''}
+                                </h2>
 
-                                    <p>
-                                        <strong>Date :</strong>{' '}
-                                        <time dateTime={log.date}>{formatLogDate(log.date)}</time>
-                                        {days !== undefined ? (
-                                            <>
-                                                <br />
-                                                <strong>Depuis la dernière entrée :</strong>{' '}
-                                                {formatDayCount(days)}
-                                            </>
-                                        ) : null}
-                                        {log.details.map((detail) => (
-                                            <Fragment key={detail.label}>
-                                                <br />
-                                                <strong>{detail.label} :</strong> {detail.value}
-                                            </Fragment>
-                                        ))}
-                                    </p>
+                                <p>
+                                    <strong>Date :</strong>{' '}
+                                    <time dateTime={log.date}>{formatLogDate(log.date)}</time>
+                                    {days !== undefined ? (
+                                        <>
+                                            <br />
+                                            <strong>Depuis la dernière entrée :</strong>{' '}
+                                            {formatDayCount(days)}
+                                        </>
+                                    ) : null}
+                                    {log.details.map((detail) => (
+                                        <Fragment key={detail.label}>
+                                            <br />
+                                            <strong>{detail.label} :</strong> {detail.value}
+                                        </Fragment>
+                                    ))}
+                                </p>
 
-                                    {log.content}
-                                </section>
-                            </Fragment>
-                        );
-                    })}
-                </article>
-            </ErrorBoundary>
+                                {log.content}
+                            </section>
+                        </Fragment>
+                    );
+                })}
+            </article>
         </ExperimentLayout>
     );
 }
