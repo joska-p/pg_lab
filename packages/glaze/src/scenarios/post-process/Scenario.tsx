@@ -4,11 +4,11 @@ import { useState } from 'react';
 
 import { Uniforms } from '../../core/pipeline/Uniforms.ts';
 import { GlazeProvider } from '../../react/GlazeProvider.tsx';
-import type { ExperimentProps } from '../types.ts';
+import type { ScenarioProps } from '../types.ts';
 import { Controls } from './Controls.tsx';
 import { Scene } from './Scene.tsx';
 
-export function Scenario({ selector }: ExperimentProps) {
+export function Scenario({ selector }: ScenarioProps) {
     const [uniforms] = useState(() => new Uniforms({ uIntensity: 1 }));
 
     return (

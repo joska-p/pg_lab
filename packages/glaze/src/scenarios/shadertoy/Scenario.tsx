@@ -4,12 +4,12 @@ import { useState } from 'react';
 
 import { createShadertoyAdapter } from '../../core/shadertoy/adapter.ts';
 import { GlazeProvider } from '../../react/GlazeProvider.tsx';
-import type { ExperimentProps } from '../types.ts';
+import type { ScenarioProps } from '../types.ts';
 import { Controls } from './Controls.tsx';
 import { DEFAULT_FRAGMENT_SHADER, Scene } from './Scene.tsx';
 
 /** Premier scénario Shadertoy minimal validant la façade <GlazeCanvas>. */
-export function Scenario({ selector }: ExperimentProps) {
+export function Scenario({ selector }: ScenarioProps) {
     const [adapter] = useState(() =>
         createShadertoyAdapter({
             fragmentShader: DEFAULT_FRAGMENT_SHADER,

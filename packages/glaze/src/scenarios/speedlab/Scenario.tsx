@@ -4,7 +4,7 @@ import { useState } from 'react';
 
 import { Clock } from '../../core/time/Clock.ts';
 import { GlazeProvider } from '../../react/GlazeProvider.tsx';
-import type { ExperimentProps } from '../types.ts';
+import type { ScenarioProps } from '../types.ts';
 import { Controls } from './Controls.tsx';
 import { Scene } from './Scene.tsx';
 
@@ -15,7 +15,7 @@ const TICK_INTERVAL_SECONDS = 1 / 8;
  * Speed lab: makes the tick interval and the speed observable side by side. A tick pass advances a
  * counter, a frame pass pulses from the clock time, and the controls expose both knobs.
  */
-export function Scenario({ selector }: ExperimentProps) {
+export function Scenario({ selector }: ScenarioProps) {
     const [clock] = useState(() => new Clock({ tickIntervalSeconds: TICK_INTERVAL_SECONDS }));
 
     return (

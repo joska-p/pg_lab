@@ -1,10 +1,12 @@
 import { lazy } from 'react';
 import type { ComponentType } from 'react';
 
+import type { ScenarioProps } from './types';
+
 interface ScenarioEntryDefinition<TId extends string = string> {
     readonly id: TId;
     readonly label: string;
-    readonly Scenario: ComponentType;
+    readonly Scenario: ComponentType<ScenarioProps>;
 }
 
 export const DEFAULT_SCENARIO_ENTRY = {

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
 
-export interface ExperimentProps {
+export interface ScenarioProps {
     selector: ReactNode;
 }

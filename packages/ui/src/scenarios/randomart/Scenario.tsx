@@ -1,9 +1,9 @@
 import { ControlPanel } from '../../components/ControlPanel';
 import { ExperimentLayout } from '../../components/ExperimentLayout';
-import type { ExperimentProps } from '../types';
+import type { ScenarioProps } from '../types';
 import { RandomartPipeline } from './RandomartPipeline';
 
-export function Scenario({ selector }: ExperimentProps) {
+export function Scenario({ selector }: ScenarioProps) {
     return (
         <ExperimentLayout panel={<ControlPanel>{selector}</ControlPanel>}>
             <RandomartPipeline />
