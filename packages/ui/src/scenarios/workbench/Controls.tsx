@@ -12,8 +12,8 @@ import { Stack } from '../../components/Stack';
 import { ThemeToggle } from '../../components/ThemeToggle';
 import type { Background, Borders, Elevation, Radius } from '../../recipes/surface';
 import type { ColorNames } from '../../tokens/tint.stylex';
-import type { CardStyleId } from '../../visuals';
-import { CARD_STYLES } from '../../visuals';
+import { CARD_STYLES } from '../../visuals/core/registry';
+import type { CardStyleId } from '../../visuals/core/types';
 
 const ALL_COLORS: readonly ColorNames[] = [
     'neutral',

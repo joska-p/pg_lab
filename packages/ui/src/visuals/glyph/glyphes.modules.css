@@ -1,0 +1,18 @@
+@font-face {
+    font-family: 'Glyphes';
+    src: url('/fonts/glyphes.otf') format('opentype');
+    font-display: block;
+}
+
+.glyph-text {
+    font-family: 'Glyphes', monospace;
+}
+
+.glyph-text__sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}

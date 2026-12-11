@@ -1,7 +1,7 @@
 import { radius } from '@repo/ui/tokens/const.stylex';
 import { tintVars } from '@repo/ui/tokens/tint.stylex';
 import type { ColorNames } from '@repo/ui/tokens/tint.stylex';
-import { GlyphBannerVisual } from '@repo/ui/visuals';
+import { GlyphBannerVisual } from '@repo/ui/visuals/glyph/GlyphBannerVisual';
 import * as stylex from '@stylexjs/stylex';
 
 const styles = stylex.create({

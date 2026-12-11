@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { ControlPanel } from '../../components/ControlPanel.tsx';
 import type { Background, Borders, Radius, Elevation } from '../../recipes/surface.ts';
 import type { ColorNames } from '../../tokens/tint.stylex.ts';
-import type { CardStyleId } from '../../visuals/index.ts';
+import type { CardStyleId } from '../../visuals/core/types';
 import type { ScenarioProps } from '../types.ts';
 import { Controls } from './Controls.tsx';
 import { Scene } from './Scene.tsx';

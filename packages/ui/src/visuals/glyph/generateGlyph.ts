@@ -118,7 +118,7 @@ function pickRunes(rand: () => number, count: number): number[] {
 }
 
 /** Tracé principal du glyphe : toutes les runes choisies mises bout à bout. */
-function buildGlyphPath(rand: () => number, ox: number, oy: number): GraphicPath {
+export function buildGlyphPath(rand: () => number, ox: number, oy: number): GraphicPath {
     const runeCount = MIN_RUNES_PER_GLYPH + randInt(rand, 0, EXTRA_RUNES_MAX);
     const d = pickRunes(rand, runeCount)
         .map((idx) => runeStrokes(ox, oy, GLYPH_SIZE, idx))
@@ -135,7 +135,7 @@ function buildGlyphPath(rand: () => number, ox: number, oy: number): GraphicPath
 }
 
 /** Petit point scintillant placé aléatoirement dans la zone centrale du glyphe. */
-function buildTwinkleDot(rand: () => number, ox: number, oy: number): GraphicCircle {
+export function buildTwinkleDot(rand: () => number, ox: number, oy: number): GraphicCircle {
     // Position entre 28 % et 72 % de la taille du glyphe
     const cx = ox + GLYPH_SIZE * (0.28 + rand() * 0.44);
     const cy = oy + GLYPH_SIZE * (0.28 + rand() * 0.44);

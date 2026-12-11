@@ -21,8 +21,10 @@ import { TextInput } from '../../components/TextInput';
 import type { Background, Borders, Elevation, Radius } from '../../recipes/surface';
 import { space } from '../../tokens/const.stylex';
 import type { ColorNames } from '../../tokens/tint.stylex';
-import type { CardStyleId } from '../../visuals';
-import { CARD_STYLES, Visual } from '../../visuals';
+import { CARD_STYLES } from '../../visuals/core/registry';
+import type { CardStyleId } from '../../visuals/core/types';
+import { GlyphText } from '../../visuals/glyph/GlyphText';
+import { Visual } from '../../visuals/Visual';
 
 const ALL_COLORS: readonly ColorNames[] = [
     'neutral',
@@ -154,6 +156,8 @@ export function Scene(props: SceneProps) {
                     ))}
                 </Grid>
             )}
+
+            <GlyphText style={{ fontSize: 48 }}>Hello world</GlyphText>
 
             {/* Section 1: Live Composition Studio */}
             <Card
