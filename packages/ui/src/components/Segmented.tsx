@@ -15,7 +15,7 @@ interface SegmentOption<T extends string> {
 
 interface SegmentedProps<T extends string> extends SurfaceStyleProps {
     label?: string;
-    options: readonly T[] | readonly SegmentOption<T>[];
+    options: readonly (T | SegmentOption<T>)[];
     value?: T;
     defaultValue?: T;
     onValueChange?: (value: T) => void;
@@ -101,7 +101,7 @@ export function Segmented<T extends string>({
     const generatedName = useId();
     const name = nameProp ?? generatedName;
 
-    const items: SegmentOption<T>[] = (options as readonly (T | SegmentOption<T>)[]).map((option) =>
+    const items: SegmentOption<T>[] = options.map((option) =>
         typeof option === 'string' ? { value: option } : option,
     );
     const [internal, setInternal] = useState(defaultValue ?? items[0]?.value);
