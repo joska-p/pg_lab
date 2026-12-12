@@ -1,4 +1,6 @@
 {
+    // Solution : garder "files": [] et aucun "include".
+    // Pas de glob dans "references" : un chemin par projet.
     "files": [],
-    "references": [{ "path": "./tsconfig.app.json" }, { "path": "./tsconfig.node.json" }]
+    "references": [{ "path": "./tsconfig.node.json" }]
 }

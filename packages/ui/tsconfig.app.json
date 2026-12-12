@@ -2,5 +2,5 @@
     "$schema": "https://json.schemastore.org/tsconfig",
     "extends": "../../tsconfig.app",
     "include": ["src"],
-    "exclude": ["src/visuals/glyph/buildFont.ts"]
+    "exclude": ["vite.config.ts", "src/visuals/glyph/buildFont.ts"]
 }
