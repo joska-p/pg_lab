@@ -1,8 +1,8 @@
 # Glaze remediation roadmap
 
 The architecture-first remediation roadmap for the reconciled Glaze audit
-([audit index](../audit/index.md)). It assigns every deduplicated audit entry
-to exactly one remediation wave or an explicit out-of-scope ruling, and binds
+([audit index](../audit/index.md)). It gives every deduplicated audit entry
+an owning remediation wave or an explicit out-of-scope ruling, and binds
 each wave to the evidence strategy of the
 [validation decision](https://github.com/joska-p/pg_lab/issues/24#issuecomment-7660908661).
 
@@ -19,9 +19,10 @@ orders the work; it contains no implementation.
   migrates every in-repo consumer of that API in the same wave. There are no
   temporary compatibility layers, deprecation modes, or aliases anywhere in
   this plan; every removal is direct (section 5).
-- **One wave owns each finding.** Every deduplicated register entry resolves
-  in exactly one wave or is explicitly out of scope (section 4). No deferred
-  technical debt exists.
+- **One wave owns each finding.** Every deduplicated register entry has
+  exactly one owning wave in section 4, or an explicit out-of-scope ruling
+  (section 6); where a decision splits a family into facets, each facet
+  names its wave. No deferred technical debt exists.
 - **Evidence per the validation decision.** The honesty rule holds: only E3
   (real GLSL compilation) and E4 (browser) may prove pixels, drivers, real
   events, or real timing. #24 fixes the policy and the evidence matrix; this
@@ -55,16 +56,15 @@ W0 -> W1 -> W2 -> W3 -> W5 -> W6 -> W7 -> W8
       +-> W4 ----------------------------------^ (joins before W6; independent of W2/W3)
 ```
 
-- W1 is the root: every later wave builds on the fault, disposal, and
-  listener contracts.
-- W2–W4 are mutually independent once W1 lands; the sequence above optimizes
-  review locality (facade, then input, then time).
-- W5 needs W3: canvas-matched resources must follow the drawing buffer across
-  Engine-owned DPR and geometry changes to be complete.
-- W6 needs W5 (`uTargetResolution`, filter, construction validation) and W2
-  (recreation continuity, publication).
-- W7 needs W6 (wrapper, chain pattern, reset composition) and W5.
-- W8 re-runs everything on real hardware GPU and closes the plan.
+Dependencies, in one list: W1 is the root — every later wave builds on the
+fault, disposal, and listener contracts. W2–W4 are mutually independent once
+W1 lands; the sequence above optimizes review locality (facade, then input,
+then time). W5 needs W3, because canvas-matched resources must follow the
+drawing buffer across Engine-owned DPR and geometry changes to be complete.
+W6 needs W5 (`uTargetResolution`, filter, construction validation) and W2
+(recreation continuity, publication). W7 needs W6 (wrapper, chain pattern,
+reset composition) and W5. W8 re-runs everything on real hardware GPU and
+closes the plan.
 
 ## 3. Waves
 
@@ -90,14 +90,17 @@ closes.
   checklists with GPU and captures, the bounded-claims register, E2 migration
   proofs.
 
-**Audit items.** None remediated; §8 tooling gap closed for all later waves.
+**Audit items.** None remediated; the audit's section 8 tooling gap is
+closed for all later waves.
 
 **Evidence.** The infrastructure itself; gate = it exists and CI is green.
+Recorded in the W0 section of `validation.md`.
 
 ### W1 — Engine lifecycle and error contracts (#23)
 
-**Owns.** H1 (F1 = R1 = T1; P1 and F2 as triggers), M8 (R2), F10, P5, the
-T5 + P8 listener-isolation family, and the F11 boundary.
+**Owns.** The register entries assigned to W1 in section 4: the High
+frame-exception family, setup rollback, post-disposal policy, and listener
+isolation.
 
 **Deliverables.** Contained, phase-annotated faults (`construction`, `setup`,
 `resize`, `frame`, `context-loss`) reported through the latest
@@ -126,12 +129,13 @@ green by typecheck.
 pointer history, all-listeners-with-aggregation, recovery paths, throwing
 `onError`, setup rollback with fault injection, disposal idempotence,
 snapshots). E4 automated: real RAF cadence and coalescence observed at least
-once. E2: typecheck, boundaries, exports.
+once. E2: typecheck, boundaries, exports. Recorded in the W1 section of
+`validation.md`.
 
 ### W2 — React ownership, identity, and publication (#21)
 
-**Owns.** M5 (F7 = R6 = S4), M9 (R3), M10 (R4), M11 (R5 = S10), ST-R1, R9,
-R10, the F6 Engine-reset contract, and the contract basis of SCN-6.
+**Owns.** The register entries assigned to W2 in section 4: React ownership,
+identity, publication, and the scoped reset contracts.
 
 **Deliverables.** At most one canvas per provider (second canvas is a React
 configuration error that never overwrites); per-slot lazy default controllers
@@ -164,12 +168,13 @@ automa, fracture, randomart-ui by typecheck.
 
 **Evidence.** E1: full #21 matrix block (transitions, publication, parked
 defaults, StrictMode replay, drag disposal). E2: exports plus absence
-(`Engine.reset(`, `EngineStore.clear(`).
+(`Engine.reset(`, `EngineStore.clear(`). Recorded in the W2 section of
+`validation.md`.
 
 ### W3 — Input, geometry, and DPR (#27)
 
-**Owns.** M2 (F3 = S9), M3 (F4 = S3), M6 (F8 = S2), M7 (S1), F9 = S7,
-F9 = S8, M14 (S5), and the M15 support contract.
+**Owns.** The register entries assigned to W3 in section 4: pointer identity
+and lifecycle, geometry reprojection, DPR, and `View` validation.
 
 **Deliverables.** One-active-pointer contract (first primary contact opens
 the stroke; only that ID's events move or release it) shared by pan and
@@ -211,11 +216,12 @@ resize/scroll alignment, DPR emulation (buffer, `uResolution`, canvas-matched
 resources follow), hover under the cursor — and the context-loss episode via
 `WEBGL_lose_context` (contained, reported, old Engine never reused, remount
 recovery). The whole context-loss path first exists here, so its E4 check
-belongs to this wave.
+belongs to this wave. Recorded in the W3 section of `validation.md`.
 
 ### W4 — Time and presentation (#19)
 
-**Owns.** T2, T3 (resolved as intentional), T4, T6, R7, R8.
+**Owns.** The register entries assigned to W4 in section 4: tick delivery
+and accounting, time-source ownership, and presentation FPS.
 
 **Deliverables.** Manual steps have priority within the eight-tick cap; a
 manual remainder persists until delivered; scheduled backlog never consumes
@@ -244,13 +250,14 @@ remediation lands in W6/W7.
 overflow remainder, running-clock Step, delivery accounting, timestamp
 validation, idle deltas, Fps windows). E4 automated: real throttling timing
 observed at least once (bounded claim 4 covers real hidden-tab timing). E2:
-absence (`smoothing`).
+absence (`smoothing`). Recorded in the W4 section of `validation.md`.
 
 ### W5 — Pipeline validation, uniforms, and canvas-matched resources (#25, #22 capability)
 
-**Owns.** M1 (F2), M4 (F5) at the pipeline contract level, M12 (P1),
-M13 (P2), P3, P4, P6, P7, P9 — plus the canvas-matched resource capability
-that #22 delegates to this roadmap (decided: it lands here).
+**Owns.** The register entries assigned to W5 in section 4: eager pipeline
+validation, reserved namespaces, and resource contracts — plus the
+canvas-matched resource capability that #22 delegates to this roadmap
+(decided: it lands here).
 
 **Deliverables.** The per-pass built-in `uTargetResolution` beside
 canvas-only `uResolution`; both resolutions, every built-in, and every pass
@@ -298,12 +305,13 @@ pixels by readback, straight-alpha blend output, framebuffer completeness,
 per-pass viewport with `uTargetResolution`, honored wrap/filter (nearest vs
 linear visible in readback), RG32F reads, disposal without residual GL
 errors, real compile/link logs in construction errors. E2: absence (override
-mode, duplicate `ResourceDescription`).
+mode, duplicate `ResourceDescription`). Recorded in the W5 section of
+`validation.md`.
 
 ### W6 — Shadertoy wrapper surface and randomart (#22, #26 consumer outcomes)
 
-**Owns.** ST-D1, ST-D2, ST-D3, ST-D4, ST-D5, ST-R2 (documentation), ST-R3,
-ST-R4, ST-R5, M16, M17.
+**Owns.** The register entries assigned to W6 in section 4: the Shadertoy
+surface, offscreen export, and the randomart consumer outcomes.
 
 **Deliverables.** The Shadertoy adapter family is deleted without alias
 (`createShadertoyAdapter`, `ShadertoyAdapter`,
@@ -324,8 +332,9 @@ effects at the requested export size in a first-frame environment
 container/DPR measurement, and recreation-on-size are removed; Playback
 controls compose `clock.reset()` + `invalidate()` (M16); randomart-core
 validates generated source against the exact production wrapper imported from
-`@repo/glaze` (ST-D5); documentation states `iTimeDelta` is a presentation
-metric.
+`@repo/glaze` (ST-D5); documentation presents `iTimeDelta` as the
+Presentation delta, not simulation time and not an instantaneous performance
+measure.
 
 **Key files.** `core/shadertoy/wrap.ts` (with `adapter.ts` and
 `core/shadertoy/types.ts` deleted),
@@ -348,12 +357,13 @@ PNG-export pixel-equals the live render at equal size with active effects
 (M17). E4 visual: paused Reset redraws the zeroed state (M16). E1:
 construction rejection of user-declared unsupported uniforms (via the #25
 block). E2: absence (`createShadertoyAdapter`, `ShadertoyAdapter`,
-`ShadertoyEffect`, `resetFrameRate`).
+`ShadertoyEffect`, `resetFrameRate`). Recorded in the W6 section of
+`validation.md`.
 
 ### W7 — Scenario workbench and remaining consumers (#26)
 
-**Owns.** M18 (SCN-1), SCN-2, SCN-3, SCN-4, SCN-5, SCN-6, SCN-7, SCN-8,
-SCN-9, SCN-10, the M15 shader fix, and Automa's erase parity.
+**Owns.** The register entries assigned to W7 in section 4: every scenario
+workbench outcome, the Equalizer fix, and Automa's erase parity.
 
 **Deliverables.** SpeedLab's slider displays and applies hertz — "Tick rate
 (Hz)", domain 1–30, step 1, default 8, `round(1 / tickIntervalSeconds)`
@@ -414,68 +424,74 @@ filled and dated.
 
 ## 4. Audit disposition
 
-Every deduplicated register entry resolves in exactly one wave (aliases in
-parentheses); §8 validation gaps are owned by the #24 evidence matrix, whose
-checks this section's per-wave Evidence lines assign.
+Every deduplicated register entry resolves in exactly one primary wave
+(aliases in parentheses); where a decided contract splits a family into
+facets — the reset family (F6/ST-D1/SCN-6), the resolution family
+(M4/ST-D3/SCN-4), and the delta family (T3/ST-R2) — each facet's wave is
+named in the Resolution column. The audit's section 8 validation gaps are
+owned by the #24 evidence matrix, whose checks this section's per-wave
+Evidence lines assign.
 
-| Entry                              | Wave | Resolution                                                              |
-| ---------------------------------- | ---- | ----------------------------------------------------------------------- |
-| H1 (F1 = R1 = T1; triggers P1, F2) | W1   | Contained faults, `onError` phases, explicit recovery                   |
-| M1 (F2)                            | W5   | Construction validation + whole-frame preflight; fault routing via W1   |
-| M2 (F3 = S9)                       | W3   | Engine-owned DPR monitoring                                             |
-| M3 (F4 = S3)                       | W3   | Client-coordinate history, joint reprojection, invalidation             |
-| M4 (F5)                            | W5   | `uTargetResolution` + canvas-matched resources; scenario facet as SCN-4 |
-| M5 (F7 = R6 = S4)                  | W2   | Auxiliary View control removed at both boundaries                       |
-| M6 (F8 = S2)                       | W3   | One-active-pointer contract                                             |
-| M7 (S1)                            | W3   | Terminal events without button gating, capture, `touch-action`          |
-| M8 (R2)                            | W1   | Atomic setup, exhaustive rollback                                       |
-| M9 (R3)                            | W2   | Committed `frameUniforms` identity change invalidates                   |
-| M10 (R4)                           | W2   | One canvas per provider, identity-aware publication                     |
-| M11 (R5 = S10)                     | W2   | Per-slot parked defaults                                                |
-| M12 (P1)                           | W5   | RG32F targets rejected at construction                                  |
-| M13 (P2)                           | W5   | Reserved namespaces, validation, exact sampler binding                  |
-| M14 (S5)                           | W3   | `View` numeric validation                                               |
-| M15 (S6)                           | W7   | Canonical scene-to-UV conversion in the Equalizer (contract in W3)      |
-| M16 (ST-D2)                        | W6   | `clock.reset()` + `invalidate()` composition                            |
-| M17 (ST-D4)                        | W6   | Shared chain builder; export reproduces live image                      |
-| M18 (SCN-1)                        | W7   | Hz slider with round-trip test                                          |
-| F6                                 | W2   | `resetPipeline()` contract                                              |
-| ST-D1                              | W6   | Reset composition simplified with the adapter's removal                 |
-| SCN-6                              | W7   | Named reset controls per scenario                                       |
-| F9 = S7                            | W3   | Capture release and active-state clearing at end of life                |
-| F9 = S8                            | W3   | Binding-time validation, sign-based wheel                               |
-| F10                                | W1   | Subscription lifecycle, independent registrations, snapshots            |
-| P3                                 | W5   | Upload dimension and payload validation                                 |
-| P4                                 | W5   | Single `ResourceDescription` declaration                                |
-| P5                                 | W1   | Uniform post-disposal no-ops                                            |
-| P6                                 | W5   | Unsupported active shapes fail construction                             |
-| P9                                 | W5   | Direct `render(ticksDue)` validation                                    |
-| T5 + P8 (listener family)          | W1   | Listener isolation, stable rounds, `AggregateError`                     |
-| T2                                 | W4   | Manual-step priority, backlog never consumes manual work                |
-| T3                                 | W4   | Intentional unclamped delta, documented                                 |
-| T4                                 | W4   | Overflow preserves the sub-tick remainder                               |
-| T6                                 | W4   | Scheduler-owned advancement, timestamp validation                       |
-| R7                                 | W4   | Fps windows, one-shot and idle behavior                                 |
-| R8                                 | W4   | `updateIntervalMs` validation                                           |
-| ST-D2                              | W6   | Explicit-invalidate reset composition                                   |
-| ST-D3                              | W6   | Canvas-matched source and effects                                       |
-| ST-D4                              | W6   | Effects-faithful PNG export                                             |
-| ST-D5                              | W6   | Validation against the production wrapper import                        |
-| ST-R1                              | W2   | Ownership-based recreation continuity                                   |
-| ST-R2                              | W6   | Presentation-metric documentation (delta/Fps contracts in W4)           |
-| ST-R3                              | W6   | Split removed; #25 construction is the single validator (W5)            |
-| ST-R4                              | W6   | Hand-rolled offscreen host removed; production machinery reused         |
-| ST-R5                              | W6   | Consumer measurement removed; DPR Engine-owned (W3)                     |
-| SCN-2                              | W7   | `textureSize` derivation, `uGridSize` removed                           |
-| SCN-3                              | W7   | Honest panel text, no-op Step removed                                   |
-| SCN-4                              | W7   | Linear filtering, `uTargetResolution`, aspect-corrected vignette        |
-| SCN-5                              | W7   | `uBrushErase` toggle (Conway and Automa)                                |
-| SCN-7                              | W7   | Toroidal seed comment corrected                                         |
-| SCN-8                              | W7   | "Scene coordinates" comment corrected                                   |
-| SCN-9                              | W7   | Suspense boundary                                                       |
-| SCN-10                             | W7   | Effects toggle, canvas-matched sizing, recreation coverage              |
+| Entry                              | Wave | Resolution                                                                                                                                                                    |
+| ---------------------------------- | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| H1 (F1 = R1 = T1; triggers P1, F2) | W1   | Contained faults, `onError` phases, explicit recovery                                                                                                                         |
+| F11                                | W1   | Boundary pinned: no `stop()`, context-loss contained and reported with owner-orchestrated replacement (detection completed in W3); the stop facet is out of scope (section 6) |
+| M1 (F2)                            | W5   | Construction validation + whole-frame preflight; fault routing via W1                                                                                                         |
+| M2 (F3 = S9)                       | W3   | Engine-owned DPR monitoring                                                                                                                                                   |
+| M3 (F4 = S3)                       | W3   | Client-coordinate history, joint reprojection, invalidation                                                                                                                   |
+| M4 (F5)                            | W5   | `uTargetResolution` + canvas-matched resources; scenario facet as SCN-4                                                                                                       |
+| M5 (F7 = R6 = S4)                  | W2   | Auxiliary View control removed at both boundaries                                                                                                                             |
+| M6 (F8 = S2)                       | W3   | One-active-pointer contract                                                                                                                                                   |
+| M7 (S1)                            | W3   | Terminal events without button gating, capture, `touch-action`                                                                                                                |
+| M8 (R2)                            | W1   | Atomic setup, exhaustive rollback                                                                                                                                             |
+| M9 (R3)                            | W2   | Committed `frameUniforms` identity change invalidates                                                                                                                         |
+| M10 (R4)                           | W2   | One canvas per provider, identity-aware publication                                                                                                                           |
+| M11 (R5 = S10)                     | W2   | Per-slot parked defaults                                                                                                                                                      |
+| M12 (P1)                           | W5   | RG32F targets rejected at construction                                                                                                                                        |
+| M13 (P2)                           | W5   | Reserved namespaces, validation, exact sampler binding                                                                                                                        |
+| M14 (S5)                           | W3   | `View` numeric validation                                                                                                                                                     |
+| M15 (S6)                           | W7   | Canonical scene-to-UV conversion in the Equalizer (contract in W3)                                                                                                            |
+| M16 (ST-D2)                        | W6   | `clock.reset()` + `invalidate()` composition                                                                                                                                  |
+| M17 (ST-D4)                        | W6   | Shared chain builder; export reproduces live image                                                                                                                            |
+| M18 (SCN-1)                        | W7   | Hz slider with round-trip test                                                                                                                                                |
+| F6                                 | W2   | `resetPipeline()` contract                                                                                                                                                    |
+| ST-D1                              | W6   | Reset composition simplified with the adapter's removal                                                                                                                       |
+| SCN-6                              | W7   | Named reset controls per scenario                                                                                                                                             |
+| F9 = S7                            | W3   | Capture release and active-state clearing at end of life                                                                                                                      |
+| F9 = S8                            | W3   | Binding-time validation, sign-based wheel                                                                                                                                     |
+| F10                                | W1   | Subscription lifecycle, independent registrations, snapshots                                                                                                                  |
+| P3                                 | W5   | Upload dimension and payload validation                                                                                                                                       |
+| P4                                 | W5   | Single `ResourceDescription` declaration                                                                                                                                      |
+| P5                                 | W1   | Uniform post-disposal no-ops                                                                                                                                                  |
+| P6                                 | W5   | Unsupported active shapes fail construction                                                                                                                                   |
+| P7                                 | W5   | RGBA8 gains nearest/linear filtering without mipmaps; RG32F stays nearest-only; scenario migration as SCN-4                                                                   |
+| P9                                 | W5   | Direct `render(ticksDue)` validation                                                                                                                                          |
+| T5 + P8 (listener family)          | W1   | Listener isolation, stable rounds, `AggregateError`                                                                                                                           |
+| T2                                 | W4   | Manual-step priority, backlog never consumes manual work                                                                                                                      |
+| T3                                 | W4   | Intentional unclamped delta, documented                                                                                                                                       |
+| T4                                 | W4   | Overflow preserves the sub-tick remainder                                                                                                                                     |
+| T6                                 | W4   | Scheduler-owned advancement, timestamp validation                                                                                                                             |
+| R7                                 | W4   | Fps windows, one-shot and idle behavior                                                                                                                                       |
+| R8                                 | W4   | `updateIntervalMs` validation                                                                                                                                                 |
+| ST-D2                              | W6   | Explicit-invalidate reset composition                                                                                                                                         |
+| ST-D3                              | W6   | Canvas-matched source and effects                                                                                                                                             |
+| ST-D4                              | W6   | Effects-faithful PNG export                                                                                                                                                   |
+| ST-D5                              | W6   | Validation against the production wrapper import                                                                                                                              |
+| ST-R1                              | W2   | Ownership-based recreation continuity                                                                                                                                         |
+| ST-R2                              | W6   | `iTimeDelta` documented as the Presentation delta (delta/Fps contracts in W4)                                                                                                 |
+| ST-R3                              | W6   | Split removed; #25 construction is the single validator (W5)                                                                                                                  |
+| ST-R4                              | W6   | Hand-rolled offscreen host removed; production machinery reused                                                                                                               |
+| ST-R5                              | W6   | Consumer measurement removed; DPR Engine-owned (W3)                                                                                                                           |
+| SCN-2                              | W7   | `textureSize` derivation, `uGridSize` removed                                                                                                                                 |
+| SCN-3                              | W7   | Honest panel text, no-op Step removed                                                                                                                                         |
+| SCN-4                              | W7   | Linear filtering, `uTargetResolution`, aspect-corrected vignette                                                                                                              |
+| SCN-5                              | W7   | `uBrushErase` toggle (Conway and Automa)                                                                                                                                      |
+| SCN-7                              | W7   | Toroidal seed comment corrected                                                                                                                                               |
+| SCN-8                              | W7   | "Scene coordinates" comment corrected                                                                                                                                         |
+| SCN-9                              | W7   | Suspense boundary                                                                                                                                                             |
+| SCN-10                             | W7   | Effects toggle, canvas-matched sizing, recreation coverage                                                                                                                    |
 
-Documented intentional behaviors (§5 of the audit, no defect): scene
+Documented intentional behaviors (section 5 of the audit, no defect): scene
 coordinates as the only convention (W3), render-on-demand and backlog
 discard (W4), pipeline execution simplifications (unchanged), `style`
 replacement (W2), no shared-type subpath exports (W2), the minimal wrapper
