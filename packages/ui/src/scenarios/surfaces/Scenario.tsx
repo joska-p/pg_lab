@@ -17,15 +17,33 @@ import { Swatch } from '../../components/Swatch';
 import { Text } from '../../components/Text';
 import { shellBackground } from '../../recipes/shellBackground';
 import type { Background, Borders, Elevation, Radius } from '../../recipes/surface';
-import { radius, space } from '../../tokens/const.stylex';
+import { interaction, radius, space } from '../../tokens/const.stylex';
 import type { ColorNames } from '../../tokens/tint.stylex';
-import { COLOR_NAMES, isColorName } from '../colorNames';
+import { COLOR_NAMES } from '../colorNames';
 import { ScenarioShell } from '../ScenarioShell';
 import type { ScenarioProps } from '../types';
 
 type BackdropId = 'none' | keyof typeof shellBackground;
 
-const COLOR_OPTIONS = COLOR_NAMES.map((name) => ({ value: name, label: name }));
+interface SurfaceStudioState {
+    color: ColorNames;
+    background: Background;
+    border: Borders;
+    radius: Radius;
+    elevation: Elevation;
+    isDisabled: boolean;
+    backdrop: BackdropId;
+}
+
+const DEFAULT_STUDIO_STATE: SurfaceStudioState = {
+    color: 'aurora',
+    background: 'soft',
+    border: 'subtle',
+    radius: 'md',
+    elevation: 'raised',
+    isDisabled: false,
+    backdrop: 'lava-flow',
+};
 
 const BACKGROUND_OPTIONS: readonly { value: Background; label: string }[] = [
     { value: 'solid', label: 'Solid' },
@@ -62,9 +80,12 @@ const BACKDROP_OPTIONS: readonly { value: BackdropId; label: string }[] = [
 ];
 
 const styles = stylex.create({
-    previewStage: {
+    previewContainer: {
         padding: space['6'],
         borderRadius: radius.lg,
+    },
+    disabledSurface: {
+        opacity: interaction.disabledOpacity,
     },
     cardBody: {
         display: 'flex',
@@ -80,22 +101,13 @@ const styles = stylex.create({
 });
 
 export function Scenario({ selector }: ScenarioProps) {
-    const [activeColor, setActiveColor] = useState<ColorNames>('aurora');
-    const [activeBg, setActiveBg] = useState<Background>('soft');
-    const [activeBorder, setActiveBorder] = useState<Borders>('subtle');
-    const [activeRadius, setActiveRadius] = useState<Radius>('md');
-    const [activeElevation, setActiveElevation] = useState<Elevation>('raised');
-    const [isDisabled, setIsDisabled] = useState(false);
-    const [backdrop, setBackdrop] = useState<BackdropId>('lava-flow');
+    const [studio, setStudio] = useState<SurfaceStudioState>(DEFAULT_STUDIO_STATE);
 
-    function handleReset() {
-        setActiveColor('aurora');
-        setActiveBg('soft');
-        setActiveBorder('subtle');
-        setActiveRadius('md');
-        setActiveElevation('raised');
-        setIsDisabled(false);
-        setBackdrop('lava-flow');
+    function updateStudio<K extends keyof SurfaceStudioState>(
+        key: K,
+        value: SurfaceStudioState[K],
+    ) {
+        setStudio((prev) => ({ ...prev, [key]: value }));
     }
 
     return (
@@ -107,50 +119,46 @@ export function Scenario({ selector }: ScenarioProps) {
                     <ControlSection title="Surface Recipe">
                         <Select
                             label="Tint"
-                            options={COLOR_OPTIONS}
-                            value={activeColor}
-                            onValueChange={(v) => {
-                                if (isColorName(v)) {
-                                    setActiveColor(v);
-                                }
-                            }}
+                            options={COLOR_NAMES}
+                            value={studio.color}
+                            onValueChange={(value) => updateStudio('color', value)}
                         />
                         <Segmented
                             label="Background"
                             options={BACKGROUND_OPTIONS}
-                            value={activeBg}
-                            onValueChange={(v) => setActiveBg(v)}
+                            value={studio.background}
+                            onValueChange={(value) => updateStudio('background', value)}
                         />
                         <Segmented
                             label="Border"
                             options={BORDER_OPTIONS}
-                            value={activeBorder}
-                            onValueChange={(v) => setActiveBorder(v)}
+                            value={studio.border}
+                            onValueChange={(value) => updateStudio('border', value)}
                         />
                         <Segmented
                             label="Radius"
                             options={RADIUS_OPTIONS}
-                            value={activeRadius}
-                            onValueChange={(v) => setActiveRadius(v)}
+                            value={studio.radius}
+                            onValueChange={(value) => updateStudio('radius', value)}
                         />
                         <Segmented
                             label="Elevation"
                             options={ELEVATION_OPTIONS}
-                            value={activeElevation}
-                            onValueChange={(v) => setActiveElevation(v)}
+                            value={studio.elevation}
+                            onValueChange={(value) => updateStudio('elevation', value)}
                         />
                     </ControlSection>
                     <ControlSection title="Context">
                         <Segmented
                             label="Backdrop"
                             options={BACKDROP_OPTIONS}
-                            value={backdrop}
-                            onValueChange={(v) => setBackdrop(v)}
+                            value={studio.backdrop}
+                            onValueChange={(value) => updateStudio('backdrop', value)}
                         />
                         <Checkbox
                             label="Simulate disabled"
-                            checked={isDisabled}
-                            onCheckedChange={setIsDisabled}
+                            checked={studio.isDisabled}
+                            onCheckedChange={(checked) => updateStudio('isDisabled', checked)}
                         />
                     </ControlSection>
                 </>
@@ -160,51 +168,56 @@ export function Scenario({ selector }: ScenarioProps) {
                 <SectionHeading title="Surface Studio" />
                 <div
                     {...stylex.props(
-                        styles.previewStage,
-                        backdrop !== 'none' && shellBackground[backdrop],
+                        styles.previewContainer,
+                        studio.backdrop !== 'none' && shellBackground[studio.backdrop],
                     )}
                 >
                     <Card
-                        color={activeColor}
-                        background={activeBg}
-                        border={activeBorder}
-                        radius={activeRadius}
-                        elevation={activeElevation}
+                        color={studio.color}
+                        background={studio.background}
+                        border={studio.border}
+                        radius={studio.radius}
+                        elevation={studio.elevation}
+                        style={studio.isDisabled ? styles.disabledSurface : undefined}
                     >
                         <div {...stylex.props(styles.cardBody)}>
                             <div {...stylex.props(styles.row)}>
-                                <Led color={activeColor} />
-                                <Badge color={activeColor}>{activeColor}</Badge>
-                                <Badge color={activeColor} background="solid" border="strong">
-                                    {activeBg} / {activeBorder}
+                                <Led color={studio.color} />
+                                <Badge color={studio.color}>{studio.color}</Badge>
+                                <Badge color={studio.color} background="solid" border="strong">
+                                    {studio.background} / {studio.border}
                                 </Badge>
                             </div>
                             <Text>
                                 Live composition surface rendered over{' '}
-                                {backdrop === 'none' ? 'plain ground' : backdrop}.
+                                {studio.backdrop === 'none' ? 'plain ground' : studio.backdrop}.
                             </Text>
                             <div {...stylex.props(styles.row)}>
-                                <Readout label="Radius" value={activeRadius} color={activeColor} />
+                                <Readout
+                                    label="Radius"
+                                    value={studio.radius}
+                                    color={studio.color}
+                                />
                                 <Readout
                                     label="Elevation"
-                                    value={activeElevation}
-                                    color={activeColor}
+                                    value={studio.elevation}
+                                    color={studio.color}
                                 />
                             </div>
                             <div {...stylex.props(styles.row)}>
                                 <Button
-                                    color={activeColor}
+                                    color={studio.color}
                                     background="solid"
                                     border="strong"
-                                    disabled={isDisabled}
+                                    disabled={studio.isDisabled}
                                 >
                                     Solid
                                 </Button>
                                 <Button
-                                    color={activeColor}
+                                    color={studio.color}
                                     background="soft"
                                     border="subtle"
-                                    disabled={isDisabled}
+                                    disabled={studio.isDisabled}
                                 >
                                     Soft
                                 </Button>
@@ -212,7 +225,7 @@ export function Scenario({ selector }: ScenarioProps) {
                                     color="neutral"
                                     background="none"
                                     border="subtle"
-                                    onClick={handleReset}
+                                    onClick={() => setStudio(DEFAULT_STUDIO_STATE)}
                                 >
                                     Reset
                                 </Button>

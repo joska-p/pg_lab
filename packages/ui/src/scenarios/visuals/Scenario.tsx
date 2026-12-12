@@ -1,6 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 import { useState } from 'react';
 
+import { Card } from '../../components/Card';
 import { ControlSection } from '../../components/ControlSection';
 import { Grid } from '../../components/Grid';
 import { NumberField } from '../../components/NumberField';
@@ -9,6 +10,7 @@ import { Segmented } from '../../components/Segmented';
 import { Select } from '../../components/Select';
 import { Stack } from '../../components/Stack';
 import { space } from '../../tokens/const.stylex';
+import type { ColorNames } from '../../tokens/tint.stylex';
 import { CARD_STYLES } from '../../visuals/core/registry';
 import type { CardStyleId } from '../../visuals/core/types';
 import { GlyphText } from '../../visuals/glyph/GlyphText';
@@ -29,9 +31,24 @@ const STYLE_OPTIONS = CARD_STYLES.map((styleMeta) => ({
     label: styleMeta.label,
 }));
 
+const GALLERY_COLOR_BY_STYLE: Record<CardStyleId, ColorNames> = {
+    atlas: 'neutral',
+    circuit: 'aurora',
+    constellation: 'solder',
+    contour: 'purple',
+    glyph: 'amber',
+    lattice: 'error',
+    orbit: 'aqua',
+    radar: 'orange',
+    spectrum: 'neutral',
+    weave: 'aurora',
+};
+
 const styles = stylex.create({
     cardSlot: {
+        position: 'relative',
         minHeight: '140px',
+        overflow: 'hidden',
         padding: space['3'],
     },
 });
@@ -41,6 +58,21 @@ export function Scenario({ selector }: ScenarioProps) {
     const [selectedStyle, setSelectedStyle] = useState<CardStyleId>('circuit');
     const [seed, setSeed] = useState(42);
     const [glyphSample, setGlyphSample] = useState('Hello world');
+
+    const cards =
+        mode === 'gallery'
+            ? CARD_STYLES.map((styleMeta, index) => ({
+                  key: styleMeta.id,
+                  styleVariant: styleMeta.id,
+                  color: GALLERY_COLOR_BY_STYLE[styleMeta.id],
+                  seed: seed + index,
+              }))
+            : COLOR_NAMES.map((color, index) => ({
+                  key: color,
+                  styleVariant: selectedStyle,
+                  color,
+                  seed: seed + index,
+              }));
 
     return (
         <ScenarioShell
@@ -52,25 +84,20 @@ export function Scenario({ selector }: ScenarioProps) {
                         label="Mode"
                         options={MODE_OPTIONS}
                         value={mode}
-                        onValueChange={(v) => setMode(v)}
+                        onValueChange={setMode}
                     />
                     {mode === 'focus' ? (
-                        <Select
+                        <Select<CardStyleId>
                             label="Style"
                             options={STYLE_OPTIONS}
                             value={selectedStyle}
-                            onValueChange={(v) => {
-                                const next = STYLE_OPTIONS.find((o) => o.value === v);
-                                if (next) {
-                                    setSelectedStyle(next.value);
-                                }
-                            }}
+                            onValueChange={setSelectedStyle}
                         />
                     ) : null}
                     <NumberField
                         label="Seed"
                         value={seed}
-                        onValueChange={(v) => setSeed(Number.isFinite(v) ? v : 0)}
+                        onValueChange={(value) => setSeed(Number.isFinite(value) ? value : 0)}
                     />
                     <Segmented
                         label="Glyph Sample"
@@ -87,31 +114,23 @@ export function Scenario({ selector }: ScenarioProps) {
             <Stack gap="6">
                 <SectionHeading title="Visuals" />
                 <GlyphText style={{ fontSize: 48 }}>{glyphSample}</GlyphText>
-                {mode === 'gallery' ? (
-                    <Grid columns="auto-fill" gap="4">
-                        {CARD_STYLES.map((styleMeta, index) => (
+                <Grid columns="auto-fill" gap="4">
+                    {cards.map((card) => (
+                        <Card
+                            key={card.key}
+                            color={card.color}
+                            background="soft"
+                            border="subtle"
+                            style={styles.cardSlot}
+                        >
                             <Visual
-                                key={styleMeta.id}
-                                styleVariant={styleMeta.id}
-                                color={COLOR_NAMES[index % COLOR_NAMES.length] ?? 'aurora'}
-                                seed={seed + index}
-                                style={styles.cardSlot}
+                                styleVariant={card.styleVariant}
+                                color={card.color}
+                                seed={card.seed}
                             />
-                        ))}
-                    </Grid>
-                ) : (
-                    <Grid columns="auto-fill" gap="4">
-                        {COLOR_NAMES.map((color, index) => (
-                            <Visual
-                                key={color}
-                                styleVariant={selectedStyle}
-                                color={color}
-                                seed={seed + index}
-                                style={styles.cardSlot}
-                            />
-                        ))}
-                    </Grid>
-                )}
+                        </Card>
+                    ))}
+                </Grid>
             </Stack>
         </ScenarioShell>
     );

@@ -13,8 +13,8 @@ export const DEFAULT_SCENARIO_ENTRY = {
     id: 'tokens',
     label: 'tokens',
     Scenario: lazy(() =>
-        import('./tokens/Scenario').then((m) => ({
-            default: m.Scenario,
+        import('./tokens/Scenario').then((module) => ({
+            default: module.Scenario,
         })),
     ),
 } as const satisfies ScenarioEntryDefinition;
@@ -25,8 +25,8 @@ const SCENARIO_ENTRIES = [
         id: 'surfaces',
         label: 'surfaces',
         Scenario: lazy(() =>
-            import('./surfaces/Scenario').then((m) => ({
-                default: m.Scenario,
+            import('./surfaces/Scenario').then((module) => ({
+                default: module.Scenario,
             })),
         ),
     },
@@ -34,8 +34,8 @@ const SCENARIO_ENTRIES = [
         id: 'components',
         label: 'components',
         Scenario: lazy(() =>
-            import('./components/Scenario').then((m) => ({
-                default: m.Scenario,
+            import('./components/Scenario').then((module) => ({
+                default: module.Scenario,
             })),
         ),
     },
@@ -43,8 +43,8 @@ const SCENARIO_ENTRIES = [
         id: 'visuals',
         label: 'visuals',
         Scenario: lazy(() =>
-            import('./visuals/Scenario').then((m) => ({
-                default: m.Scenario,
+            import('./visuals/Scenario').then((module) => ({
+                default: module.Scenario,
             })),
         ),
     },

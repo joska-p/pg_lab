@@ -23,11 +23,9 @@ import { TextArea } from '../../components/TextArea';
 import { TextInput } from '../../components/TextInput';
 import { space } from '../../tokens/const.stylex';
 import type { ColorNames } from '../../tokens/tint.stylex';
-import { COLOR_NAMES, isColorName } from '../colorNames';
+import { COLOR_NAMES } from '../colorNames';
 import { ScenarioShell } from '../ScenarioShell';
 import type { ScenarioProps } from '../types';
-
-const COLOR_OPTIONS = COLOR_NAMES.map((name) => ({ value: name, label: name }));
 
 const RADIO_OPTIONS = [
     { value: 'low', label: 'Low' },
@@ -55,15 +53,15 @@ export function Scenario({ selector }: ScenarioProps) {
     const [isDisabled, setIsDisabled] = useState(false);
     const [isInvalid, setIsInvalid] = useState(false);
 
-    const [sliderVal, setSliderVal] = useState(64);
-    const [numberVal, setNumberVal] = useState(42);
-    const [colorVal, setColorVal] = useState('#83a598');
+    const [sliderValue, setSliderValue] = useState(64);
+    const [numberValue, setNumberValue] = useState(42);
+    const [colorValue, setColorValue] = useState('#83a598');
     const [checked, setChecked] = useState(true);
-    const [radioVal, setRadioVal] = useState('medium');
-    const [segmentedVal, setSegmentedVal] = useState('alpha');
-    const [selectVal, setSelectVal] = useState('aurora');
-    const [textVal, setTextVal] = useState('Gruvbox');
-    const [textAreaVal, setTextAreaVal] = useState('Multiline notes for testing.');
+    const [radioValue, setRadioValue] = useState('medium');
+    const [segmentedValue, setSegmentedValue] = useState('alpha');
+    const [selectValue, setSelectValue] = useState<ColorNames>('aurora');
+    const [textValue, setTextValue] = useState('Gruvbox');
+    const [textAreaValue, setTextAreaValue] = useState('Multiline notes for testing.');
     const [fileName, setFileName] = useState<string | null>(null);
 
     return (
@@ -74,13 +72,9 @@ export function Scenario({ selector }: ScenarioProps) {
                 <ControlSection title="Global State">
                     <Select
                         label="Tint"
-                        options={COLOR_OPTIONS}
+                        options={COLOR_NAMES}
                         value={activeColor}
-                        onValueChange={(v) => {
-                            if (isColorName(v)) {
-                                setActiveColor(v);
-                            }
-                        }}
+                        onValueChange={setActiveColor}
                     />
                     <Checkbox
                         label="Disabled"
@@ -97,6 +91,7 @@ export function Scenario({ selector }: ScenarioProps) {
                 <Card color={activeColor} background="soft" border="subtle">
                     <Stack gap="4">
                         <Text>Buttons &amp; Status</Text>
+                        <Text variant="muted">Muted helper copy on the active tint.</Text>
                         <div {...stylex.props(styles.row)}>
                             <Button
                                 color={activeColor}
@@ -126,13 +121,13 @@ export function Scenario({ selector }: ScenarioProps) {
                         <div {...stylex.props(styles.row)}>
                             <Led color={activeColor} />
                             <Badge color={activeColor}>{activeColor}</Badge>
-                            <Readout label="Slider" value={sliderVal} color={activeColor} />
+                            <Readout label="Slider" value={sliderValue} color={activeColor} />
                             <Readout label="File" value={fileName ?? 'none'} color={activeColor} />
                         </div>
                     </Stack>
                 </Card>
 
-                <Card color="neutral" background="soft" border="subtle">
+                <Card color={activeColor} background="soft" border="subtle">
                     <Stack gap="4">
                         <Text>Form Controls</Text>
                         <Grid columns="auto-fill" gap="4">
@@ -140,51 +135,54 @@ export function Scenario({ selector }: ScenarioProps) {
                                 label="Slider"
                                 min={0}
                                 max={100}
-                                value={sliderVal}
-                                onValueChange={setSliderVal}
+                                value={sliderValue}
+                                onValueChange={setSliderValue}
                                 disabled={isDisabled}
                             />
                             <NumberField
                                 label="Number"
-                                value={numberVal}
-                                onValueChange={setNumberVal}
+                                value={numberValue}
+                                onValueChange={setNumberValue}
                                 disabled={isDisabled}
                                 invalid={isInvalid}
                                 errorMessage={isInvalid ? 'Invalid number' : undefined}
                             />
                             <ColorField
                                 label="Color"
-                                value={colorVal}
-                                onValueChange={setColorVal}
+                                value={colorValue}
+                                onValueChange={setColorValue}
                                 disabled={isDisabled}
+                                invalid={isInvalid}
+                                errorMessage={isInvalid ? 'Invalid color' : undefined}
                             />
                             <Select
                                 label="Select"
-                                options={COLOR_OPTIONS}
-                                value={selectVal}
-                                onValueChange={setSelectVal}
+                                options={COLOR_NAMES}
+                                value={selectValue}
+                                onValueChange={setSelectValue}
                                 disabled={isDisabled}
                                 invalid={isInvalid}
                                 errorMessage={isInvalid ? 'Invalid selection' : undefined}
                             />
                             <TextInput
                                 label="Text Input"
-                                value={textVal}
-                                onValueChange={setTextVal}
+                                value={textValue}
+                                onValueChange={setTextValue}
                                 disabled={isDisabled}
                                 invalid={isInvalid}
                                 errorMessage={isInvalid ? 'Invalid input' : undefined}
                             />
                             <FileInput
                                 label="File Input"
+                                color={activeColor}
                                 disabled={isDisabled}
                                 onFile={(file) => setFileName(file.name)}
                             />
                         </Grid>
                         <TextArea
                             label="Text Area"
-                            value={textAreaVal}
-                            onValueChange={setTextAreaVal}
+                            value={textAreaValue}
+                            onValueChange={setTextAreaValue}
                             disabled={isDisabled}
                             invalid={isInvalid}
                             errorMessage={isInvalid ? 'Invalid notes' : undefined}
@@ -192,6 +190,7 @@ export function Scenario({ selector }: ScenarioProps) {
                         <div {...stylex.props(styles.row)}>
                             <Checkbox
                                 label="Checkbox"
+                                color={activeColor}
                                 checked={checked}
                                 onCheckedChange={setChecked}
                                 disabled={isDisabled}
@@ -200,16 +199,18 @@ export function Scenario({ selector }: ScenarioProps) {
                         <RadioGroup
                             label="Radio Group"
                             name="components-radio"
+                            color={activeColor}
                             options={RADIO_OPTIONS}
-                            value={radioVal}
-                            onValueChange={setRadioVal}
+                            value={radioValue}
+                            onValueChange={setRadioValue}
                             disabled={isDisabled}
                         />
                         <Segmented
                             label="Segmented"
+                            color={activeColor}
                             options={SEGMENTED_OPTIONS}
-                            value={segmentedVal}
-                            onValueChange={setSegmentedVal}
+                            value={segmentedValue}
+                            onValueChange={setSegmentedValue}
                             disabled={isDisabled}
                         />
                     </Stack>
