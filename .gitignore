@@ -36,3 +36,5 @@ dist-ssr
 # AI agent worktrees
 .claude/worktrees/
 .vitest/
+# Playwright CLI output (may contain credentials)
+.playwright-cli/

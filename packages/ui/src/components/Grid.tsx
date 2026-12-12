@@ -19,8 +19,8 @@ const columnsStyles = stylex.create({
     '6': { gridTemplateColumns: 'repeat(6, minmax(0, 1fr))' },
     '12': { gridTemplateColumns: 'repeat(12, minmax(0, 1fr))' },
     // Option fluide utile : s'adapte automatiquement à la largeur du conteneur
-    'auto-fit': { gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))' },
-    'auto-fill': { gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))' },
+    'auto-fit': { gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%,200px), 1fr))' },
+    'auto-fill': { gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%,200px), 1fr))' },
 });
 
 const gaps = stylex.create({
