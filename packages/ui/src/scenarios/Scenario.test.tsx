@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test';
 
 import { ErrorAnnouncerProvider } from '../components/ErrorAnnouncerProvider';
-import { Scenario } from './Scenario';
+import { Experiment, Scenario } from './Scenario';
 
 function renderScenario() {
     return render(
@@ -64,5 +64,24 @@ describe('Scenario', () => {
         fireEvent.change(nextSelect, { target: { value: 'visuals' } });
         expect(await screen.findByRole('region', { name: 'Visuals' })).toBeDefined();
         expect(new URLSearchParams(window.location.search).get('scenario')).toBe('visuals');
+    });
+});
+
+describe('Experiment', () => {
+    it('ignores URL query params and keeps scenario state local', async () => {
+        window.history.replaceState(null, '', '/?scenario=surfaces');
+        render(
+            <ErrorAnnouncerProvider>
+                <Experiment />
+            </ErrorAnnouncerProvider>,
+        );
+
+        expect(await screen.findByRole('heading', { name: /gruvbox palette/i })).toBeDefined();
+        const select = screen.getByRole<HTMLSelectElement>('combobox', { name: /scenario/i });
+        expect(select.value).toBe('tokens');
+
+        fireEvent.change(select, { target: { value: 'components' } });
+        expect(await screen.findByRole('region', { name: 'Components' })).toBeDefined();
+        expect(new URLSearchParams(window.location.search).get('scenario')).toBe('surfaces');
     });
 });

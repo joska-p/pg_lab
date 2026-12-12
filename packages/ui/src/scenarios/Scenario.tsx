@@ -25,13 +25,21 @@ function saveScenarioToUrl(id: ScenarioEntryId): void {
     window.history.replaceState(null, '', url);
 }
 
-export function Scenario() {
-    const [id, setId] = useState<ScenarioEntryId>(loadScenarioFromUrl);
+interface ScenarioProps {
+    readonly syncUrl?: boolean;
+}
+
+export function Scenario({ syncUrl = true }: ScenarioProps) {
+    const [id, setId] = useState<ScenarioEntryId>(() =>
+        syncUrl ? loadScenarioFromUrl() : DEFAULT_SCENARIO_ENTRY.id,
+    );
     const { Scenario: ActiveScenario } = getScenarioEntry(id);
 
     function handleSelect(nextId: ScenarioEntryId) {
         setId(nextId);
-        saveScenarioToUrl(nextId);
+        if (syncUrl) {
+            saveScenarioToUrl(nextId);
+        }
     }
 
     return (
@@ -50,4 +58,6 @@ export function Scenario() {
     );
 }
 
-export { Scenario as Experiment };
+export function Experiment() {
+    return <Scenario syncUrl={false} />;
+}
