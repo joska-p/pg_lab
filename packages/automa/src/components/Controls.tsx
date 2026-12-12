@@ -1,15 +1,28 @@
+import type { ResourceWrap } from '@repo/glaze/core/pipeline/types';
 import { Fps } from '@repo/glaze/react/Fps';
 import { useClock, useEngine, useUniforms } from '@repo/glaze/react/hooks';
 import { Button } from '@repo/ui/components/Button';
 import { Checkbox } from '@repo/ui/components/Checkbox';
 import { ControlPanel } from '@repo/ui/components/ControlPanel';
+import { RadioGroup } from '@repo/ui/components/RadioGroup';
 import { Slider } from '@repo/ui/components/Slider';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 
-import { useCellSize, setCellSize } from '../stores/simulationStore';
+import {
+    useCellSize,
+    setCellSize,
+    useEdgeBehaviour,
+    setEdgeBehaviour,
+} from '../stores/simulationStore';
+
+const EDGES_OPTIONS = [
+    { value: 'repeat', label: 'repeat' },
+    { value: 'clamp', label: 'clamp' },
+] as const satisfies readonly { value: ResourceWrap; label: string }[];
 
 export function Controls() {
     const cellSize = useCellSize();
+    const edgeBehaviour = useEdgeBehaviour();
     const [brushRadius, setBrushRadius] = useState(0.5);
     const [isGridVisible, setIsGridVisible] = useState(false);
     const [speed, setSpeed] = useState(8);
@@ -91,6 +104,12 @@ export function Controls() {
                 color="neutral"
                 checked={isGridVisible}
                 onCheckedChange={handleGridVisibilityChange}
+            />
+            <RadioGroup
+                label="edges"
+                options={EDGES_OPTIONS}
+                value={edgeBehaviour}
+                onValueChange={setEdgeBehaviour}
             />
             <Fps style={{ alignSelf: 'center', opacity: 0.85 }} />
         </ControlPanel>

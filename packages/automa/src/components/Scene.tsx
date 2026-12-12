@@ -7,11 +7,12 @@ import DISPLAY_FRAGMENT_SHADER from '../shaders/display.glsl?raw';
 import GRID_FRAGMENT_SHADER from '../shaders/grid.glsl?raw';
 import SEED_FRAGMENT_SHADER from '../shaders/seed.glsl?raw';
 import STEP_FRAGMENT_SHADER from '../shaders/step.glsl?raw';
-import { useCols, useRows } from '../stores/simulationStore';
+import { useCols, useRows, useEdgeBehaviour } from '../stores/simulationStore';
 
 export function Scene() {
     const cols = useCols();
     const rows = useRows();
+    const edgeBehaviour = useEdgeBehaviour();
 
     const pipeline = useMemo<PipelineDescription>(
         () => ({
@@ -20,7 +21,7 @@ export function Scene() {
                     id: 'state',
                     width: cols,
                     height: rows,
-                    wrap: 'repeat',
+                    wrap: edgeBehaviour,
                 },
             ],
             passes: [
@@ -60,7 +61,7 @@ export function Scene() {
                 },
             ],
         }),
-        [cols, rows],
+        [cols, rows, edgeBehaviour],
     );
 
     return <GlazeCanvas pipeline={pipeline} />;

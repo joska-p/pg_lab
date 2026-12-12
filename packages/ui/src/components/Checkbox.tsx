@@ -13,7 +13,7 @@ const styles = stylex.create({
     row: {
         display: 'flex',
         alignItems: 'center',
-        justifyContent: 'space-between',
+        justifyContent: 'start',
         gap: space['3'],
     },
     input: {
