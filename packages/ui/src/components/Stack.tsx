@@ -6,13 +6,12 @@ import { space } from '../tokens/const.stylex';
 const styles = stylex.create({
     base: {
         display: 'flex',
-        flexWrap: 'wrap',
     },
 });
 
 const directions = stylex.create({
-    vertical: { flexDirection: 'column', alignItems: 'stretch' },
-    horizontal: { flexDirection: 'row', alignItems: 'center' },
+    vertical: { flexDirection: 'column', alignItems: 'stretch', flexWrap: 'nowrap' },
+    horizontal: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap' },
 });
 
 const gaps = stylex.create({
