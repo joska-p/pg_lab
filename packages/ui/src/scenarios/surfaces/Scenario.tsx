@@ -123,25 +123,25 @@ export function Scenario({ selector }: ScenarioProps) {
                             value={studio.color}
                             onValueChange={(value) => updateStudio('color', value)}
                         />
-                        <Segmented
+                        <Segmented<Background>
                             label="Background"
                             options={BACKGROUND_OPTIONS}
                             value={studio.background}
                             onValueChange={(value) => updateStudio('background', value)}
                         />
-                        <Segmented
+                        <Segmented<Borders>
                             label="Border"
                             options={BORDER_OPTIONS}
                             value={studio.border}
                             onValueChange={(value) => updateStudio('border', value)}
                         />
-                        <Segmented
+                        <Segmented<Radius>
                             label="Radius"
                             options={RADIUS_OPTIONS}
                             value={studio.radius}
                             onValueChange={(value) => updateStudio('radius', value)}
                         />
-                        <Segmented
+                        <Segmented<Elevation>
                             label="Elevation"
                             options={ELEVATION_OPTIONS}
                             value={studio.elevation}
@@ -149,7 +149,7 @@ export function Scenario({ selector }: ScenarioProps) {
                         />
                     </ControlSection>
                     <ControlSection title="Context">
-                        <Segmented
+                        <Segmented<BackdropId>
                             label="Backdrop"
                             options={BACKDROP_OPTIONS}
                             value={studio.backdrop}

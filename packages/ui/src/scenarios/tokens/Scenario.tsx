@@ -177,7 +177,7 @@ export function Scenario({ selector }: ScenarioProps) {
             selector={selector}
             controls={
                 <ControlSection title="View">
-                    <Segmented
+                    <Segmented<TokenSectionFilter>
                         label="Filter"
                         options={FILTER_OPTIONS}
                         value={filter}

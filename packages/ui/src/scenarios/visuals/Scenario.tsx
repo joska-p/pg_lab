@@ -80,7 +80,7 @@ export function Scenario({ selector }: ScenarioProps) {
             selector={selector}
             controls={
                 <ControlSection title="Visuals Explorer">
-                    <Segmented
+                    <Segmented<VisualMode>
                         label="Mode"
                         options={MODE_OPTIONS}
                         value={mode}
