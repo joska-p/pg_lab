@@ -10,10 +10,10 @@ interface ScenarioEntryDefinition<TId extends string = string> {
 }
 
 export const DEFAULT_SCENARIO_ENTRY = {
-    id: 'workbench',
-    label: 'workbench',
+    id: 'tokens',
+    label: 'tokens',
     Scenario: lazy(() =>
-        import('./workbench/Scenario').then((m) => ({
+        import('./tokens/Scenario').then((m) => ({
             default: m.Scenario,
         })),
     ),
@@ -22,10 +22,28 @@ export const DEFAULT_SCENARIO_ENTRY = {
 const SCENARIO_ENTRIES = [
     DEFAULT_SCENARIO_ENTRY,
     {
-        id: 'randomart',
-        label: 'randomart-pipeline',
+        id: 'surfaces',
+        label: 'surfaces',
         Scenario: lazy(() =>
-            import('./randomart/Scenario').then((m) => ({
+            import('./surfaces/Scenario').then((m) => ({
+                default: m.Scenario,
+            })),
+        ),
+    },
+    {
+        id: 'components',
+        label: 'components',
+        Scenario: lazy(() =>
+            import('./components/Scenario').then((m) => ({
+                default: m.Scenario,
+            })),
+        ),
+    },
+    {
+        id: 'visuals',
+        label: 'visuals',
+        Scenario: lazy(() =>
+            import('./visuals/Scenario').then((m) => ({
                 default: m.Scenario,
             })),
         ),
