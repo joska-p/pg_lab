@@ -256,5 +256,9 @@ _Avoid_: deferred debt, known issue
 **Validation report**:
 The living document recording per-wave evidence, browser checklists, and **Bounded claims**.
 
+**Remediation wave**:
+A sequenced batch of remediation work with a single owning decision or integration scope, closed at its **Wave gate**; every audit finding and decided contract is executed in exactly one wave.
+_Avoid_: sprint, milestone, phase (reserved for error phases)
+
 **Wave gate**:
 The closure conditions a remediation wave must satisfy.
