@@ -47,7 +47,7 @@ const GALLERY_COLOR_BY_STYLE: Record<CardStyleId, ColorNames> = {
 const styles = stylex.create({
     cardSlot: {
         position: 'relative',
-        minHeight: '140px',
+        aspectRatio: '1',
         overflow: 'hidden',
         padding: space['3'],
     },
@@ -114,7 +114,7 @@ export function Scenario({ selector }: ScenarioProps) {
             <Stack gap="6">
                 <SectionHeading title="Visuals" />
                 <GlyphText style={{ fontSize: 48 }}>{glyphSample}</GlyphText>
-                <Grid columns="auto-fill" gap="4">
+                <Grid columns="2" gap="4">
                     {cards.map((card) => (
                         <Card
                             key={card.key}
