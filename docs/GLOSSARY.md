@@ -76,6 +76,10 @@ One discrete simulation step.
 The fixed duration between two ticks.
 _Unit_: seconds
 
+**Tick rate**:
+The number of **Ticks** per second; the reciprocal of the **Tick interval**.
+_Unit_: hertz
+
 **Ticks due**:
 The integer number of ticks to run for the current frame.
 _Range_: nonnegative integer
@@ -166,10 +170,11 @@ A graph of passes described as data.
 Rearming of a **Pipeline**'s initialization passes without resetting its **Clock**, **Controllers**, presentation history, or uploaded data.
 
 **Reseed**:
-A **Pipeline reset** presented as re-running initialization, such as re-seeding a board; **Clock** time and controllers are unaffected.
+A **Pipeline reset** presented as re-running initialization; **Clock** time and **Controllers** are unaffected.
+_Avoid_: unscoped reset
 
 **Effect chain**:
-A consumer-owned post-processing pattern: a source pass fills a **Canvas-matched resource** and effect passes feed it until the last pass draws to the screen.
+A consumer-owned post-processing pattern where **Passes** chain through a **Canvas-matched resource** until the last pass targets the screen.
 
 **Brush pass**:
 An experiment-written pass that injects pointer input into a state resource.
