@@ -170,6 +170,12 @@ Per-render uniform values (resolution, time, frame index, view, pointer) derived
 **Pointer**:
 A controller holding current and previous pointer positions in scene coordinates along with primary-button state.
 
+**Active pointer**:
+The primary contact whose events drive the **Pointer** while a stroke is active; other contacts are ignored.
+
+**Pointer presence**:
+Whether a pointer is currently over the canvas, exposed so shaders can distinguish an absent pointer from a position at the center.
+
 **Previous position**:
 The pointer position at the previous frame, used for continuous strokes.
 
