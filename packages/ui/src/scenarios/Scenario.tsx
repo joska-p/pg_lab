@@ -49,3 +49,5 @@ export function Scenario() {
         </Suspense>
     );
 }
+
+export { Scenario as Experiment };

@@ -64,7 +64,7 @@ export function Grid({
     columns = '3',
     gap = '3',
     justifyItem = 'stretch',
-    alignItem = 'stretch',
+    alignItem = 'start',
     children,
     style,
     ...props

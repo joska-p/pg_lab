@@ -1,4 +1,3 @@
-import * as stylex from '@stylexjs/stylex';
 import { useState } from 'react';
 
 import { Badge } from '../../components/Badge';
@@ -21,7 +20,6 @@ import { Stack } from '../../components/Stack';
 import { Text } from '../../components/Text';
 import { TextArea } from '../../components/TextArea';
 import { TextInput } from '../../components/TextInput';
-import { space } from '../../tokens/const.stylex';
 import type { ColorNames } from '../../tokens/tint.stylex';
 import { COLOR_NAMES } from '../colorNames';
 import { ScenarioShell } from '../ScenarioShell';
@@ -38,15 +36,6 @@ const SEGMENTED_OPTIONS = [
     { value: 'beta', label: 'Beta' },
     { value: 'gamma', label: 'Gamma' },
 ];
-
-const styles = stylex.create({
-    row: {
-        display: 'flex',
-        flexWrap: 'wrap',
-        alignItems: 'center',
-        gap: space['3'],
-    },
-});
 
 export function Scenario({ selector }: ScenarioProps) {
     const [activeColor, setActiveColor] = useState<ColorNames>('aurora');
@@ -92,7 +81,7 @@ export function Scenario({ selector }: ScenarioProps) {
                     <Stack gap="4">
                         <Text>Buttons &amp; Status</Text>
                         <Text variant="muted">Muted helper copy on the active tint.</Text>
-                        <div {...stylex.props(styles.row)}>
+                        <Stack direction="horizontal" gap="3" alignItem="center">
                             <Button
                                 color={activeColor}
                                 background="solid"
@@ -117,13 +106,13 @@ export function Scenario({ selector }: ScenarioProps) {
                             >
                                 Ghost
                             </Button>
-                        </div>
-                        <div {...stylex.props(styles.row)}>
+                        </Stack>
+                        <Stack direction="horizontal" gap="3" alignItem="center">
                             <Led color={activeColor} />
                             <Badge color={activeColor}>{activeColor}</Badge>
                             <Readout label="Slider" value={sliderValue} color={activeColor} />
                             <Readout label="File" value={fileName ?? 'none'} color={activeColor} />
-                        </div>
+                        </Stack>
                     </Stack>
                 </Card>
 
@@ -133,10 +122,21 @@ export function Scenario({ selector }: ScenarioProps) {
                         <Grid columns="auto-fill" gap="4">
                             <Slider
                                 label="Slider"
+                                direction="vertical"
                                 min={0}
                                 max={100}
                                 value={sliderValue}
                                 onValueChange={setSliderValue}
+                                disabled={isDisabled}
+                            />
+                            <RadioGroup
+                                label="Radio Group"
+                                direction="vertical"
+                                name="components-radio"
+                                color={activeColor}
+                                options={RADIO_OPTIONS}
+                                value={radioValue}
+                                onValueChange={setRadioValue}
                                 disabled={isDisabled}
                             />
                             <NumberField
@@ -187,7 +187,7 @@ export function Scenario({ selector }: ScenarioProps) {
                             invalid={isInvalid}
                             errorMessage={isInvalid ? 'Invalid notes' : undefined}
                         />
-                        <div {...stylex.props(styles.row)}>
+                        <Stack direction="horizontal" justify="start" gap="8">
                             <Checkbox
                                 label="Checkbox"
                                 color={activeColor}
@@ -195,24 +195,34 @@ export function Scenario({ selector }: ScenarioProps) {
                                 onCheckedChange={setChecked}
                                 disabled={isDisabled}
                             />
-                        </div>
-                        <RadioGroup
-                            label="Radio Group"
-                            name="components-radio"
-                            color={activeColor}
-                            options={RADIO_OPTIONS}
-                            value={radioValue}
-                            onValueChange={setRadioValue}
-                            disabled={isDisabled}
-                        />
-                        <Segmented
-                            label="Segmented"
-                            color={activeColor}
-                            options={SEGMENTED_OPTIONS}
-                            value={segmentedValue}
-                            onValueChange={setSegmentedValue}
-                            disabled={isDisabled}
-                        />
+                            <RadioGroup
+                                label="Radio Group"
+                                direction="horizontal"
+                                name="components-radio-horizontal"
+                                color={activeColor}
+                                options={RADIO_OPTIONS}
+                                value={radioValue}
+                                onValueChange={setRadioValue}
+                                disabled={isDisabled}
+                            />
+                            <Slider
+                                label="Slider"
+                                direction="horizontal"
+                                min={0}
+                                max={100}
+                                value={sliderValue}
+                                onValueChange={setSliderValue}
+                                disabled={isDisabled}
+                            />
+                            <Segmented
+                                label="Segmented"
+                                color={activeColor}
+                                options={SEGMENTED_OPTIONS}
+                                value={segmentedValue}
+                                onValueChange={setSegmentedValue}
+                                disabled={isDisabled}
+                            />
+                        </Stack>
                     </Stack>
                 </Card>
             </Stack>

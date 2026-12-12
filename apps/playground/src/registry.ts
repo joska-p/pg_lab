@@ -147,6 +147,15 @@ export const EXPERIMENT_ENTRIES = [
         mark: 'three-stage',
         load: () => import('@repo/three-stage/Experiment'),
     },
+    {
+        id: 'ui',
+        label: 'ui',
+        stageLabel: 'ui',
+        tint: 'orange',
+        summary: 'Ui dev en.',
+        mark: 'ui',
+        load: () => import('@repo/ui/scenarios/Scenario'),
+    },
 ] as const satisfies readonly ExperimentEntryDefinition[];
 
 type ExperimentEntryId = (typeof EXPERIMENT_ENTRIES)[number]['id'];

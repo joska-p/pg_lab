@@ -12,7 +12,8 @@
         "./recipes/*": "./src/recipes/*.ts",
         "./tokens/*": "./src/tokens/*.ts",
         "./visuals": "./src/visuals/index.ts",
-        "./visuals/*": "./src/visuals/*.tsx"
+        "./visuals/*": "./src/visuals/*.tsx",
+        "./scenarios/Scenario": "./src/scenarios/Scenario.tsx"
     },
     "scripts": {
         "dev": "vp dev",

@@ -20,17 +20,18 @@ function decimals(step: number) {
 }
 
 const styles = stylex.create({
-    row: {
-        display: 'flex',
-        alignItems: 'center',
-        gap: space['3'],
+    base: {
+        display: 'grid',
     },
     rowDisabled: {
         opacity: 0.5,
     },
+    label: {
+        gridArea: 'label',
+    },
     container: {
+        gridArea: 'control',
         display: 'flex',
-        flex: 1,
         minHeight: layout.controlTouchTarget,
         alignContent: 'center',
     },
@@ -39,9 +40,35 @@ const styles = stylex.create({
         margin: 0,
     },
     value: {
+        gridArea: 'value',
         minWidth: 'fit-content',
         textAlign: 'right',
         fontVariantNumeric: 'tabular-nums',
+    },
+});
+
+const directions = stylex.create({
+    vertical: {
+        gridTemplateColumns: '1fr auto',
+        gridTemplateAreas: '"label value" "control control"',
+        alignContent: 'start',
+        alignItems: 'baseline',
+        rowGap: space['2'],
+        columnGap: space['3'],
+    },
+    horizontal: {
+        gridTemplateColumns: 'auto 1fr auto',
+        gridTemplateAreas: '"label control value"',
+        alignContent: 'center',
+        alignItems: 'center',
+        columnGap: space['3'],
+    },
+    horizontalNoLabel: {
+        gridTemplateColumns: '1fr auto',
+        gridTemplateAreas: '"control value"',
+        alignContent: 'center',
+        alignItems: 'center',
+        columnGap: space['3'],
     },
 });
 
@@ -59,6 +86,7 @@ interface SliderProps extends Omit<
     | 'step'
 > {
     label?: string;
+    direction?: keyof typeof directions;
     min: number;
     max: number;
     step?: number;
@@ -70,6 +98,7 @@ interface SliderProps extends Omit<
 
 export function Slider({
     label,
+    direction = 'horizontal',
     min,
     max,
     step = 1,
@@ -98,10 +127,13 @@ export function Slider({
         onValueChange?.(next);
     }
 
+    const layoutStyle =
+        direction === 'horizontal' && !label ? directions.horizontalNoLabel : directions[direction];
+
     return (
-        <div {...stylex.props(styles.row, disabled && styles.rowDisabled)}>
+        <div {...stylex.props(styles.base, layoutStyle, disabled && styles.rowDisabled)}>
             {label && (
-                <label htmlFor={controlId} {...stylex.props(fieldText.label)}>
+                <label htmlFor={controlId} {...stylex.props(styles.label, fieldText.label)}>
                     {label}
                 </label>
             )}

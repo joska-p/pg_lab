@@ -16,6 +16,7 @@ interface RadioOption<T extends string> {
 
 interface RadioGroupProps<T extends string> {
     label?: string;
+    direction?: keyof typeof directions;
     options: readonly T[] | readonly RadioOption<T>[];
     value?: T;
     defaultValue?: T;
@@ -30,13 +31,11 @@ interface RadioGroupProps<T extends string> {
 }
 
 const styles = stylex.create({
-    row: {
+    base: {
         display: 'flex',
-        gap: space['3'],
     },
     options: {
         display: 'flex',
-        flexDirection: 'column',
         gap: space['4'],
         flex: 1,
         minWidth: 0,
@@ -63,8 +62,19 @@ const styles = stylex.create({
     },
 });
 
+const directions = stylex.create({
+    vertical: { flexDirection: 'column', alignItems: 'stretch', gap: space['2'] },
+    horizontal: { flexDirection: 'row', alignItems: 'center', gap: space['3'] },
+});
+
+const optionsDirections = stylex.create({
+    vertical: { flexDirection: 'column' },
+    horizontal: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' },
+});
+
 export function RadioGroup<T extends string>({
     label,
+    direction = 'horizontal',
     color = 'neutral',
     options,
     value,
@@ -87,7 +97,7 @@ export function RadioGroup<T extends string>({
     const initial = defaultValue ?? items[0]?.value;
 
     return (
-        <div {...stylex.props(styles.row)}>
+        <div {...stylex.props(styles.base, directions[direction])}>
             {label ? (
                 <span id={groupId} {...stylex.props(fieldText.label)}>
                     {label}
@@ -98,7 +108,7 @@ export function RadioGroup<T extends string>({
                 role="radiogroup"
                 aria-labelledby={label ? groupId : undefined}
                 aria-disabled={disabled || undefined}
-                {...stylex.props(styles.options, style)}
+                {...stylex.props(styles.options, optionsDirections[direction], style)}
             >
                 {items.map((option) => (
                     <label
