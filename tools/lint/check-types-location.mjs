@@ -9,8 +9,14 @@ const resolver = new ResolverFactory({
     conditionNames: ['import', 'types', 'default'],
 });
 const root = process.cwd();
+/**
+ * @param {string} file
+ * @returns {string}
+ */
 const packageOf = (file) => file.split(path.sep).slice(0, 2).join(path.sep);
+/** @type {Map<string, string[]>} */
 const consumers = new Map();
+/** @type {Set<string>} */
 const shared = new Set();
 
 const files = globSync('{packages,apps,tools}/*/**/*.{ts,tsx}').filter(
@@ -53,6 +59,10 @@ for (const file of files) {
 }
 
 // Un types.ts declare tel quel dans les `exports` est une API publique.
+/**
+ * @param {string} target
+ * @returns {boolean}
+ */
 const isExported = (target) => {
     const manifest = path.join(packageOf(target), 'package.json');
     const inside = path.relative(packageOf(target), target).split(path.sep).join('/');
