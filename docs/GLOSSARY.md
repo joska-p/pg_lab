@@ -20,6 +20,9 @@ _Avoid_: canvas (when referring to the layout region)
 **Scenario**:
 An internal development use case used to build, inspect, or verify a library or app in isolation. It is not a user-facing Experiment.
 
+**Scenario workbench**:
+The standalone application inside the Glaze package that hosts **Scenarios** behind a selector; not a package export.
+
 ### Sequences & Signals
 
 **Sequence**:
@@ -88,6 +91,9 @@ The unscaled, unclamped real time between two rendered **Frames**, measured in s
 
 **Presentation FPS**:
 The number of rendered **Frames** divided by real elapsed time over a measurement window; not a simulation tick rate.
+
+**Reset time**:
+A **Clock** reset composed with an explicit **Invalidate**, so a paused canvas redraws; pause, speed, and tick interval are preserved.
 
 ### Rendering
 
@@ -158,6 +164,12 @@ A graph of passes described as data.
 
 **Pipeline reset**:
 Rearming of a **Pipeline**'s initialization passes without resetting its **Clock**, **Controllers**, presentation history, or uploaded data.
+
+**Reseed**:
+A **Pipeline reset** presented as re-running initialization, such as re-seeding a board; **Clock** time and controllers are unaffected.
+
+**Effect chain**:
+A consumer-owned post-processing pattern: a source pass fills a **Canvas-matched resource** and effect passes feed it until the last pass draws to the screen.
 
 **Brush pass**:
 An experiment-written pass that injects pointer input into a state resource.
