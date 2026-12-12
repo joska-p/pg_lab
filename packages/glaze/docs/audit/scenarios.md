@@ -79,8 +79,8 @@ Camera interaction is added declaratively where a `View` exists: Conway and Frac
 | Conway       | static `CONWAY_PIPELINE` (`conway/Scene.tsx:13-58`)           | none                                    | provided, 8 ticks/s, starts paused | both default (present)                | pause/step/reset, `uBrushRadius`, `uShowGrid` (`conway/Controls.tsx:17-33`)  |
 | Fractal      | static single pass, inline shader (`fractal/Scene.tsx:44-53`) | none                                    | `null` (frozen)                    | `pointer=null`, view provided         | `view.reset()` only (`fractal/Controls.tsx:10-12`)                           |
 | Shadertoy    | `adapter.description` (`shadertoy/Scene.tsx:23-28`)           | `adapter.frameUniforms`                 | default                            | pointer default, `view=null`          | pause; reset = clock + adapter + invalidate (`shadertoy/Controls.tsx:15-25`) |
-| SpeedLab     | static 1×1-counter pipeline (`speedlab/Scene.tsx:88-119`)     | callback (`speedlab/Scene.tsx:132-141`) | provided, 8 ticks/s                | both `null`                           | pause/step, tick interval, speed (`speedlab/Controls.tsx:33-43`)             |
-| Post-process | static 512² pipeline (`post-process/Scene.tsx:56-93`)         | none                                    | default                            | `pointer=null`, view default (unused) | pause/step, `uIntensity` (`post-process/Controls.tsx:13-20`)                 |
+| SpeedLab     | static 1×1-counter pipeline (`speedlab/Scene.tsx:88-119`)     | callback (`speedlab/Scene.tsx:132-141`) | provided, 8 ticks/s                | both `null`                           | pause/step, tick interval, speed (`speedlab/Controls.tsx:33-43,50-52`)       |
+| Post-process | static 512² pipeline (`post-process/Scene.tsx:56-93`)         | none                                    | default                            | `pointer=null`, view default (unused) | pause/step, `uIntensity` (`post-process/Controls.tsx:13-29`)                 |
 
 ---
 
@@ -109,7 +109,7 @@ vec2 origin = floor(0.5 * uGridSize);
 vec2 cell = floor(gl_FragCoord.xy) - origin;
 ```
 
-Five offsets — `(0,0), (1,0), (-1,1), (0,1), (0,2)` — are marked alive; everything else is dead. **Verified in code**: shifted to a common origin these cells are `.X. / XX. / .XX`, which is the R-pentomino mirrored vertically. The Game of Life is reflection-symmetric, so the dynamics are identical to the canonical shape (**Interpretation**: equivalence by symmetry; the shape itself is not the canonical orientation).
+Five offsets — `(0,0), (1,0), (-1,1), (0,1), (0,2)` — are marked alive; everything else is dead. **Verified in code**: shifted to a common origin these cells are `.X. / XX. / .XX`, which is the R-pentomino mirrored across a horizontal axis (flipped upside down). The Game of Life is reflection-symmetric, so the dynamics are identical to the canonical shape (**Interpretation**: equivalence by symmetry; the shape itself is not the canonical orientation).
 
 **brush** — injects pointer input (`conway/brush.glsl:23-42`). The texel's world position and the brush radius are:
 
@@ -150,7 +150,7 @@ Because `state` uses `wrap: 'repeat'`, the grid is a 128×128 torus. Life rules 
 vec2 gridCoordinates = 0.5 * world + 0.5;
 ```
 
-maps the world square `[-1, 1]²` onto the texture. Cells outside `[0, 1]` render as dead background; inside, the texel is fetched with a clamped `texelFetch` (`conway/display.glsl:19-25`). The board is therefore a fixed square occupying the smaller canvas side, moved only by pan/zoom — the texture size is read via `textureSize`, so display itself does not depend on `uGridSize` (`conway/display.glsl:23`).
+maps the world square `[-1, 1]²` onto the texture. Cells outside `[0, 1]` render as dead background; inside, the texel is fetched with a clamped `texelFetch` (`conway/display.glsl:19-25`). The board is therefore a fixed square initially filling the smaller canvas side at the default zoom, scaled by zoom and moved by pan — the texture size is read via `textureSize`, so display itself does not depend on `uGridSize` (`conway/display.glsl:23`; `packages/glaze/src/core/view/View.ts:3-4`).
 
 **grid** — optional 1 px overlay (`conway/grid.glsl:12-49`). Apparent cell size in pixels and its fade:
 
@@ -164,7 +164,7 @@ float fade = smoothstep(1.5, 3.0, min(cellSizePx.x, cellSizePx.y));
 **Controls and lifecycle** (`conway/Controls.tsx`):
 
 - The scenario **starts paused**: a mount effect calls `clock.pause()` (`conway/Controls.tsx:35-37`). While paused, pointer movement still invalidates and renders (`Pointer.subscribe → scheduler.invalidate`, `Engine.ts:296-299`; frozen-clock render decision `packages/glaze/src/core/time/FrameScheduler.ts:105-110`), so the frame passes (`brush`, `display`, `grid`) run and painting works before and during a pause; `step` simply does not run because `ticksDue` is 0.
-- Pause/Step use `clock.togglePause()` / `clock.step()`; Step queues one manual tick delivered even while paused (`packages/glaze/src/core/time/Clock.ts:116-123,147-155`).
+- Pause/Step use `clock.togglePause()` / `clock.step()`; Step queues one manual tick delivered even while paused (`packages/glaze/src/core/time/Clock.ts:147-155,167-172`; `packages/glaze/src/core/time/FrameScheduler.ts:39-44,84-88`).
 - Reset calls `engine.reset()` only (`conway/Controls.tsx:31-33`), which re-arms the `seed` pass and invalidates (`Engine.ts:159-164`; `PipelineRuntime.ts:601-608`). The clock keeps counting.
 - The brush slider writes `uBrushRadius` and the checkbox writes `uShowGrid` through the shared `Uniforms` store; every store change notifies the runtime and invalidates the scheduler (`packages/glaze/src/core/pipeline/Uniforms.ts:29-34`; `PipelineRuntime.ts:592-594`).
 
@@ -197,7 +197,7 @@ vec3 color = 0.5 + 0.5 * cos(t + vec3(0.0, 0.7, 1.4));
 
 (`fractal/Scene.tsx:37-39`.) **Interpretation**: the constant `+ 4.0` is a palette phase offset; the cosine palette repeats every `2π / 0.08 ≈ 78.5` iterations of `smoothCount`.
 
-Controls are minimal: a view-reset button, a static hint ("Molette : zoom · Bouton du milieu : déplacer" — matching the actual defaults: wheel zoom, middle-button pan, `fractal/Controls.tsx:19`; `CameraControls.tsx:29-30`; `Engine.ts:14`), and an `Fps` readout (`fractal/Controls.tsx:16-21`). Because rendering is on-demand, `Fps` shows a value only right after interaction and decays to 0 after one second of idleness (`packages/glaze/src/react/Fps.tsx:16-22,71-78`); see react-facade.md R7.
+Controls are minimal: a view-reset button, a static hint ("Molette : zoom · Bouton du milieu : déplacer" — matching the actual defaults: wheel zoom, middle-button pan, `fractal/Controls.tsx:19`; `CameraControls.tsx:27-30`; `Engine.ts:14`), and an `Fps` readout (`fractal/Controls.tsx:16-21`). Because rendering is on-demand, `Fps` shows a value only right after interaction and drops to 0 after one second of idleness (`packages/glaze/src/react/Fps.tsx:16-22,71-78`); see react-facade.md R7.
 
 ### 3.3 Shadertoy
 
@@ -268,7 +268,7 @@ float clockRadius = 0.28 + 0.16 * sin(TAU * uTime / 2.0);
 float realRadius = 0.28 + 0.16 * sin(TAU * uRealElapsed / 2.0);
 ```
 
-At speed 1 the two coincide; changing speed or the tick interval separates them, which is the scenario's teaching point.
+At speed 1 the two coincide; changing the speed (or pausing) separates them, while changing the tick interval changes only the tape's cadence — the disk and ring stay in phase (`packages/glaze/src/core/time/Clock.ts:174-182,201-215`; `packages/glaze/src/scenarios/speedlab/Controls.tsx:94-110`).
 
 - **Tick flash** — a white spark when at least one tick ran in the current frame (`:79-82`).
 
@@ -285,11 +285,11 @@ const frameUniforms = useCallback((context: FrameContext) => {
 }, []);
 ```
 
-The wall-clock origin is captured on the first rendered frame, mirroring when the clock's elapsed time starts; the ref survives Engine recreation (e.g. React StrictMode's double mount) so the ring stays continuous. **Verified in code**: `frameUniforms` runs inside `renderFrame` before the draw (`Engine.ts:321-324`), and callback values would override same-named standard uniforms.
+The wall-clock origin is captured on the first rendered frame, mirroring when the clock's elapsed time starts; the ref survives Engine recreation caused by React StrictMode's development-only double effect invocation, because component state is preserved, so the ring stays continuous. A genuine component unmount resets it. **Verified in code**: `frameUniforms` runs inside `renderFrame` before the draw (`Engine.ts:321-324`), and callback values would override same-named standard uniforms.
 
 **Controls** (`speedlab/Controls.tsx`): Pause, Step, an `Fps` badge, two sliders, a numeric `Readout`, and a static legend explaining the four instruments (`:75-112`). Speed slider maps directly to `clock.setSpeed` (`:41-43,64-71`). The tick-interval slider has a unit defect — SCN-1 in Section 5.
 
-**Readout** (`speedlab/Readout.tsx`): subscribes to `engine.subscribeFrame` (`Engine.ts:166-171`) and refreshes React state at most every 100 ms (`speedlab/Readout.tsx:8,48-51`). It displays `clock.tickCount`, the frame's `frameIndex`/`elapsedSeconds`/`deltaSeconds`, and a wall-clock value computed from the same frame timestamp with the same first-frame origin rule (`speedlab/Readout.tsx:44-58`) — deliberately "never invents a second source of truth" (`:22-25`). Because it samples only on rendered frames, a paused SpeedLab freezes the readout except for single-frame step renders.
+**Readout** (`speedlab/Readout.tsx`): subscribes to `engine.subscribeFrame` (`Engine.ts:166-171`) and refreshes React state at most every 100 ms (`speedlab/Readout.tsx:8,48-51`). It displays `clock.tickCount`, the frame's `frameIndex`/`elapsedSeconds`/`deltaSeconds`, and a wall-clock value computed from the same frame timestamp with the same first-frame origin rule (`speedlab/Readout.tsx:44-58`) — deliberately "never invents a second source of truth" (`:22-25`). Because it samples only on rendered frames, a paused SpeedLab freezes the readout except for single-frame renders caused by Step or a resizing invalidation.
 
 ### 3.5 Post-process
 
@@ -301,7 +301,7 @@ The wall-clock origin is captured on the first rendered frame, mirroring when th
 | `apply-vignette` | `uSource`   | `vignette` |
 | `display`        | `uVignette` | `screen`   |
 
-- `render-source` regenerates the animated cosine image every frame into `source`, with the resource size baked into the shader text via the `SIZE` template constant (`post-process/Scene.tsx:6,16,31`):
+- `render-source` regenerates the animated cosine image every frame into `source`, with the resource size baked into the shader text via the `SIZE` template constant (`post-process/Scene.tsx:6,16`):
 
 ```glsl
 vec2 uv = gl_FragCoord.xy / vec2(${SIZE}.0);
@@ -353,7 +353,7 @@ vec2 world = 2.0 * gl_FragCoord.xy / uGridSize - 1.0;  // brush: texel -> world 
 
 - **Pixels**: `uResolution`, `gl_FragCoord`, `iResolution`, and `textureSize` are physical pixels; fixed resources (128², 512², 1×1) are declared in texels (`conway/Scene.tsx:16-21`, `post-process/Scene.tsx:56-70`, `speedlab/Scene.tsx:89-96`).
 - **Angles/phases**: radians (`2.0 * PI` in equalizer-style code; `TAU = 6.28318530718` in SpeedLab, `speedlab/Scene.tsx:44`).
-- **Normalized storage**: RGBA8 channels are `[0, 1]` floats over 8-bit values; every scenario encodes booleans as `0.0/1.0` and recovers integers with the `floor(x * 255.0 + 0.5)` round-trip (`conway/step.glsl:20`, `speedlab/Scene.tsx:27,52`).
+- **Normalized storage**: RGBA8 channels are `[0, 1]` floats over 8-bit values. The two scenarios that store data in resources encode booleans as `0.0/1.0`: Conway recovers bits with `> 0.5` thresholds (`conway/step.glsl:20-23`, `conway/brush.glsl:38-40`), exact for 0/1 values; SpeedLab recovers the exact 8-bit integer with the `floor(x * 255.0 + 0.5)` round-trip (`speedlab/Scene.tsx:27,52`). Fractal, Shadertoy, and Post-process write no booleans or integers into resources.
 - **Time**: seconds everywhere in GLSL (`uTime`, `uRealElapsed`, `iTime`); the tape, disk, and ring periods are expressed in those seconds (`speedlab/Scene.tsx:54-76`).
 - **Filtering**: every resource is `NEAREST` (`PipelineRuntime.ts:193-194`), which the scenarios rely on for exact texel fetches; only `post-process`'s display pass samples at non-native scale, where `NEAREST` shows blockiness (pipeline.md P7).
 
@@ -366,7 +366,7 @@ vec2 world = 2.0 * gl_FragCoord.xy / uGridSize - 1.0;  // brush: texel -> world 
 
 ### 4.4 Resource formats and fixed sizes
 
-**Verified in code.** All scenario resources are RGBA8 ping-pong resources; none uses `rg32f` data resources (`ResourceDescription.format` is never set in `packages/glaze/src/scenarios/**`). Fixed sizes are deliberate: the Conway board is resolution-independent by design (a square in world space), the post-process chain is a fixed 512² demo, and the SpeedLab counter is a single texel. The only variable-size pipeline in the repository belongs to a consumer (automa, Section 6.1).
+**Verified in code.** All scenario resources are RGBA8 ping-pong resources; none uses `rg32f` data resources (`ResourceDescription.format` is never set in `packages/glaze/src/scenarios/**`). Fixed sizes are deliberate: the Conway board is resolution-independent by design (a square in world space), the post-process chain is a fixed 512² demo, and the SpeedLab counter is a single texel. Variable-size pipelines exist only in consumers: automa rebuilds its pipeline from store-driven `cols`/`rows` (`packages/automa/src/components/Scene.tsx:16-64`), and randomart-ui sizes its adapter resources from the container at DPR and recreates it on resize (`packages/randomart-ui/src/components/Scene.tsx:16-36,46-58`); fracture resizes an `rg32f` data resource through `uploadResource` (`packages/fracture/src/experiments/mandelbroot-pertubation/Scene.tsx:19-28,97-105`).
 
 ### 4.5 Interaction and reset lifecycle
 
@@ -377,7 +377,7 @@ vec2 world = 2.0 * gl_FragCoord.xy / uGridSize - 1.0;  // brush: texel -> world 
     - Shadertoy: `clock.reset()` + `adapter.reset()` + `engine.invalidate()` (`shadertoy/Controls.tsx:19-25`). Simulation state (init passes) does not exist.
     - Fractal: `view.reset()` only (`fractal/Controls.tsx:10-12`).
     - SpeedLab and post-process expose no reset at all.
-- **Invalidation sources per scenario**: Conway — pointer, uniforms, clock, reset, resize; Fractal — view only (+ resize); Shadertoy — clock polling, uniforms n/a, reset; SpeedLab — clock polling, reset n/a, step; Post-process — clock polling, uniforms.
+- **Invalidation sources per scenario**: Conway — pointer, uniforms, clock, reset, resize; Fractal — view and resize; Shadertoy — clock polling, reset, resize; SpeedLab — clock polling, step, resize; Post-process — clock polling, uniforms, resize (`packages/glaze/src/react/GlazeCanvas.tsx:58-61`; `packages/glaze/src/core/engine/Engine.ts:143-150`).
 - **Error surface**: each Scene displays initialization errors from `onError` in a `role="alert"` overlay (`conway/Scene.tsx:65-87` and equivalents). Per react-facade.md R1, `onError` covers Engine construction only; a frame-time failure (shader exception, `frameUniforms` throw) escapes both `onError` and these overlays and is caught — if at all — by the stage's `ErrorBoundary`, which does not catch rAF callbacks (`packages/ui/src/components/ExperimentLayout.tsx:226-228`).
 
 ---
@@ -418,13 +418,13 @@ The `Slider` clamps its displayed value into `[min, max]` (`packages/ui/src/comp
 
 **Interpretation.** Medium because the scenario's stated purpose is to make the tick interval observable ("makes the tick interval and the speed observable side by side", `speedlab/Scenario.tsx:14-17`), and this control misrepresents the quantity it teaches. A fix is one line either way: `value={tickRate}` with a "Tick rate (Hz)" label, or `onValueChange={(ms) => clock.setTickInterval(ms / 1000)}` with a millisecond domain that includes 125.
 
-### SCN-2 — Medium: Conway's `GRID_SIZE` exists twice and must be synchronized by hand
+### SCN-2 — Low: Conway's `GRID_SIZE` exists twice and must be synchronized by hand (latent, edit-triggered)
 
 **Verified in code.** `const GRID_SIZE = 128;` is declared in `conway/Scenario.tsx:13` (feeding the `uGridSize` uniform via the `Uniforms` store, `:21-23`) and again in `conway/Scene.tsx:11` (feeding the resource dimensions, `:14-21`). The two modules do not share the constant.
 
 If they diverge, `display` still samples correctly (it reads `textureSize`, `conway/display.glsl:23`), but the brush's world mapping (`conway/brush.glsl:30-31`), the step's normalized neighbor sampling (`conway/step.glsl:10`), and the grid overlay (`conway/grid.glsl:18,29`) all follow `uGridSize` — the painted cells, generations, and grid lines would silently disagree with the displayed board. No test locks the two constants together (Section 7).
 
-**Interpretation.** Medium as an example-robustness defect: the scenario is the template consumers copy (automa generalized exactly this pipeline), and its first structural lesson contains a manual-sync hazard. Moving the constant to a shared module (or deriving `uGridSize` from `textureSize` in the shaders, as `display` already does) removes it.
+**Interpretation.** Low because the shipped values agree and divergence is latent and edit-triggered; the impact appears only when a future edit changes one declaration without the other. The scenario is the template consumers copy, so the manual-sync hazard still deserves a regression test. Moving the constant to a shared module (or deriving `uGridSize` from `textureSize` in the shaders, as `display` already does) removes it.
 
 ### SCN-3 — Low: the post-process scenario's explanatory text describes a pipeline that does not exist
 
@@ -441,7 +441,7 @@ The actual pipeline (`post-process/Scene.tsx:71-93`) is `render-source → apply
 
 **Verified in code.** Both offscreen resources are 512×512 (`post-process/Scene.tsx:56-70`), and the display pass samples them with canvas-relative UVs (`:50-53`), so the square image is stretched to whatever aspect the canvas has. The vignette's distance is computed in the square's UV space (`:35-36`), so on a non-square canvas the vignette renders as an ellipse; `NEAREST` filtering (`PipelineRuntime.ts:193-194`) additionally blocks the image whenever the canvas is larger than 512 px.
 
-**Interpretation.** Low: fixed-size post-processing is the scenario's point (it demonstrates resolution-independent resources), but nothing on screen or in the panel says the output is aspect-stretched. Cross-references: pipeline.md P7 (NEAREST-only) and engine.md F5 (the display pass here is the correct counter-example — it uses `uResolution` precisely because it targets the screen).
+**Interpretation.** Low: fixed-size post-processing is the scenario's point (it demonstrates resources whose size is decoupled from the canvas), but nothing on screen or in the panel says the output is aspect-stretched. Cross-references: pipeline.md P7 (NEAREST-only) and engine.md F5 (the display pass here is the correct counter-example — it uses `uResolution` precisely because it targets the screen).
 
 ### SCN-5 — Low: the Conway brush can only paint, never erase
 
@@ -451,13 +451,13 @@ The actual pipeline (`post-process/Scene.tsx:71-93`) is `render-source → apply
 
 ### SCN-6 — Low: Conway's Reset does not reset the Clock, unlike the Shadertoy scenario's Reset
 
-**Verified in code.** `handleReset` calls only `engine?.reset()` (`conway/Controls.tsx:31-33`); the clock's `tickCount`/`elapsedSeconds` keep accumulating across reseeds (`Engine.ts:159-164` resets nothing but init re-arm). The Shadertoy scenario resets its clock as part of Reset (`shadertoy/Controls.tsx:19-25`), and SpeedLab exposes `clock.reset()` to consumers but has no reset button.
+**Verified in code.** `handleReset` calls only `engine?.reset()` (`conway/Controls.tsx:31-33`); the clock's `tickCount`/`elapsedSeconds` keep accumulating across reseeds (`Engine.ts:159-164` resets nothing but init re-arm). The Shadertoy scenario resets its clock as part of Reset (`shadertoy/Controls.tsx:19-25`). SpeedLab has no reset button even though the public `Clock.reset()` API is available through its controller (`packages/glaze/src/core/time/Clock.ts:157-164`).
 
 **Interpretation.** Low: no current readout displays the discrepancy, but the two examples teach different reset compositions for the same word. Related: engine.md §3.6/F6 (reset is intentionally narrow) and the author question in Section 9.
 
 ### SCN-7 — Low: the Conway seed comment promises the classical R-pentomino history on a torus that changes it
 
-**Verified in code.** The seed comment reads "R-pentomino : motif classique de Conway qui évolue longtemps avant de se stabiliser" (`conway/seed.glsl:9`), while the state resource is `wrap: 'repeat'` (`conway/Scene.tsx:20`) and the step pass samples toroidally (`conway/step.glsl:9-12`). On a 128×128 torus the R-pentomino's long-lived gliders wrap around and re-enter the pattern, so the evolution diverges from the infinite-grid history the comment evokes. Additionally, the written pattern is the vertical mirror of the canonical R-pentomino (Section 3.1) — equivalent by symmetry, but not the canonical orientation.
+**Verified in code.** The seed comment reads "R-pentomino : motif classique de Conway qui évolue longtemps avant de se stabiliser" (`conway/seed.glsl:9`), while the state resource is `wrap: 'repeat'` (`conway/Scene.tsx:15-21`) and the step pass samples toroidally (`conway/step.glsl:9-12`). On a 128×128 torus the R-pentomino's long-lived gliders wrap around and re-enter the pattern, so the evolution diverges from the infinite-grid history the comment evokes. Additionally, the written pattern is the canonical R-pentomino mirrored across a horizontal axis (flipped upside down) (Section 3.1) — equivalent by symmetry, but not the canonical orientation.
 
 **Interpretation.** Low: comment accuracy in the reference example; the simulation itself is correct for a torus.
 
@@ -467,7 +467,7 @@ The actual pipeline (`post-process/Scene.tsx:71-93`) is `render-source → apply
 
 ### SCN-9 — Low: lazy scenario imports have no Suspense boundary
 
-**Verified in code.** Every registry entry is a `React.lazy` component (`registry.ts:15-19,26-31,35-40,44-49,53-58`), and no `Suspense` boundary exists anywhere in the scenario tree (`App.tsx`, `Scenario.tsx`, the five scenario shells, and `ExperimentWrapper`/`ExperimentLayout` — a repository-wide grep over `packages/glaze/src` and `packages/ui/src` finds none).
+**Verified in code.** Every registry entry is a `React.lazy` component (`registry.ts:15-20,27-32,36-41,45-50,54-59`), and no `Suspense` boundary exists anywhere in the scenario tree (`App.tsx`, `Scenario.tsx`, the five scenario shells, and `ExperimentWrapper`/`ExperimentLayout` — a repository-wide grep over `packages/glaze/src` and `packages/ui/src` finds none).
 
 **Interpretation.** React's `lazy` contract suspends the component until the chunk resolves; without a boundary the fallback propagates to the root. The likely observable effect (not verified — no browser session in this audit) is a blank window on the first activation of each scenario instead of a localized loading state. Low-severity example-app polish; wrapping the lazy component in `<Suspense>` would localize it.
 
@@ -478,7 +478,7 @@ The actual pipeline (`post-process/Scene.tsx:71-93`) is `render-source → apply
 ### Design limitations and non-defect observations
 
 - **Conway starts paused** (`conway/Controls.tsx:35-37`) — a deliberate affordance to paint before starting; it also means the initial view is static until the user resumes.
-- **Mixed-language copy**: Conway's controls are French ("pinceau", "grille", "Reprendre"), SpeedLab's are English with a French legend ("flash blanc = un tick a eu lieu cette frame", `speedlab/Controls.tsx:89-91`), and post-process's explanation is French — while the repository convention asks for English code and docs (`AGENTS.md`). Cosmetic, listed for consistency tracking.
+- **Mixed-language copy**: Conway's controls are French ("pinceau", "grille", "Reprendre"), SpeedLab's are English with a French legend ("flash blanc = un tick a eu lieu cette frame", `speedlab/Controls.tsx:90-91`), and post-process's explanation is French — while the repository convention asks for English code and docs (`AGENTS.md`). Cosmetic, listed for consistency tracking.
 - **Grid overlay cost**: with the grid hidden, the `grid` pass still runs a full-screen draw that outputs transparent black (`conway/grid.glsl:13-16`); a cadence or uniform cannot skip a pass in the current pipeline description.
 - **`uTickFlash` cannot distinguish burst sizes** (Section 4.3) — inherent to the `ticksDue > 0` encoding, fine for its purpose.
 - **Duplicated Mandelbrot**: the Fractal scenario's shader text is byte-identical to `packages/fracture/src/experiments/mandelbroot-naive/fragment.glsl` (verified by diff). That is consumer-side duplication, not a scenario defect; see Section 6.2.
@@ -498,23 +498,23 @@ No package imports `@repo/glaze/scenarios/*` (the subpath does not exist, Sectio
 - the brush comment uses the correct scene-coordinate wording (`packages/automa/src/shaders/brush.glsl:29`);
 - the same 8 ticks/s interval and even the same French comment text appear (`packages/automa/src/Experiment.tsx:19-24` vs `conway/Scenario.tsx:15-16`).
 
-Automa is effectively the productionized Conway scenario; any fix to SCN-2/SCN-5/SCN-8 should be mirrored there.
+Automa is effectively the productionized Conway scenario. SCN-5 applies verbatim and should be fixed in both places; SCN-2 and SCN-8 are already avoided by automa's single store-driven dimension source and correct scene-coordinate comment, so future edits should not reintroduce them (`packages/automa/src/components/Scene.tsx:21-22`; `packages/automa/src/shaders/brush.glsl:29`).
 
 ### 6.2 fracture — the Fractal scenario, extended
 
-**Verified in code.** `mandelbroot-naive` renders a fragment shader byte-identical to the Fractal scenario's inline shader through the same single-pass screen pipeline (`packages/fracture/src/experiments/mandelbroot-naive/Scene.tsx:6-18`; `fragment.glsl:10-39`). The `mandelbroot-pertubation` experiment goes beyond anything the scenarios show: an `rg32f` data resource, `engine.uploadResource` fed from a view subscription, and imperative uniforms (`packages/fracture/src/experiments/mandelbroot-pertubation/Scene.tsx:19-38,49-114`). Both use `CameraControls` for pan/zoom (`packages/fracture/src/experiments/mandelbroot-naive/Experiment.tsx:12-16,27`).
+**Verified in code.** `mandelbroot-naive` renders a fragment shader byte-identical to the Fractal scenario's inline shader through the same single-pass screen pipeline (`packages/fracture/src/experiments/mandelbroot-naive/Scene.tsx:6-18`; `packages/fracture/src/experiments/mandelbroot-naive/fragment.glsl:1-36`). The `mandelbroot-pertubation` experiment goes beyond anything the scenarios show: an `rg32f` data resource, `engine.uploadResource` fed from a view subscription, and imperative uniforms (`packages/fracture/src/experiments/mandelbroot-pertubation/Scene.tsx:19-38,49-114`). Both use `CameraControls` for pan/zoom (`packages/fracture/src/experiments/mandelbroot-naive/Experiment.tsx:12-16,27`; `packages/fracture/src/experiments/mandelbroot-pertubation/Experiment.tsx:50`).
 
 ### 6.3 art-canvas — single-pass screen shaders and pointer consumption
 
-**Verified in code.** `shader-drawing` is the same one-pass screen pattern as Fractal (`packages/art-canvas/src/experiments/shader-drawing/Scene.tsx:7-16`) and applies the identical scene→world transform plus view uniforms in its shader (`packages/art-canvas/src/experiments/shader-drawing/fragment.glsl:27-32`). The equalizer consumes `uPointerPosition` directly and performs the landscape-only scene→UV conversion documented as consumer defect S6 in scene-input.md (`packages/art-canvas/src/experiments/equalizer/fragment.glsl:52-54`).
+**Verified in code.** All five art-canvas experiments consume Glaze. Cobweb, folded-space, and guilloché use the same single-pass screen-pipeline family (`packages/art-canvas/src/experiments/cobweb/Scene.tsx:1-13`, `packages/art-canvas/src/experiments/folded-space/Scene.tsx:1-12`, `packages/art-canvas/src/experiments/guilloche/Scene.tsx:1-11`). `shader-drawing` is the same one-pass screen pattern as Fractal (`packages/art-canvas/src/experiments/shader-drawing/Scene.tsx:7-16`) and applies the identical scene→world transform plus view uniforms in its shader (`packages/art-canvas/src/experiments/shader-drawing/fragment.glsl:27-32`). The equalizer consumes `uPointerPosition` directly and performs the landscape-only scene→UV conversion documented as consumer defect S6 in scene-input.md (`packages/art-canvas/src/experiments/equalizer/fragment.glsl:52-54`).
 
 ### 6.4 randomart-ui — the Shadertoy scenario in production
 
-**Verified in code.** Randomart creates an adapter from the compiled source, physical container dimensions, and ordered active effects, recreating it whenever source, effect set, or dimensions change (`packages/randomart-ui/src/components/Scene.tsx:16-58`), and feeds the same two adapter properties to `GlazeCanvas` (`:60-65`). Its effect list is an ordered catalog (`packages/randomart-ui/src/postProcessing/effects.ts:13-35`) matching the adapter's declaration-order effect execution (`adapter.ts:64-78`). Known integration defects in that composition — paused reset (ST-D2), effect/source size mismatch (ST-D3), PNG export without effects (ST-D4) — are owned by shadertoy.md; the glaze scenario contains the correct paused-reset pattern (Section 3.3).
+**Verified in code.** Randomart creates an adapter from the compiled source, physical container dimensions, and ordered active effects, recreating it whenever source, effect set, or dimensions change (`packages/randomart-ui/src/components/Scene.tsx:16-58`), and feeds the same two adapter properties to `GlazeCanvas` (`:60-65`). Its effect list is an ordered catalog (`packages/randomart-ui/src/postProcessing/effects.ts:13-35`) matching the adapter's declaration-order effect execution (`adapter.ts:64-78`). Its independent PNG-export path also imports `wrapShadertoyFragment` directly (`packages/randomart-ui/src/renderer/renderOffscreen.ts:7,87-92`), the surface involved in ST-D4. Known integration defects in that composition — paused reset (ST-D2), effect/source size mismatch (ST-D3), PNG export without effects (ST-D4) — are owned by shadertoy.md; the glaze scenario contains the correct paused-reset pattern (Section 3.3).
 
 ### 6.5 Parallel structures that are **not** consumers
 
-- `packages/ui/src/scenarios/**` is an unrelated registry with the same naming (`Scenario`, `DEFAULT_SCENARIO_ENTRY`, `scenarioOptions`) for UI-package demos (`packages/ui/src/scenarios/registry.ts:12-53`); it imports nothing from `@repo/glaze`.
+- `packages/ui/src/scenarios/**` is an unrelated registry with the same naming (`Scenario`, `DEFAULT_SCENARIO_ENTRY`, `scenarioOptions`) for UI-package demos (`packages/ui/src/scenarios/registry.ts:12-71`); it imports nothing from `@repo/glaze`.
 - The Workbench's experiment registry (`apps/playground/src/registry.ts:34-150`) does not include glaze itself — the scenario app runs standalone via the package's own `dev` script (`packages/glaze/package.json:17-20`).
 - `packages/mol-demo` imports `@repo/glaze3d`, a different package.
 
@@ -572,14 +572,14 @@ Automa is effectively the productionized Conway scenario; any fix to SCN-2/SCN-5
 - **pipeline.md** (no scenario uses `rg32f`/`uploadResource`): confirmed by static search over `src/scenarios/**`; the only repository user is fracture's perturbation experiment (Section 6.2).
 - **time.md T2/T4** (tick cap discards): scenarios cannot observe the cap — SpeedLab's `uTickFlash` collapses any burst to a single frame flag (`speedlab/Scene.tsx:139`), and neither scenario's tick rate (8/s) approaches 8 per frame.
 - **scene-input.md S1/S2** (left-button gate, shared pointer state): the Conway brush inherits both — only button-0 presses paint (`Engine.ts:300-305`), and two simultaneous pointers would collapse into one segment because `Pointer` holds a single position pair (`Pointer.ts:16-18`).
-- **scene-input.md S3** (stale pointer after layout movement): relevant to Conway only while paused mid-stroke; the brush keeps using the last stored scene coordinates until a new pointer event, so a resize during a paused drag can paint at a shifted world position (**Interpretation**: follows from S3 + the brush transform; not separately reproduced).
+- **scene-input.md S3** (stale pointer after layout movement): relevant to Conway only while paused mid-stroke; the brush keeps using the last stored scene coordinates until a new pointer event, so a resize during a paused drag keeps painting at the same world position, which after the resize no longer lies under the cursor (**Interpretation**: follows from S3 + the brush transform; not separately reproduced).
 - **react-facade.md R3/R5/R9**: the scenarios avoid the recreation hazards by passing stable `useState` controllers; their explicit `style={{ display: 'block', width: '100%', height: '100%' }}` duplicates the GlazeCanvas default exactly (`GlazeCanvas.tsx:72-77`), so R9's custom-style hazard is not triggered.
 - **shadertoy.md ST-D1/ST-D2**: ST-D1 (reset leaves `iFrame`/delta) applies verbatim to this scenario; ST-D2 cites this scenario as the correct paused-reset pattern (`shadertoy/Controls.tsx:19-25`) — both are consistent with Section 3.3.
 - **uPointerPosition.md**: its consumer table lists the Conway brush as behavior-coupled to the scene convention (`uPointerPosition.md` §5); verified here at `conway/brush.glsl:35-40` — the brush mirrors `display.glsl`'s world transform, so any change to the pointer scale would move strokes on non-square canvases.
-- **react-facade.md §2.1** cites `packages/fracture/src/experiments/mandelbroot-naive/Experiment.tsx:17-33` for its `CameraControls` usage; the current file is 30 lines and the element sits at `:12-16,27` — a stale range for the reconciler to correct there (the claim itself holds).
+- **react-facade.md §2.1** now cites `packages/fracture/src/experiments/mandelbroot-naive/Experiment.tsx:13,15-29` for the provider and `:27` for `CameraControls`; the equivalent perturbation citation is `:50`. These ranges match the current files.
 
 ---
 
 ## Completion statement
 
-This report is complete: all five scenarios (Conway, Fractal, Shadertoy, SpeedLab, Post-process) are covered individually, including every shader file (`seed/brush/step/display/grid`), every inline shader, the registry, the app shell, and every control path; formulas are fenced; every `path:line` citation was checked against the current working tree; and only this file was written. **Principal verified defects**: SCN-1 (SpeedLab tick-interval slider mixes ms display with Hz application and is permanently clamped — Medium), SCN-2 (Conway's duplicated `GRID_SIZE` desyncs brush/grid from the texture if edited — Medium), plus eight Low-severity documentation/robustness findings (SCN-3 to SCN-10). No defect touches the Glaze library contract itself; the workbench's main structural risk is that its examples are untested (Section 7).
+This report is complete: all five scenarios (Conway, Fractal, Shadertoy, SpeedLab, Post-process) are covered individually, including every shader file (`seed/brush/step/display/grid`), every inline shader, the registry, the app shell, and every control path; formulas are fenced; every `path:line` citation was checked against the current working tree; and only this file was written. **Principal verified defects**: SCN-1 (SpeedLab tick-interval slider mixes ms display with Hz application and is permanently clamped — Medium), SCN-2 (Conway's duplicated `GRID_SIZE` desyncs brush/grid from the texture if edited — Low, latent and edit-triggered), plus eight Low-severity documentation/robustness findings (SCN-3 to SCN-10). No defect touches the Glaze library contract itself; the workbench's main structural risk is that its examples are untested (Section 7).

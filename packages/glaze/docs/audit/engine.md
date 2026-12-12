@@ -131,7 +131,7 @@ With a null clock, the first `start()` frame renders and then the scheduler slee
 1. `buildFrameContext(frame)` spreads the frame record, reads current canvas dimensions, and copies every controller leaf value into new objects (`packages/glaze/src/core/engine/Engine.ts:335-357`).
 2. `createFrameEnvironment(context)` creates standard uniforms from that snapshot, not directly from controllers (`packages/glaze/src/core/engine/Engine.ts:53-76`).
 3. `frameUniforms?.(context)` is called once, and its result is spread **over** the standard environment (`packages/glaze/src/core/engine/Engine.ts:320-324`). React documents this override order (`packages/glaze/src/react/types.ts:46-53`).
-4. `runtime.render(frame.ticksDue, environment)` executes the pipeline. Notice that tick count comes from the original `FrameInfo`, not from the callback-visible context (`packages/glaze/src/core/engine/Engine.ts:326`).
+4. `runtime.render(frame.ticksDue, environment)` executes the pipeline. The tick count expression reads the original `FrameInfo`, while `context.ticksDue` is identical by construction because the context spreads that frame; the callback cannot change either value (`packages/glaze/src/core/engine/Engine.ts:326,335-357`).
 5. Only after a successful pipeline return, `pointer.endFrame()` makes current pointer position the previous position for the next frame (`packages/glaze/src/core/engine/Engine.ts:327-328`, `packages/glaze/src/core/pointer/Pointer.ts:58-64`).
 6. Frame listeners receive the original `FrameInfo`, not the full `FrameContext` or environment (`packages/glaze/src/core/engine/Engine.ts:330-332`).
 
@@ -267,7 +267,7 @@ The default pan button is DOM button `1` (middle), default zoom factor is `1.1`,
 - `elapsedSeconds` / `uTime` is clock-controlled simulated time and can pause or run at another speed (`packages/glaze/src/core/time/Clock.ts:166-181`).
 - `uFrameDelta` is therefore not generally the derivative of `uTime`: at non-unit clock speed they differ, and an invalidated frame while paused can have positive real delta with frozen simulated time.
 - `frameIndex` / `uFrame` counts rendered frames, not ticks, and is not reset by `Engine.reset()`.
-- With the standard `Clock`, at most eight scheduled/manual ticks are delivered in one frame; excess accumulated scheduled ticks are discarded to avoid a catch-up spiral (`packages/glaze/src/core/time/Clock.ts:18-23,174-181,195-215`). Engine itself only forwards the resulting count.
+- With the standard `Clock`, at most eight combined scheduled and manual ticks are delivered in one frame. Excess accumulated scheduled ticks are discarded to avoid a catch-up spiral; when the combined total exceeds the cap, manual ticks already consumed from their queue can also be dropped (`packages/glaze/src/core/time/Clock.ts:18-23,168-181,195-215`). Engine itself only forwards the resulting count.
 
 ### 4.3 Standard uniforms
 
@@ -287,7 +287,7 @@ All standard values are created in `createFrameEnvironment` (`packages/glaze/src
 
 Numeric uploads select integer or floating WebGL calls from the active GLSL type, truncating numbers for integer types (`packages/glaze/src/core/pipeline/PipelineRuntime.ts:427-490`). Consumers must declare the expected vector width/type: WebGL type mismatch is not turned into a descriptive Engine exception. Randomart has a specific regression test because a wrong `uResolution` declaration otherwise causes `INVALID_OPERATION` and black/flat output (`packages/randomart-ui/src/postProcessing/effects.test.ts:7-18`).
 
-`uResolution` is global to the frame, even for an offscreen pass. The post-process scenario demonstrates the alternative for fixed `512 × 512` resources: its offscreen shaders hardcode `SIZE`, while only the screen display uses `uResolution` (`packages/glaze/src/scenarios/post-process/Scene.tsx:6-18,22-52,56-93`).
+`uResolution` is global to the frame, even for an offscreen pass. The post-process scenario demonstrates the alternative for fixed `512 × 512` resources: its offscreen shaders hardcode `SIZE`, while only the screen display uses `uResolution` (`packages/glaze/src/scenarios/post-process/Scene.tsx:6,16,31,42-54,56-93`).
 
 ### 4.4 Lifecycle contract
 
@@ -314,7 +314,7 @@ Severity reflects likely consumer impact, not certainty of author intent. Every 
 
 **Verified boundary.** React's `onError` wraps only `new Engine(...)`; it does not wrap RAF rendering or `engine.start()` (`packages/glaze/src/react/GlazeCanvas.tsx:35-54,56-68`).
 
-**Interpretation.** A single callback bug, duplicate uniform, or listener failure can freeze an otherwise running animation until some later external action happens to schedule work, with no routed diagnostic through `GlazeCanvas.onError`. This is the highest-priority defect because a configuration error becomes a stalled loop and an asynchronous uncaught exception. Missing tests are listed below.
+**Interpretation.** A single callback bug, duplicate uniform, or listener failure can freeze an otherwise running animation with no routed diagnostic through `GlazeCanvas.onError`. Recovery requires another call that reaches `scheduleNextFrame()`: an invalidation, or a clock notification while work remains, such as `play()`, `setSpeed(> 0)`, or `step()`. `start()` cannot recover because the stalled scheduler is still marked running. With a paused or null clock and no later invalidation, the stall is permanent (`packages/glaze/src/core/time/FrameScheduler.ts:39-64,84-95`). This is the highest-priority defect because a configuration error becomes a stalled loop and an asynchronous uncaught exception. Missing tests are listed below.
 
 ### F2 — Medium: uniform collisions fail late, on the first render
 
@@ -336,11 +336,11 @@ Severity reflects likely consumer impact, not certainty of author intent. Every 
 
 ### F5 — Medium: `uResolution` is not the current render-target resolution
 
-**Verified.** Frame width/height always come from the canvas (`packages/glaze/src/core/engine/Engine.ts:335-340`), while an offscreen viewport uses the target resource dimensions (`packages/glaze/src/core/pipeline/PipelineRuntime.ts:743-753`). Resource dimensions can differ greatly from the canvas. The fixed-size post-process example hardcodes its offscreen size instead of using `uResolution` (`packages/glaze/src/scenarios/post-process/Scene.tsx:6-18,22-52`).
+**Verified.** Frame width/height always come from the canvas (`packages/glaze/src/core/engine/Engine.ts:335-340`), while an offscreen viewport uses the target resource dimensions (`packages/glaze/src/core/pipeline/PipelineRuntime.ts:743-753`). Resource dimensions can differ greatly from the canvas. The fixed-size post-process example hardcodes its offscreen size instead of using `uResolution` (`packages/glaze/src/scenarios/post-process/Scene.tsx:6,16,31,42-54`).
 
 **Interpretation.** A generic offscreen shader using `gl_FragCoord.xy / uResolution` will normalize incorrectly unless resource and canvas sizes coincide. This is a coherent “canvas resolution” convention, but it is insufficiently named/documented for a multi-target pipeline. A target-size uniform or explicit shader constants are required for generic resource passes.
 
-### F6 — Medium: `reset()` is intentionally narrow but its name invites a broader reading
+### F6 — Low (design/policy gap): `reset()` is intentionally narrow but its name invites a broader reading
 
 **Verified.** Only init-pass state is re-armed (`packages/glaze/src/core/pipeline/PipelineRuntime.ts:573,601-608`). Clock, frame index, controllers, callback state, and data resources are untouched. The next frame still executes normal passes and due ticks. Existing consumers compensate according to their needs: Conway resets the simulation through its seed pass, whereas Shadertoy separately resets clock and adapter (`packages/glaze/src/scenarios/conway/Scene.tsx:22-36`, `packages/glaze/src/scenarios/shadertoy/Controls.tsx:19-25`).
 
@@ -455,10 +455,10 @@ Name-only `uTime`/`uResolution` matches in packages that do not import Glaze, su
 
 `CameraControls` internally calls `bindViewControls` (`packages/glaze/src/react/CameraControls.tsx:46-56`). Every external camera-binding consumer is:
 
-- Automa (`packages/automa/src/Experiment.tsx:77-84`);
-- naive Fracture (`packages/fracture/src/experiments/mandelbroot-naive/Experiment.tsx:28-33`);
-- perturbation Fracture (`packages/fracture/src/experiments/mandelbroot-pertubation/Experiment.tsx:51-56`);
-- Art Canvas Shader Drawing (`packages/art-canvas/src/experiments/shader-drawing/Experiment.tsx:53-56`).
+- Automa (`packages/automa/src/Experiment.tsx:74`);
+- naive Fracture (`packages/fracture/src/experiments/mandelbroot-naive/Experiment.tsx:27`);
+- perturbation Fracture (`packages/fracture/src/experiments/mandelbroot-pertubation/Experiment.tsx:50`);
+- Art Canvas Shader Drawing (`packages/art-canvas/src/experiments/shader-drawing/Experiment.tsx:50`).
 
 No external consumer overrides `panButton`, `zoomFactor`, or the `CameraControls.view` prop in the call sites above.
 

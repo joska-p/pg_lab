@@ -48,7 +48,7 @@ Terminology used below:
 
 ### 2.1 Package surface
 
-**Verified in code.** The package exposes the relevant modules through subpath wildcards: `./core/input/*`, `./core/pointer/*`, and `./core/view/*` (`packages/glaze/package.json:10-15`). The public-export smoke test resolves `InputManager`, `Pointer`, `View`, `screenToScene`, `clientToCanvasPoint`, `clientToScenePoint`, `clientDeltaToSceneDelta`, and `CameraControls` through package paths (`packages/glaze/src/tests/publicExports.test.ts:3-17`, `packages/glaze/src/tests/publicExports.test.ts:33-51`).
+**Verified in code.** The package exposes the relevant modules through subpath wildcards: `./core/input/*`, `./core/pointer/*`, and `./core/view/*` (`packages/glaze/package.json:10-15`). The public-export smoke test resolves `InputManager`, `Pointer`, `View`, `screenToScene`, `clientToCanvasPoint`, `clientToScenePoint`, `clientDeltaToSceneDelta`, and `CameraControls` through package paths (`packages/glaze/src/tests/publicExports.test.ts:3-18`, `packages/glaze/src/tests/publicExports.test.ts:33-53`).
 
 | Public object                                                                           | Contract                                                                                                                                                                                                                                            |
 | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -232,13 +232,13 @@ Source: `packages/glaze/src/core/engine/Engine.ts:53-76`, `packages/glaze/src/co
 
 **Verified in code.**
 
-| Frame          | Origin                             | Axis direction                                  | Unit/reference                                                                         |
-| -------------- | ---------------------------------- | ----------------------------------------------- | -------------------------------------------------------------------------------------- |
-| Client         | Browser viewport                   | x right, y down                                 | CSS pixels (`packages/glaze/src/core/view/coordinates.ts:20-30`)                       |
-| Canvas-local   | Canvas rectangle top-left          | x right, y down                                 | CSS pixels (`packages/glaze/src/core/view/coordinates.ts:20-30`)                       |
-| Scene          | Center of the canvas CSS rectangle | x right, y up                                   | `[-1, 1]` on the smaller CSS side (`packages/glaze/src/core/view/coordinates.ts:3-18`) |
-| Drawing buffer | Bottom-left for `gl_FragCoord`     | x right, y up                                   | Physical pixels (`packages/glaze/src/core/engine/Engine.ts:335-340`)                   |
-| World          | Experiment-defined                 | Same orientation as scene for the shaders below | Experiment units (`packages/glaze/src/scenarios/conway/display.glsl:12-17`)            |
+| Frame          | Origin                                                    | Axis direction                                  | Unit/reference                                                                                                                                              |
+| -------------- | --------------------------------------------------------- | ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Client         | Browser viewport                                          | x right, y down                                 | CSS pixels (`packages/glaze/src/core/view/coordinates.ts:20-30`)                                                                                            |
+| Canvas-local   | Canvas rectangle top-left                                 | x right, y down                                 | CSS pixels (`packages/glaze/src/core/view/coordinates.ts:20-30`)                                                                                            |
+| Scene          | Center of the canvas CSS rectangle                        | x right, y up                                   | `[-1, 1]` on the smaller CSS side (`packages/glaze/src/core/view/coordinates.ts:3-18`)                                                                      |
+| Drawing buffer | Bottom-left for `gl_FragCoord` (standard WebGL semantics) | x right, y up (standard WebGL semantics)        | Physical pixels (`packages/glaze/src/core/engine/Engine.ts:335-340`; y-up scene reconstruction at `packages/glaze/src/scenarios/conway/display.glsl:14-16`) |
+| World          | Experiment-defined                                        | Same orientation as scene for the shaders below | Experiment units (`packages/glaze/src/scenarios/conway/display.glsl:12-17`)                                                                                 |
 
 **Interpretation.** Scene coordinates are intentionally isotropic: one scene unit is the same number of CSS pixels in x and y. This is consistent with the square-grid, brush-distance, pan, and zoom code, but the code proves the convention rather than a written design decision.
 
@@ -352,6 +352,10 @@ Severity is a proposed interpretation of consumer impact, not a statement of aut
 **Verified in code.** The stored `Pointer` object is external to the Engine. Disposal detaches listeners but does not reset `pressed`, position, or previous position (`packages/glaze/src/core/engine/Engine.ts:268-283`, `packages/glaze/src/core/pointer/Pointer.ts:15-18`).
 
 **Interpretation — definite release-policy defect.** Browser non-button-change events conventionally carry `button = -1`, so a drag cancelled or ended by leaving the canvas can leave `uPointerPressed = 1` and continue painting at the stale segment. Even when a release does occur, moving outside the canvas without capture can miss further moves/up events. A persistent pointer passed to a replacement Engine can therefore start already pressed. This is most damaging for touch/stylus cancellation.
+
+**Verified in code.** The default canvas style has no `touch-action` declaration (`packages/glaze/src/react/GlazeCanvas.tsx:72-77`). The scenario stage is scrollable and likewise declares none; its `touchAction: 'none'` rule belongs only to the panel resize handle (`packages/ui/src/components/ExperimentLayout.tsx:40-56,112-141`). Pan's `preventDefault()` on pointer down does not establish a CSS touch-action policy (`packages/glaze/src/core/engine/Engine.ts:217-232`).
+
+**Interpretation — touch amplifier, not browser-validated.** On touch browsers that interpret a canvas drag as scrolling or pinch zoom, the gesture can end in `pointercancel`; combined with the button gate above, this makes the stuck-pressed path more likely and can prevent drawing or panning. The audit did not run a touch browser, so gesture frequency and exact cancellation behavior require platform validation.
 
 ### S2 — Medium: shared pointer state is not pointer-ID or primary-pointer scoped
 
@@ -498,7 +502,7 @@ No external direct import of `InputManager`, `Pointer`, or `coordinates` was fou
 - `Pointer` tests cover neutral initial state, defensive copying, previous-position retention through `endFrame`, press alignment, idempotent release, move deduplication, and unsubscribe (`packages/glaze/src/core/pointer/Pointer.test.ts:6-62`).
 - Coordinate tests cover landscape centering/y direction, zero-size viewport, rectangle offsets, and delta conversion including the null case (`packages/glaze/src/core/view/coordinates.test.ts:10-38`).
 - `View` tests cover initial-zoom validation, pan scaling, zoom-at-point, `maxZoom` clamping, reset copying, no-op suppression, and subscriptions (`packages/glaze/src/core/view/View.test.ts:6-73`).
-- Engine tests cover DPR snapshot uniforms, pointer routing/history, default wheel/pan, disabled controls, resize, view invalidation, and post-disposal no-ops (`packages/glaze/src/core/engine/Engine.test.ts:94-155`, `packages/glaze/src/core/engine/Engine.test.ts:157-211`, `packages/glaze/src/core/engine/Engine.test.ts:213-283`, `packages/glaze/src/core/engine/Engine.test.ts:285-321`, `packages/glaze/src/core/engine/Engine.test.ts:323-391`, `packages/glaze/src/core/engine/Engine.test.ts:393-410`).
+- Engine tests cover DPR snapshot uniforms, pointer routing/history, default wheel/pan, disabled controls, resize, frame-listener unsubscribe and public invalidation, view invalidation, and post-disposal no-ops (`packages/glaze/src/core/engine/Engine.test.ts:94-155`, `packages/glaze/src/core/engine/Engine.test.ts:157-211`, `packages/glaze/src/core/engine/Engine.test.ts:213-283`, `packages/glaze/src/core/engine/Engine.test.ts:285-321`, `packages/glaze/src/core/engine/Engine.test.ts:323-391`, `packages/glaze/src/core/engine/Engine.test.ts:393-410`).
 - `CameraControls` tests cover provider-view interaction, explicit-view precedence, and both controls disabled (`packages/glaze/src/react/CameraControls.test.tsx:38-147`).
 
 ### 7.2 Missing coverage
@@ -513,7 +517,7 @@ The following paths are not directly asserted. These are coverage observations, 
 - **View validation:** no invalid `maxZoom`, `maxZoom` below current zoom, non-finite `setCenter`, cursor/delta, or overflow/underflow edge test.
 - **Camera lifecycle:** no test for cancel/leave release of pan, active-drag unbind/dispose capture release, custom `panButton`, one-control-only configuration, invalid `zoomFactor`, wheel `deltaMode`/magnitude, or invalidation when the bound view differs from the constructor view.
 - **Frame history:** no test with multiple moves between frames, no movement between frames, a failed render before `endFrame`, or programmatic `Pointer.move()` outside `[-1, 1]` after manual normalization.
-- **Real platform behavior:** pointer capture, browser cancellation `button` values, touch gestures, and visual alignment after resize/scroll require browser validation; the current suites use jsdom and mocks (`packages/glaze/src/core/input/InputManager.test.ts:1`, `packages/glaze/src/core/engine/Engine.test.ts:30-52`).
+- **Real platform behavior:** pointer capture, browser cancellation `button` values, touch gestures and CSS `touch-action`, and visual alignment after resize/scroll require browser validation; the current suites use jsdom and mocks (`packages/glaze/src/core/input/InputManager.test.ts:1`, `packages/glaze/src/core/engine/Engine.test.ts:30-52`).
 
 ---
 
@@ -544,13 +548,14 @@ The root glossary already defines Pointer, Previous position, View, and Frame en
 7. Should wheel input consider magnitude/`deltaMode`, or is one step per nonzero event the desired interaction?
 8. Is the Equalizer's landscape-only conversion scheduled for correction, and would a shared GLSL scene-to-UV helper or `uPointerUv` be preferable?
 9. Should engine disposal release pointer pressed state and active capture, or are controllers entirely the external owner's responsibility?
+10. Should the canvas or stage set `touch-action: none` (or a narrower gesture policy) so touch drawing and panning can work, or is touch explicitly out of scope?
 
 ---
 
 ## 10. Cross-domain checks
 
 - **`uPointerPosition.md` reconciliation:** its full DOM → scene → uniform path, centered/y-up scene convention, landscape ranges, DPR independence, lack of smoothing, and "previous rendered frame" timing are confirmed by the current sources cited above. Its statement that no aspect multiplication is added later is confirmed by the direct `uniform2f` upload path. Its Equalizer portrait warning is confirmed as a real consumer defect. Its conclusion that the core uniform is a deliberate, coherent convention is supported by explicit JSDoc and tests; whether the isotropic motivation was an explicit design decision remains an author-only interpretation.
-- **Engine:** an exception during `frameUniforms`, pipeline rendering, or a frame listener skips `pointer.endFrame()` for that frame because it is called only after a successful `runtime.render()` (`packages/glaze/src/core/engine/Engine.ts:319-333`). The Engine audit's frame-exception finding therefore also affects pointer history.
+- **Engine:** an exception during `buildFrameContext`/`frameUniforms` or `runtime.render` skips `pointer.endFrame()` for that frame because it is called only after `runtime.render()` returns (`packages/glaze/src/core/engine/Engine.ts:320-328`). An exception in a frame listener runs after `endFrame()` and therefore does not affect pointer history, although it still skips scheduler rescheduling (`packages/glaze/src/core/engine/Engine.ts:326-332`).
 - **React:** provider/controller identity replacement can recreate default View/Pointer objects, as described in S10. That React-facing issue should be reconciled with the React facade audit rather than fixed as a `Pointer`/`View` bug.
 - **Pipeline:** offscreen target dimensions differ from `uResolution` (`packages/glaze/src/core/pipeline/PipelineRuntime.ts:743-753`). Automa's brush deliberately uses canvas-derived physical scale to map pointer world coordinates into state cells (`packages/automa/src/shaders/brush.glsl:29-34`); generic offscreen shaders must not assume `uResolution` is the active target size.
 - **Shadertoy:** there is currently no `iMouse` compatibility path to preserve (`packages/glaze/src/core/shadertoy/wrap.ts:10-28`, `packages/glaze/docs/notes/shadertoy-reference.md:53-58`).

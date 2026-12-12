@@ -23,13 +23,13 @@ With no effects, the source shader draws directly to the screen. With effects, i
 
 **Verified in code.** The package export map exposes every file below `@repo/glaze/core/shadertoy/*`; there is no single Shadertoy barrel export (`packages/glaze/package.json:6-15`). The public-export regression test imports both runtime functions through their package paths (`packages/glaze/src/tests/publicExports.test.ts:7-8,33-44`).
 
-| Public item                       | Import path and contract                                                                                                             | Exact evidence                                                                                          |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
-| `wrapShadertoyFragment(source)`   | `@repo/glaze/core/shadertoy/wrap`; returns a complete WebGL2 fragment shader as a string.                                            | `packages/glaze/src/core/shadertoy/wrap.ts:9-30`                                                        |
-| `createShadertoyAdapter(options)` | `@repo/glaze/core/shadertoy/adapter`; returns `{ description, frameUniforms, reset }`.                                               | `packages/glaze/src/core/shadertoy/adapter.ts:33-34,124-128`                                            |
-| `ShadertoyAdapterOptions`         | `fragmentShader` is required; `width`, `height`, `passId`, and `effects` are optional.                                               | `packages/glaze/src/core/shadertoy/types.ts:14-29`                                                      |
-| `ShadertoyEffect`                 | An effect is `{ id, fragmentShader }`. Its shader is already a complete Glaze/WebGL fragment shader, not another `mainImage` source. | `packages/glaze/src/core/shadertoy/types.ts:5-12`; `packages/glaze/src/core/shadertoy/adapter.ts:71-77` |
-| `ShadertoyAdapter`                | Holds a `PipelineDescription`, maps a `FrameContext` to numeric/tuple uniform values, and exposes `reset()`.                         | `packages/glaze/src/core/shadertoy/types.ts:31-35`; `packages/glaze/src/core/pipeline/Uniforms.ts:1-6`  |
+| Public item                       | Import path and contract                                                                                                             | Exact evidence                                                                                             |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| `wrapShadertoyFragment(source)`   | `@repo/glaze/core/shadertoy/wrap`; returns a complete WebGL2 fragment shader as a string.                                            | `packages/glaze/src/core/shadertoy/wrap.ts:9-30`                                                           |
+| `createShadertoyAdapter(options)` | `@repo/glaze/core/shadertoy/adapter`; returns `{ description, frameUniforms, reset }`.                                               | `packages/glaze/src/core/shadertoy/adapter.ts:33-34,124-128`                                               |
+| `ShadertoyAdapterOptions`         | `fragmentShader` is required; `width`, `height`, `passId`, and `effects` are optional.                                               | `packages/glaze/src/core/shadertoy/types.ts:14-29`                                                         |
+| `ShadertoyEffect`                 | An effect is `{ id, fragmentShader }`. Its shader is already a complete Glaze/WebGL fragment shader, not another `mainImage` source. | `packages/glaze/src/core/shadertoy/types.ts:5-12`; `packages/glaze/src/core/shadertoy/adapter.ts:71-77`    |
+| `ShadertoyAdapter`                | Holds a `PipelineDescription`, maps a `FrameContext` to numeric/tuple uniform values, and exposes `reset()`.                         | `packages/glaze/src/core/shadertoy/types.ts:31-35`; `packages/glaze/src/core/shadertoy/adapter.ts:124-128` |
 
 `width` and `height` are documented as canvas/intermediate-resource pixels and are required only when effects exist (`packages/glaze/src/core/shadertoy/types.ts:16-25`; `packages/glaze/src/core/shadertoy/adapter.ts:39-46`). `passId` defaults to `shadertoy-main`; effect pass IDs are `effect-${effect.id}` (`packages/glaze/src/core/shadertoy/adapter.ts:34,55-60,71-77`).
 
@@ -224,7 +224,7 @@ For local 2 January 2024 at 03:04:05.678, the test locks `[2024, 0, 2, 11045.678
 
 ### 3.7 Reset, disposal, and adapter recreation
 
-**Verified in code.** `adapter.reset()` resets **only** the three frame-rate-window variables (`packages/glaze/src/core/shadertoy/adapter.ts:118-122`). It does not reset the Clock, scheduler frame index, scheduler render timestamp, date, GPU resource, or pipeline description. `Engine.reset()` is unrelated: it re-arms generic pipeline `init` passes and invalidates (`packages/glaze/src/core/engine/Engine.ts:159-164`; `packages/glaze/src/core/pipeline/PipelineRuntime.ts:601-608`). The Shadertoy scenario composes Clock reset, adapter reset, and Engine invalidation explicitly (`packages/glaze/src/scenarios/shadertoy/Controls.tsx:19-25`).
+**Verified in code.** `adapter.reset()` resets **only** the three frame-rate-window variables (`packages/glaze/src/core/shadertoy/adapter.ts:118-122`). It does not reset the Clock, scheduler frame index, scheduler render timestamp, date, GPU resource, or pipeline description, and it does not itself request a frame; rendering still requires Clock activity or explicit invalidation. `Engine.reset()` is unrelated: it re-arms generic pipeline `init` passes and invalidates (`packages/glaze/src/core/engine/Engine.ts:159-164`; `packages/glaze/src/core/pipeline/PipelineRuntime.ts:601-608`). The Shadertoy scenario composes Clock reset, adapter reset, and Engine invalidation explicitly (`packages/glaze/src/scenarios/shadertoy/Controls.tsx:19-25`).
 
 When a React consumer supplies a new pipeline, `GlazeCanvas` destroys the old Engine and creates a new one because `pipeline` is an effect dependency (`packages/glaze/src/react/GlazeCanvas.tsx:29-45,63-70`). That creates new GPU resources and a new scheduler, whose frame index and previous render timestamp start fresh (`packages/glaze/src/core/time/FrameScheduler.ts:24-27`). A newly created adapter also restarts its frame-rate history. Controllers such as Clock come from the provider and need not be recreated, so elapsed `iTime` can continue across this reconstruction (`packages/glaze/src/react/GlazeCanvas.tsx:17-19,37-45`).
 
@@ -256,7 +256,7 @@ When a React consumer supplies a new pipeline, `GlazeCanvas` destroys the old En
 | Buffers A–D                    | **Unsupported compatibility gap**      | Explicitly excluded at reference lines 57-58. The custom `main` post-processing resource is not Shadertoy buffer semantics.                                                                                                                                           |
 | `Common`                       | **Unsupported compatibility gap**      | Explicitly excluded at reference lines 57-58. Shared text can only be manually included in each source string.                                                                                                                                                        |
 
-**Interpretation.** Unsupported names normally produce GLSL compilation errors when pasted source references them, because no compatibility declarations are emitted. This fail-fast behavior is preferable to silently supplying meaningless values, but the public API documentation should list the unsupported features as clearly as the internal note does.
+**Interpretation.** A reference to an undeclared unsupported name fails GLSL compilation. A pasted source can instead declare that name itself (for example `uniform vec4 iMouse;` or `uniform sampler2D iChannel0;`) and compile, but the adapter supplies no supported Shadertoy value or channel content for it (`packages/glaze/src/core/shadertoy/wrap.ts:13-18`; `packages/glaze/src/core/pipeline/PipelineRuntime.ts:524-543`). The public API documentation should list both the unsupported features and this declaration-versus-reference behavior as clearly as the internal note lists the scope.
 
 ### 4.2 Pixel, resolution, source, and effect conventions
 
@@ -289,9 +289,9 @@ Source: `packages/randomart-ui/src/components/Scene.tsx:17-37`. It observes cont
 
 **Interpretation.** **High** would mean a common crash, security problem, or broadly corrupted output; **Medium** means an observable wrong result or broken supported workflow; **Low** means a narrow edge case, misleading documentation, or weak diagnostic/test fidelity. No High-severity defect was established by this static audit.
 
-### 5.1 Definite defects
+### 5.1 Defects and compatibility-policy gaps
 
-#### ST-D1 — Medium: the Shadertoy scenario's “reset” does not restore playback frame or render delta
+#### ST-D1 — Low: the Shadertoy scenario's reset is a Clock/adapter-rate reset, not a full playback reset (policy gap)
 
 **Verified in code.** The reset button resets Clock and adapter rate history (`packages/glaze/src/scenarios/shadertoy/Controls.tsx:19-25`). Clock resets elapsed time, while adapter resets only frame-rate state (`packages/glaze/src/core/time/Clock.ts:157-164`; `packages/glaze/src/core/shadertoy/adapter.ts:118-122`). Neither can reset `FrameScheduler.frameIndex` or `lastRenderTimestampMilliseconds`; those fields are initialized at scheduler construction and thereafter only used to produce increasing frame indices and render deltas (`packages/glaze/src/core/time/FrameScheduler.ts:24-27,127-148`). Therefore, immediately after the scenario's reset:
 
@@ -305,7 +305,7 @@ iDate      = current local wall time
 
 The repository reference calls `iFrame` the “shader playback frame” (`packages/glaze/docs/notes/shadertoy-reference.md:9-10`).
 
-**Interpretation.** A shader driven by both `iTime` and `iFrame` does not return to its initial output when the user presses the scenario's Reset button. The current cosine scenario uses only `iTime`, so its visible demo hides the problem. A full playback reset needs an explicit scheduler reset/restart contract, or the UI/documentation must say that only time and frame-rate history are reset.
+**Interpretation.** A shader driven by both `iTime` and `iFrame` does not return to its initial output when the user presses the scenario's Reset button. The current cosine scenario uses only `iTime`, so its visible demo hides the distinction. The code establishes the behavior, but not that a full playback reset was intended; this is therefore a Low compatibility-policy gap rather than an established Medium implementation defect. A full playback reset would need an explicit scheduler reset/restart contract, or the UI/documentation must say that only time and frame-rate history are reset.
 
 #### ST-D2 — Medium: randomart Reset can leave a paused animated image unchanged
 
@@ -426,6 +426,7 @@ These require product intent rather than more code reading:
 3. Should randomart PNG export include active effects, or should it be labeled explicitly as source-only?
 4. Should editing source, toggling effects, or resizing preserve `iFrame` and frame-rate history while preserving `iTime`?
 5. Is the offscreen renderer permanently randomart-only, or should it become a second complete Shadertoy host with all six uniforms?
+6. Should unsupported but user-declared Shadertoy uniforms fail fast, be ignored, or be documented as zero/default compatibility behavior?
 
 ## 6. Exhaustive usages in other packages
 
@@ -460,12 +461,11 @@ These require product intent rather than more code reading:
 
 **Verified in code.**
 
-- `packages/ui/src/scenarios/randomart/RandomartPipeline.tsx:954-984` is educational UI explaining emission and displaying a `mainImage` example. It does not invoke Glaze.
-- `packages/ui/src/scenarios/randomart/randomartPipelineData.ts:167-183` stores a static example shader string with the same resolution formula. It is display data, not another adapter integration.
+- A current static search found no `@repo/glaze` import or adapter/wrapper invocation under `packages/ui`; unrelated scenario registries and display-only shader prose are not runtime consumers.
 - `packages/notebook/src/notes/captains-logs/logs/stardate-2026-321.tsx:12-19` is historical prose about randomart emitting Shadertoy GLSL, continuous `iTime`, and post-processing. It has no rendering role.
 - `packages/randomart-ui/README.md:59-77,112-123` documents live uniforms/effects, source copying, and PNG export. Its frame/effect description matches the graph, but its PNG match claim is ST-D4.
 
-**Interpretation.** The compatibility burden is currently narrow: randomart-core is the sole source generator, randomart-ui is the sole external adapter consumer and sole external wrapper consumer, and the `packages/ui`/notebook occurrences are documentary. Changes to wrapper syntax, resolution, or `iTime` would nevertheless affect both live rendering and PNG export; changes to effect `main`/`u_source` conventions would affect all three randomart effects and their README.
+**Interpretation.** The compatibility burden is currently narrow: randomart-core is the sole source generator, randomart-ui is the sole external adapter consumer and sole external wrapper consumer, and the notebook occurrence is documentary. Changes to wrapper syntax, resolution, or `iTime` would nevertheless affect both live rendering and PNG export; changes to effect `main`/`u_source` conventions would affect all three randomart effects and their README.
 
 ## 7. Glossary proposals
 
