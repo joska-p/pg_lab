@@ -74,14 +74,14 @@ export function Scenario({ selector }: ScenarioProps) {
                 </ControlSection>
             }
         >
-            <Stack gap="6">
+            <Stack gap="16">
                 <SectionHeading title="Components" />
 
                 <Card color={activeColor} background="soft" border="subtle">
-                    <Stack gap="4">
+                    <Stack gap="8">
                         <Text>Buttons &amp; Status</Text>
                         <Text variant="muted">Muted helper copy on the active tint.</Text>
-                        <Stack direction="horizontal" gap="3" alignItem="center">
+                        <Stack direction="horizontal" gap="8" alignItem="center">
                             <Button
                                 color={activeColor}
                                 background="solid"
@@ -107,7 +107,7 @@ export function Scenario({ selector }: ScenarioProps) {
                                 Ghost
                             </Button>
                         </Stack>
-                        <Stack direction="horizontal" gap="3" alignItem="center">
+                        <Stack direction="horizontal" gap="8" alignItem="center">
                             <Led color={activeColor} />
                             <Badge color={activeColor}>{activeColor}</Badge>
                             <Readout label="Slider" value={sliderValue} color={activeColor} />
@@ -117,9 +117,9 @@ export function Scenario({ selector }: ScenarioProps) {
                 </Card>
 
                 <Card color={activeColor} background="soft" border="subtle">
-                    <Stack gap="4">
+                    <Stack gap="16">
                         <Text>Form Controls</Text>
-                        <Grid columns="auto-fill" gap="4">
+                        <Grid columns="auto-fit" gap="16">
                             <Slider
                                 label="Slider"
                                 direction="vertical"
@@ -178,16 +178,16 @@ export function Scenario({ selector }: ScenarioProps) {
                                 disabled={isDisabled}
                                 onFile={(file) => setFileName(file.name)}
                             />
+                            <TextArea
+                                label="Text Area"
+                                value={textAreaValue}
+                                onValueChange={setTextAreaValue}
+                                disabled={isDisabled}
+                                invalid={isInvalid}
+                                errorMessage={isInvalid ? 'Invalid notes' : undefined}
+                            />
                         </Grid>
-                        <TextArea
-                            label="Text Area"
-                            value={textAreaValue}
-                            onValueChange={setTextAreaValue}
-                            disabled={isDisabled}
-                            invalid={isInvalid}
-                            errorMessage={isInvalid ? 'Invalid notes' : undefined}
-                        />
-                        <Stack direction="horizontal" justify="start" gap="8">
+                        <Stack direction="horizontal" justify="start" gap="16">
                             <Checkbox
                                 label="Checkbox"
                                 color={activeColor}
