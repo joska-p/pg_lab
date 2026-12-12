@@ -211,31 +211,33 @@ The pointer position at the previous frame, used for continuous strokes.
 **View**:
 A 2D zoom and pan transform.
 
-### Remediation validation
+### Remediation Validation
 
 **Evidence level**:
-One of four proof tiers for a remediation claim: **Contract test**, **Static check**, real GLSL compilation, or **Browser evidence**. Only **Browser evidence** proves pixels, drivers, or browser behavior.
+One of four labeled proof tiers for a remediation claim: **Contract test** (E1), **Static check** (E2), **Real GLSL compilation** (E3), or **Browser evidence** (E4), bound by the **Honesty rule**.
 _Avoid_: test coverage (ambiguous)
 
+**Honesty rule**:
+A remediation claim about pixels, drivers, real events, real timing, or physical gestures requires **Real GLSL compilation** or **Browser evidence**; **Contract tests** and **Static checks** never prove such behavior.
+
 **Contract test**:
-A suite run at the **Mock seam** that proves control flow, error paths, and accounting; never driver or browser behavior.
+The E1 evidence tier: a suite run at the **Mock seam** that proves control flow, error paths, and accounting; never driver or browser behavior.
 
 **Static check**:
-A typecheck, boundary lint, export assertion, or absence test; the evidence level proving migrations and removals are complete.
+The E2 evidence tier: a typecheck, boundary lint, export assertion, or **Absence test**; it proves migrations and removals are complete.
 
 **Mock seam**:
 The test boundary where real code runs against the WebGL2 mock instead of a real context.
 _Avoid_: mock test
 
+**Real GLSL compilation**:
+The E3 evidence tier: a real GLSL compiler runs on the exact production shader source.
+
 **Browser evidence**:
-Proof gathered from a real browser WebGL2 session, automated or human-judged, including programmatic pixel comparison.
+The E4 evidence tier: proof gathered from a real browser WebGL2 session, automated or human-judged, including programmatic pixel comparison.
 
-**Bounded claim**:
-A claim explicitly left unverified by the remediation, recorded with its reason in the **Validation report**.
-_Avoid_: deferred debt, known issue
-
-**Validation report**:
-The living document recording per-wave evidence, browser checklists, and **Bounded claims**.
+**Evidence infrastructure**:
+The shared tooling a remediation relies on for evidence: the **Mock seam**, **Absence tests**, CI test runs with a GLSL compiler, the automated browser harness, and the **Validation report**.
 
 **Evidence matrix**:
 The mapping from every audit item and decided contract to its **Evidence level** and proof artifact.
@@ -247,5 +249,12 @@ _Avoid_: impossible to test
 **Absence test**:
 A test that fails when a removed identifier reappears in workspace sources.
 
+**Bounded claim**:
+A claim explicitly left unverified by the remediation, recorded with its reason in the **Validation report**.
+_Avoid_: deferred debt, known issue
+
+**Validation report**:
+The living document recording per-wave evidence, browser checklists, and **Bounded claims**.
+
 **Wave gate**:
-The closure conditions a remediation wave must satisfy before the next wave starts.
+The closure conditions a remediation wave must satisfy.
