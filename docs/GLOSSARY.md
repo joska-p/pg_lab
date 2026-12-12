@@ -98,11 +98,23 @@ Code that uses a rendering toolkit (an Experiment, its UI, or a facade) and owns
 An object created outside the rendering canvas and shared with it, such as view, pointer, clock, or uniforms.
 _Avoid_: Controls (use `Controls` for UI components)
 
+**Controller override**:
+Provider configuration that supplies an external **Controller** or disables it; an omitted override uses the Provider's default **Controller**.
+
 **Frame**:
 One rendered output produced for a given state, with or without simulation ticks.
 
 **Frame scheduler**:
 The coordinator that decides when to produce a frame, on invalidation or when ticks are due.
+
+**Render on demand**:
+**Frame** production after invalidation or **Manual steps** while the **Clock** is paused or absent, rather than continuous presentation.
+
+**Canvas ownership**:
+A `GlazeCanvas`'s exclusive ownership of one Engine and its lifecycle. A `GlazeProvider` supports at most one canvas owner.
+
+**Engine recreation**:
+Replacement of an Engine with a new identity, fresh GPU resources, and a fresh presentation history; external **Controllers** survive only when their identities are retained.
 
 **Engine fault**:
 A contained canvas runtime failure that prevents further frames until explicit **Engine recovery** or disposal.
@@ -136,6 +148,9 @@ An offscreen texture or framebuffer, with or without feedback.
 
 **Pipeline**:
 A graph of passes described as data.
+
+**Pipeline reset**:
+Rearming of a **Pipeline**'s initialization passes without resetting its **Clock**, **Controllers**, presentation history, or uploaded data.
 
 **Brush pass**:
 An experiment-written pass that injects pointer input into a state resource.
