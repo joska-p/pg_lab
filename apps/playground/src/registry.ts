@@ -149,11 +149,11 @@ export const EXPERIMENT_ENTRIES = [
     },
     {
         id: 'ui-lib',
-        label: 'ui-li',
+        label: 'ui-lib',
         stageLabel: 'ui-lib',
         tint: 'orange',
         summary: 'Atelier de dev de la lib.',
-        mark: 'ui',
+        mark: 'ui-lib',
         load: () => import('@repo/ui/scenarios/Scenario'),
     },
 ] as const satisfies readonly ExperimentEntryDefinition[];
