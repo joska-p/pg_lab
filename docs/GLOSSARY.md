@@ -77,6 +77,18 @@ _Unit_: seconds
 The integer number of ticks to run for the current frame.
 _Range_: nonnegative integer
 
+**Manual step**:
+An explicitly requested **Tick** that remains queued until delivery, including while the **Clock** is paused.
+
+**Tick count**:
+The cumulative number of scheduled ticks and **Manual steps** delivered since construction or **Clock** reset.
+
+**Presentation delta**:
+The unscaled, unclamped real time between two rendered **Frames**, measured in seconds.
+
+**Presentation FPS**:
+The number of rendered **Frames** divided by real elapsed time over a measurement window; not a simulation tick rate.
+
 ### Rendering
 
 **Consumer**:
@@ -92,6 +104,15 @@ One rendered output produced for a given state, with or without simulation ticks
 **Frame scheduler**:
 The coordinator that decides when to produce a frame, on invalidation or when ticks are due.
 
+**Engine fault**:
+A contained canvas runtime failure that prevents further frames until explicit **Engine recovery** or disposal.
+
+**Engine recovery**:
+An explicit request to resume frame production after an **Engine fault**. A lost WebGL context instead requires a new Engine.
+
+**Engine disposal**:
+The terminal Engine lifecycle state in which public operations have no effect.
+
 **Invalidate**:
 To mark that a new frame should be produced.
 
@@ -106,6 +127,9 @@ The schedule determining when a pass runs: initialization, tick, or frame.
 
 **Target**:
 The destination of a pass: the screen or an offscreen resource.
+
+**Target resolution**:
+The physical width and height of the viewport into which a pass draws, distinct from the final canvas resolution.
 
 **Resource**:
 An offscreen texture or framebuffer, with or without feedback.
