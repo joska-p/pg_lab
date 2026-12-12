@@ -210,3 +210,29 @@ The pointer position at the previous frame, used for continuous strokes.
 
 **View**:
 A 2D zoom and pan transform.
+
+### Remediation validation
+
+**Evidence level**:
+One of four proof tiers for a remediation claim: **Contract test**, **Static check**, real GLSL compilation, or **Browser evidence**. Only **Browser evidence** proves pixels, drivers, or browser behavior.
+_Avoid_: test coverage (ambiguous)
+
+**Contract test**:
+A suite run at the **Mock seam** that proves control flow, error paths, and accounting; never driver or browser behavior.
+
+**Static check**:
+A typecheck, boundary lint, export assertion, or absence test; the evidence level proving migrations and removals are complete.
+
+**Mock seam**:
+The test boundary where real code runs against the WebGL2 mock instead of a real context.
+_Avoid_: mock test
+
+**Browser evidence**:
+Proof gathered from a real browser WebGL2 session, automated or human-judged, including programmatic pixel comparison.
+
+**Bounded claim**:
+A claim explicitly left unverified by the remediation, recorded with its reason in the **Validation report**.
+_Avoid_: deferred debt, known issue
+
+**Validation report**:
+The living document recording per-wave evidence, browser checklists, and **Bounded claims**.
