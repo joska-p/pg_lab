@@ -149,6 +149,10 @@ The physical width and height of the viewport into which a pass draws, distinct 
 **Resource**:
 An offscreen texture or framebuffer, with or without feedback.
 
+**Canvas-matched resource**:
+A **Resource** whose size follows the canvas drawing buffer across resizes.
+_Avoid_: screen-sized resource, canvas-sized target
+
 **Pipeline**:
 A graph of passes described as data.
 
@@ -157,6 +161,14 @@ Rearming of a **Pipeline**'s initialization passes without resetting its **Clock
 
 **Brush pass**:
 An experiment-written pass that injects pointer input into a state resource.
+
+**Shadertoy Image source**:
+A fragment shader in Shadertoy's minimal single-pass Image format; the only input the **Shadertoy wrapper** accepts.
+_Avoid_: Shadertoy shader (overpromises compatibility)
+
+**Shadertoy wrapper**:
+The pure string transform that wraps a **Shadertoy Image source** into a complete WebGL2 fragment shader by aliasing the core built-ins `uResolution`, `uTime`, `uFrameDelta`, and `uFrame` to the Shadertoy names `iResolution`, `iTime`, `iTimeDelta`, and `iFrame`.
+_Avoid_: Shadertoy adapter
 
 **Uniform**:
 A parameter value passed to a shader.
