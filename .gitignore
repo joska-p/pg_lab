@@ -1,6 +1,7 @@
 /.reports/
 /.playwright-mcp/
 /.scratch/
+/.pnpm-store/
 
 # Logs
 logs
