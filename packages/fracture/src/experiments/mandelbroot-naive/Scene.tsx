@@ -1,7 +1,7 @@
 import type { PipelineDescription } from '@repo/glaze/core/pipeline/types';
 import { GlazeCanvas } from '@repo/glaze/react/GlazeCanvas';
 
-import MANDELBROT_FRAGMENT_SHADER from './fragment-claude.glsl?raw';
+import MANDELBROT_FRAGMENT_SHADER from './fragment.glsl?raw';
 
 const FRACTAL_PIPELINE: PipelineDescription = {
     passes: [
