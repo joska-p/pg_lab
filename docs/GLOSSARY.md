@@ -236,3 +236,16 @@ _Avoid_: deferred debt, known issue
 
 **Validation report**:
 The living document recording per-wave evidence, browser checklists, and **Bounded claims**.
+
+**Evidence matrix**:
+The mapping from every audit item and decided contract to its **Evidence level** and proof artifact.
+
+**Unrepresentable**:
+Made impossible by construction through a decided contract, so only construction-time proof remains.
+_Avoid_: impossible to test
+
+**Absence test**:
+A test that fails when a removed identifier reappears in workspace sources.
+
+**Wave gate**:
+The closure conditions a remediation wave must satisfy before the next wave starts.
