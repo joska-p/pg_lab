@@ -115,6 +115,62 @@ test.describe('E4 input, geometry and DPR contracts (#27)', () => {
         expect(screenshot.endsWith('.png')).toBe(true);
     });
 
+    test('drives a touch stroke under touch-action none without cancellation', async ({ page }) => {
+        await page.goto('/');
+        const canvas = page.locator('canvas');
+        await expect(canvas).toHaveCount(1);
+        await resumeClock(page);
+
+        await page.evaluate(() => {
+            const target = document.querySelector('canvas');
+            target?.addEventListener(
+                'pointerdown',
+                (event) => {
+                    Reflect.set(window, 'e4TouchPointerId', event.pointerId);
+                    Reflect.set(window, 'e4TouchPointerType', event.pointerType);
+                },
+                { once: true },
+            );
+            target?.addEventListener('pointercancel', () => {
+                Reflect.set(window, 'e4TouchCancelled', true);
+            });
+        });
+
+        const box = await canvas.boundingBox();
+        if (!box) {
+            throw new Error('The canvas has no bounding box.');
+        }
+        const start = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+        const client = await page.context().newCDPSession(page);
+        await client.send('Input.dispatchTouchEvent', {
+            type: 'touchStart',
+            touchPoints: [{ x: start.x, y: start.y, id: 1 }],
+        });
+
+        const touchPointer = await page.evaluate(() => ({
+            pointerId: Reflect.get(window, 'e4TouchPointerId'),
+            pointerType: Reflect.get(window, 'e4TouchPointerType'),
+        }));
+        expect(touchPointer.pointerType).toBe('touch');
+        if (typeof touchPointer.pointerId !== 'number') {
+            throw new Error('No touch pointerdown reached the canvas.');
+        }
+        expect(await hasCanvasPointerCapture(page, touchPointer.pointerId)).toBe(true);
+
+        await client.send('Input.dispatchTouchEvent', {
+            type: 'touchMove',
+            touchPoints: [{ x: start.x + 50, y: start.y + 30, id: 1 }],
+        });
+        await page.waitForTimeout(150);
+        expect(await page.evaluate(() => Reflect.get(window, 'e4TouchCancelled'))).toBeUndefined();
+        expect(await hasCanvasPointerCapture(page, touchPointer.pointerId)).toBe(true);
+
+        await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        await expect
+            .poll(async () => hasCanvasPointerCapture(page, touchPointer.pointerId))
+            .toBe(false);
+    });
+
     test('prevents the default wheel step on nonzero deltas only', async ({ page }) => {
         await page.goto('/');
         await expect(page.locator('canvas')).toHaveCount(1);

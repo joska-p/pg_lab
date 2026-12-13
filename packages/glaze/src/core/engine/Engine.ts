@@ -145,10 +145,16 @@ export class Engine {
     private faulted = false;
     private contextLost = false;
     private reportingFault = false;
-    /** Canvas-owned active contact, shared by the drawing stroke and pan (#27). */
-    private activePointerId: number | null = null;
+    /**
+     * Canvas-owned active contact, shared by the drawing stroke and pan (#27). This field is the
+     * single source of truth for which contact is active; `owner` identifies the behavior that
+     * opened it (the drawing token below, or a per-binding pan token).
+     */
+    private activePointer: { readonly id: number; readonly owner: object } | null = null;
+    private readonly drawingPointerOwner = {};
     private lastRect: RectSnapshot | null = null;
-    private dprQuery: MediaQueryList | null = null;
+    private devicePixelRatioQuery: MediaQueryList | null = null;
+    private geometryCheckHandle: number | null = null;
 
     constructor(options: EngineOptions) {
         const { canvas, pipeline, uniforms, clock, view, pointer, frameUniforms, onError } =
@@ -267,13 +273,24 @@ export class Engine {
         }
     }
 
+    /** Coalesces bursts of scroll/resize events into one geometry re-read per frame. */
     private readonly handleObservedGeometryChange = (): void => {
-        this.resize();
+        if (this.disposed || this.geometryCheckHandle !== null) {
+            return;
+        }
+        if (typeof globalThis.requestAnimationFrame !== 'function') {
+            this.resize();
+            return;
+        }
+        this.geometryCheckHandle = globalThis.requestAnimationFrame(() => {
+            this.geometryCheckHandle = null;
+            this.resize();
+        });
     };
 
     private readonly handleDevicePixelRatioChange = (): void => {
-        const query = this.dprQuery;
-        this.dprQuery = null;
+        const query = this.devicePixelRatioQuery;
+        this.devicePixelRatioQuery = null;
         if (query) {
             query.removeEventListener('change', this.handleDevicePixelRatioChange);
         }
@@ -298,8 +315,12 @@ export class Engine {
             capture: true,
         });
         globalThis.removeEventListener('resize', this.handleObservedGeometryChange);
-        const query = this.dprQuery;
-        this.dprQuery = null;
+        if (this.geometryCheckHandle !== null) {
+            globalThis.cancelAnimationFrame?.(this.geometryCheckHandle);
+            this.geometryCheckHandle = null;
+        }
+        const query = this.devicePixelRatioQuery;
+        this.devicePixelRatioQuery = null;
         if (query) {
             query.removeEventListener('change', this.handleDevicePixelRatioChange);
         }
@@ -312,16 +333,26 @@ export class Engine {
         const query = globalThis.matchMedia(
             `(resolution: ${globalThis.devicePixelRatio || 1}dppx)`,
         );
-        this.dprQuery = query;
+        this.devicePixelRatioQuery = query;
         query.addEventListener('change', this.handleDevicePixelRatioChange);
+    }
+
+    private ownsActivePointer(owner: object, pointerId: number): boolean {
+        return this.activePointer?.owner === owner && this.activePointer.id === pointerId;
+    }
+
+    private releaseCaptureIfHeld(pointerId: number): void {
+        if (this.canvas.hasPointerCapture(pointerId)) {
+            this.canvas.releasePointerCapture(pointerId);
+        }
     }
 
     /** Releases only state created by this canvas's listeners: the active contact and capture. */
     private endActivePointerStroke(): void {
-        const pointerId = this.activePointerId;
-        this.activePointerId = null;
-        if (pointerId !== null && this.canvas.hasPointerCapture(pointerId)) {
-            this.canvas.releasePointerCapture(pointerId);
+        const active = this.activePointer;
+        this.activePointer = null;
+        if (active) {
+            this.releaseCaptureIfHeld(active.id);
         }
         this.pointer?.release();
     }
@@ -425,7 +456,7 @@ export class Engine {
         }
 
         const unsubscribes: (() => void)[] = [];
-        let activePointerId: number | null = null;
+        const panPointerOwner = {};
 
         if (enableZoom) {
             unsubscribes.push(
@@ -457,19 +488,18 @@ export class Engine {
                     if (
                         event.button !== panButton ||
                         !event.isPrimary ||
-                        this.activePointerId !== null
+                        this.activePointer !== null
                     ) {
                         return;
                     }
                     event.preventDefault();
-                    activePointerId = event.pointerId;
-                    this.activePointerId = event.pointerId;
+                    this.activePointer = { id: event.pointerId, owner: panPointerOwner };
                     lastClientX = event.clientX;
                     lastClientY = event.clientY;
                     this.canvas.setPointerCapture(event.pointerId);
                 }),
                 this.inputManager.subscribePointerMove((event) => {
-                    if (event.pointerId !== activePointerId) {
+                    if (!this.ownsActivePointer(panPointerOwner, event.pointerId)) {
                         return;
                     }
                     const sceneDelta = clientDeltaToSceneDelta(
@@ -486,18 +516,12 @@ export class Engine {
                 }),
                 this.inputManager.subscribePointerUp((event) => {
                     // Every terminal event ends the pan, with no gate on the button value.
-                    if (event.pointerId !== activePointerId) {
+                    if (!this.ownsActivePointer(panPointerOwner, event.pointerId)) {
                         return;
                     }
-                    activePointerId = null;
-                    if (this.activePointerId === event.pointerId) {
-                        this.activePointerId = null;
-                    }
-                    if (
-                        event.type !== 'lostpointercapture' &&
-                        this.canvas.hasPointerCapture(event.pointerId)
-                    ) {
-                        this.canvas.releasePointerCapture(event.pointerId);
+                    this.activePointer = null;
+                    if (event.type !== 'lostpointercapture') {
+                        this.releaseCaptureIfHeld(event.pointerId);
                     }
                 }),
             );
@@ -513,13 +537,10 @@ export class Engine {
                     this.unsubscribes.splice(registrationIndex, 1);
                 }
             }
-            const pointerId = activePointerId;
-            activePointerId = null;
-            if (pointerId !== null && this.activePointerId === pointerId) {
-                this.activePointerId = null;
-            }
-            if (pointerId !== null && this.canvas.hasPointerCapture(pointerId)) {
-                this.canvas.releasePointerCapture(pointerId);
+            if (this.activePointer?.owner === panPointerOwner) {
+                const pointerId = this.activePointer.id;
+                this.activePointer = null;
+                this.releaseCaptureIfHeld(pointerId);
             }
         };
         this.unsubscribes.push(unbind);
@@ -569,23 +590,21 @@ export class Engine {
 
         if (this.pointer) {
             const pointer = this.pointer;
-            let drawingPointerId: number | null = null;
             this.unsubscribes.push(
                 pointer.subscribe(() => {
                     this.requestInvalidate();
                 }),
                 this.inputManager.subscribePointerDown((event) => {
-                    if (!event.isPrimary || event.button !== 0 || this.activePointerId !== null) {
+                    if (!event.isPrimary || event.button !== 0 || this.activePointer !== null) {
                         return;
                     }
-                    drawingPointerId = event.pointerId;
-                    this.activePointerId = event.pointerId;
+                    this.activePointer = { id: event.pointerId, owner: this.drawingPointerOwner };
                     pointer.press(clientPointOf(event));
                     this.canvas.setPointerCapture(event.pointerId);
                 }),
                 this.inputManager.subscribePointerMove((event) => {
-                    if (this.activePointerId !== null) {
-                        if (event.pointerId === this.activePointerId) {
+                    if (this.activePointer) {
+                        if (event.pointerId === this.activePointer.id) {
                             pointer.move(clientPointOf(event));
                         }
                         return;
@@ -596,27 +615,22 @@ export class Engine {
                 }),
                 this.inputManager.subscribePointerUp((event) => {
                     // Every terminal event ends the stroke, with no gate on the button value.
-                    if (drawingPointerId !== null) {
-                        if (event.pointerId !== drawingPointerId) {
+                    const active = this.activePointer;
+                    if (active?.owner === this.drawingPointerOwner) {
+                        if (event.pointerId !== active.id) {
                             return;
                         }
-                        drawingPointerId = null;
-                        if (this.activePointerId === event.pointerId) {
-                            this.activePointerId = null;
-                        }
+                        this.activePointer = null;
                         pointer.release();
                         if (event.type === 'pointerleave') {
                             pointer.leave();
                         }
-                        if (
-                            event.type !== 'lostpointercapture' &&
-                            this.canvas.hasPointerCapture(event.pointerId)
-                        ) {
-                            this.canvas.releasePointerCapture(event.pointerId);
+                        if (event.type !== 'lostpointercapture') {
+                            this.releaseCaptureIfHeld(event.pointerId);
                         }
                         return;
                     }
-                    if (event.type === 'pointerleave' && event.isPrimary) {
+                    if (event.type === 'pointerleave' && event.isPrimary && active === null) {
                         pointer.leave();
                     }
                 }),

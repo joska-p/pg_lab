@@ -197,13 +197,13 @@ An observable experiment parameter whose updates invalidate the frame.
 Per-render uniform values (resolution, time, frame index, view, pointer) derived from the current frame context without persisting or notifying.
 
 **Pointer**:
-A controller holding current and previous pointer positions in scene coordinates along with primary-button state.
+A controller holding current and previous pointer positions in client coordinates (plus presence), along with primary-button state. The Engine converts the history to scene coordinates at frame time with the current canvas rectangle.
+
+**Pointer presence**:
+Whether a pointer is currently over the canvas, exposed as the `uPointerPresent` built-in so shaders can distinguish an absent pointer from a position at the center.
 
 **Active pointer**:
 The primary contact whose events drive the **Pointer** while a stroke is active; other contacts are ignored.
-
-**Pointer presence**:
-Whether a pointer is currently over the canvas, exposed so shaders can distinguish an absent pointer from a position at the center.
 
 **Previous position**:
 The pointer position at the previous frame, used for continuous strokes.

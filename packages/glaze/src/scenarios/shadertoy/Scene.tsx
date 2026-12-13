@@ -24,7 +24,6 @@ export function Scene({ adapter }: SceneProps) {
                 pipeline={adapter.description}
                 frameUniforms={adapter.frameUniforms}
                 onError={(error) => setErrorMessage(error.message)}
-                style={{ display: 'block', width: '100%', height: '100%', touchAction: 'none' }}
             />
             {errorMessage && (
                 <div

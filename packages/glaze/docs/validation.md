@@ -207,15 +207,17 @@ change (resize, scroll, layout movement) reprojects both together and invalidate
 explicit on the controller and exposed as the reserved built-in `uPointerPresent` (`0`/`1`,
 supplied only with a bound `Pointer`); `uPointerPosition` stays `(0, 0)` while absent. The
 Engine owns DPR monitoring (drawing buffer re-evaluated when rounded physical dimensions
-change), geometry observation, and context-loss detection, completing W1's path; React keeps
-only the CSS `ResizeObserver` bridge to `engine.resize()`. `View` validates all numerics with
+change), event-driven geometry observation (capture-phase scroll, window resize, and DPR media
+changes, coalesced to one geometry re-read per frame; a following frame always converts with the
+then-current rectangle), and context-loss detection, completing W1's path; React keeps only the
+CSS `ResizeObserver` bridge to `engine.resize()`. `View` validates all numerics with
 argument errors; `zoomFactor` (finite, > 1) and `panButton` (nonnegative integer, never `0`
 with a bound Pointer) validate at binding; the wheel keeps one sign-based step per nonzero
 event, non-passive with `preventDefault()`, documented as the intended feel. Scene coordinates
 remain the only core convention, with the canonical scene-to-UV GLSL formula documented in
 `core/view/coordinates.ts` and the README (no `uPointerUv`). The default canvas style gains
 `touch-action: none`, replaceable through the documented style-replacement contract; the five
-Glaze scenarios carry it explicitly since their styles replace the default. Consumers: the
+Glaze scenarios dropped their identical explicit styles and rely on that default. Consumers: the
 Equalizer pointer readout now labels client pixels (`pointer.position` semantics changed from
 scene to client); Automa/Conway shaders keep consuming the scene-coordinate built-ins unchanged.
 
@@ -238,9 +240,11 @@ passes unchanged. Typechecking covers art-canvas, automa, fracture, and randomar
 - [x] Pointer sequences with `pointercancel` (`button = -1`) and capture loss: a trusted
       left-button stroke captures natively and releases on `pointerup`; synthetic
       `pointercancel` (`button = -1`) and `lostpointercapture` reach the canvas without wedging
-      the next trusted stroke; computed `touch-action` is `none`. Stroke-end semantics on
-      terminals are proven at E1 (the browser cannot synthesize a real cancellation). Date:
-      2026-12-13 GPU: SwiftShader (headless Chromium, software WebGL2) Captures:
+      the next trusted stroke; computed `touch-action` is `none`; a CDP touch stroke
+      (`touchStart`/`touchMove`/`touchEnd`, `pointerType: touch`) holds capture through the move
+      without `pointercancel` and releases on end. Stroke-end semantics on terminals are proven
+      at E1 (the browser cannot synthesize a real cancellation). Date: 2026-12-13 GPU:
+      SwiftShader (headless Chromium, software WebGL2) Captures:
       `e2e/artifacts/input-contracts-stroke.png`
 - [x] Sign-based wheel with `preventDefault`: a nonzero synthetic wheel is prevented, a zero
       delta is not. Hover presence under the cursor is proven at E1 only (no scenario surface

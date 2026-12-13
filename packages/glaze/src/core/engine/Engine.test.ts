@@ -906,7 +906,6 @@ describe('Engine pointer contracts (#27)', () => {
         rect.width = 400;
         rect.height = 400;
         window.dispatchEvent(new Event('scroll'));
-        expect(frames.pendingCallbackCount).toBe(1);
         mock.uniformUploads.length = 0;
         frames.runNext(16);
         expect(
@@ -940,8 +939,12 @@ describe('Engine pointer contracts (#27)', () => {
         rect.left = 50;
         rect.top = 20;
         window.dispatchEvent(new Event('scroll'));
+        // The observed change is coalesced into one geometry check on the next frame…
+        frames.runNext(16);
+        // …which invalidates, waking the on-demand Engine.
         expect(frames.pendingCallbackCount).toBe(1);
 
+        frames.runNext(32);
         engine.dispose();
     });
 

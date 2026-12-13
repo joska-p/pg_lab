@@ -13,8 +13,8 @@ import type { Point2D, ViewportSize } from './types.ts';
  * shader's responsibility, with this canonical formula (no `uPointerUv` built-in exists):
  *
  * ```glsl
- * vec2 pointerUv = 0.5 + 0.5 * uPointerPosition
- *     - (min(uResolution.x, uResolution.y) / uResolution);
+ * vec2 pointerUv = 0.5
+ *     + 0.5 * uPointerPosition * (min(uResolution.x, uResolution.y) / uResolution);
  * ```
  */
 
