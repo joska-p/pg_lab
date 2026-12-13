@@ -1,3 +1,4 @@
+import { ListenerRegistry } from '../listeners.ts';
 import type { Point2D, ViewChangeListener, ViewOptions } from './types.ts';
 
 const DEFAULT_CENTER: Point2D = { x: 0, y: 0 };
@@ -10,7 +11,7 @@ const DEFAULT_ZOOM = 1;
 export class View {
     private readonly initialCenter: Point2D;
     private readonly initialZoom: number;
-    private readonly listeners = new Set<ViewChangeListener>();
+    private readonly listeners = new ListenerRegistry<ViewChangeListener>();
     private readonly maxZoom: number;
     private currentCenter: Point2D;
     private currentZoom: number;
@@ -80,16 +81,10 @@ export class View {
         this.notifyListeners();
     }
 
-    readonly subscribe = (listener: ViewChangeListener): (() => void) => {
-        this.listeners.add(listener);
-        return () => {
-            this.listeners.delete(listener);
-        };
-    };
+    readonly subscribe = (listener: ViewChangeListener): (() => void) =>
+        this.listeners.subscribe(listener);
 
     private notifyListeners(): void {
-        for (const listener of this.listeners) {
-            listener();
-        }
+        this.listeners.notify();
     }
 }

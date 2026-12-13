@@ -12,7 +12,8 @@
         "./core/pointer/*": "./src/core/pointer/*.ts",
         "./core/shadertoy/*": "./src/core/shadertoy/*.ts",
         "./core/time/*": "./src/core/time/*.ts",
-        "./core/view/*": "./src/core/view/*.ts"
+        "./core/view/*": "./src/core/view/*.ts",
+        "./core/errors": "./src/core/errors.ts"
     },
     "scripts": {
         "dev": "vp dev",

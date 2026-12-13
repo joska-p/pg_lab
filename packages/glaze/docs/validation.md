@@ -110,9 +110,44 @@ skipped. The Pages deploy of the same commit also succeeded.
 **Gate.** E1 #23 matrix block; E2 typecheck/boundaries/exports; E4 real RAF
 cadence and coalescence observed at least once.
 
+**Delivered.** Contained, phase-annotated faults (`construction`, `setup`,
+`resize`, `frame`, `context-loss`) as `GlazeFault` (core/errors) reported
+through the latest `GlazeCanvas.onError`; throwing handlers propagate without
+recursion and leave the Engine faulted; one report per fault episode with
+listener failures aggregated into it; a failed frame does not advance
+`frameIndex` (the scheduler swallows faults already contained by their owner)
+and pointer history advances only after successful pipeline rendering; frames
+are not transactions (consumed time/ticks and GPU writes are not rolled back);
+atomic construction and setup with exhaustive, reverse-order rollback whose
+cleanup failures are retained on the fault; idempotent disposal attempting
+every cleanup step and aggregating failures; uniform post-disposal no-ops on
+Engine and PipelineRuntime (including `render`, uploads, subscriptions);
+isolated listeners via a shared registry on Clock, Uniforms, EngineStore,
+View, Pointer, InputManager, and Engine frame listeners — stable rounds,
+deferred additions, removal-before-turn, independent registrations for the
+same function, `AggregateError` outside canvas-owned operations; frozen
+`FrameInfo`/`FrameContext` snapshots (nested view/pointer included);
+`webglcontextlost` interception with `context-loss` reporting and permanent
+fault (detection completion remains W3); no public Engine `stop()`.
+
+**E1.** The #23 matrix block is covered in `Clock.test.ts`,
+`Uniforms.test.ts`, `EngineStore.test.ts`, `FrameScheduler.test.ts`,
+`Engine.test.ts` (frame/resize/context-loss episodes, rollback with a failing
+binding, disposal, snapshots), `PipelineRuntime.behavior.test.ts`
+(post-disposal no-ops), and `GlazeCanvas.test.tsx` (latest-handler routing).
+Workspace `vp test` green and `vp check` (typecheck, lint, boundaries,
+exports) green on 2026-12-13. Post-disposal `PipelineRuntime.render` changed
+from throwing to no-op per #23 (P5), pinned by its behavior suite.
+
 **E4 checklist.**
 
-- [ ] Real RAF cadence and coalescence observed. Date: — GPU: — Captures: —
+- [x] Real RAF cadence and coalescence observed. Date: 2026-12-13 GPU:
+      SwiftShader (headless Chromium, software WebGL2) Captures: —
+      `e2e/rafCadence.e2e.ts` samples the real presentation clock for ~700 ms:
+      monotonic timestamps at bounded (~60 Hz) intervals, and three
+      same-task rAF requests coalescing into one frame's callbacks. The first
+      interval may absorb headless startup work (bounded at 250 ms); later
+      intervals are bounded at 100 ms.
 
 ## W2 — React ownership, identity, and publication
 

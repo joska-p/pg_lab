@@ -123,4 +123,39 @@ describe('Clock', () => {
         clock.play();
         expect(listener).toHaveBeenCalledTimes(3);
     });
+    it('isolates listener failures, aggregates them after the round, and keeps rounds stable', () => {
+        const clock = new Clock({ paused: true });
+        const calls: string[] = [];
+        let unsubscribeSecond: (() => void) | null = null;
+        clock.subscribe(() => {
+            calls.push('first');
+            clock.subscribe(() => calls.push('late'));
+            unsubscribeSecond?.();
+            throw new Error('boom');
+        });
+        unsubscribeSecond = clock.subscribe(() => calls.push('second'));
+        clock.subscribe(() => calls.push('third'));
+        let caught: unknown;
+        try {
+            clock.play();
+        } catch (error) {
+            caught = error;
+        }
+        expect(calls).toEqual(['first', 'third']);
+        expect(caught).toBeInstanceOf(AggregateError);
+        expect((caught as AggregateError).errors).toHaveLength(1);
+        calls.length = 0;
+        expect(() => clock.pause()).toThrow(AggregateError);
+        expect(calls).toContain('late');
+    });
+
+    it('registers the same listener independently per subscription', () => {
+        const clock = new Clock({ paused: true });
+        const listener = vi.fn<() => void>();
+        const unsubscribeFirst = clock.subscribe(listener);
+        clock.subscribe(listener);
+        unsubscribeFirst();
+        clock.play();
+        expect(listener).toHaveBeenCalledTimes(1);
+    });
 });

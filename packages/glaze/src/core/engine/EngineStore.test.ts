@@ -40,3 +40,19 @@ describe('EngineStore', () => {
         expect(listener).toHaveBeenCalledTimes(3);
     });
 });
+
+describe('EngineStore listener contract', () => {
+    it('runs every listener despite failures and throws AggregateError after publishing', () => {
+        const store = new EngineStore();
+        const engine = {} as Engine;
+        const calls: string[] = [];
+        store.subscribe(() => {
+            calls.push('a');
+            throw new Error('a-boom');
+        });
+        store.subscribe(() => calls.push('b'));
+        expect(() => store.publish(engine)).toThrow(AggregateError);
+        expect(calls).toEqual(['a', 'b']);
+        expect(store.get()).toBe(engine);
+    });
+});

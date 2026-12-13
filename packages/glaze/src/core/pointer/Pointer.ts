@@ -1,3 +1,4 @@
+import { ListenerRegistry } from '../listeners.ts';
 import type { Point2D } from '../view/types.ts';
 import type { PointerChangeListener } from './types.ts';
 
@@ -16,7 +17,7 @@ export class Pointer {
     private currentPosition: Point2D = INITIAL_POSITION;
     private currentPreviousPosition: Point2D = INITIAL_POSITION;
     private currentPressed = false;
-    private readonly listeners = new Set<PointerChangeListener>();
+    private readonly listeners = new ListenerRegistry<PointerChangeListener>();
 
     get position(): Point2D {
         return this.currentPosition;
@@ -63,16 +64,10 @@ export class Pointer {
         this.currentPreviousPosition = this.currentPosition;
     }
 
-    readonly subscribe = (listener: PointerChangeListener): (() => void) => {
-        this.listeners.add(listener);
-        return () => {
-            this.listeners.delete(listener);
-        };
-    };
+    readonly subscribe = (listener: PointerChangeListener): (() => void) =>
+        this.listeners.subscribe(listener);
 
     private notifyListeners(): void {
-        for (const listener of this.listeners) {
-            listener();
-        }
+        this.listeners.notify();
     }
 }

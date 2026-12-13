@@ -1,5 +1,6 @@
 import { Engine } from '@repo/glaze/core/engine/Engine';
 import { EngineStore } from '@repo/glaze/core/engine/EngineStore';
+import { GlazeFault } from '@repo/glaze/core/errors';
 import { InputManager } from '@repo/glaze/core/input/InputManager';
 import { PipelineRuntime } from '@repo/glaze/core/pipeline/PipelineRuntime';
 import { Uniforms } from '@repo/glaze/core/pipeline/Uniforms';
@@ -33,6 +34,7 @@ import { describe, expect, it } from 'vite-plus/test';
 describe('public package exports', () => {
     it('resolves every documented entry point', () => {
         const runtimeExports = [
+            GlazeFault,
             Engine,
             EngineStore,
             InputManager,

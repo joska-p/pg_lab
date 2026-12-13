@@ -1,3 +1,4 @@
+import { GlazeFault } from '../errors.ts';
 import { Clock } from './Clock.ts';
 import type { ClockStep } from './Clock.ts';
 import type { FrameInfo, FrameSchedulerOptions } from './types.ts';
@@ -124,13 +125,24 @@ export class FrameScheduler {
         // Remis à zéro avant onFrame pour conserver une éventuelle invalidation déclenchée pendant le rendu.
         this.dirty = false;
 
-        this.onFrame({
-            timestampMilliseconds,
-            deltaSeconds,
-            elapsedSeconds,
-            ticksDue,
-            frameIndex: this.frameIndex,
-        });
+        try {
+            this.onFrame(
+                Object.freeze({
+                    timestampMilliseconds,
+                    deltaSeconds,
+                    elapsedSeconds,
+                    ticksDue,
+                    frameIndex: this.frameIndex,
+                }),
+            );
+        } catch (error) {
+            // A contained fault was already reported by its owner: swallow it here so it does
+            // not escape the animation-frame callback, but do not advance frameIndex.
+            if (error instanceof GlazeFault && error.contained) {
+                return;
+            }
+            throw error;
+        }
 
         this.frameIndex += 1;
     }

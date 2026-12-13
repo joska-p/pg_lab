@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from 'react';
 
 import type { EngineStore } from '../core/engine/EngineStore.ts';
 import type { FrameContext } from '../core/engine/types.ts';
+import type { GlazeFault } from '../core/errors.ts';
 import type { PipelineDescription } from '../core/pipeline/types.ts';
 import type { Uniforms, UniformValue } from '../core/pipeline/Uniforms.ts';
 import type { Pointer } from '../core/pointer/Pointer.ts';
@@ -50,7 +51,11 @@ export interface GlazeCanvasProps {
      * rendered frame, before the render; its result is merged over the standard environment.
      */
     readonly frameUniforms?: (context: FrameContext) => Record<string, UniformValue>;
-    readonly onError?: (error: Error) => void;
+    /**
+     * Receives every contained canvas-owned fault, annotated with its lifecycle phase (#23). A
+     * throwing handler propagates its own error without recursive invocation.
+     */
+    readonly onError?: (fault: GlazeFault) => void;
     readonly className?: string;
     readonly style?: CSSProperties;
 }

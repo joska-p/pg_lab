@@ -609,7 +609,7 @@ export class PipelineRuntime {
 
     render(ticksDue: number, environment: Record<string, UniformValue> = {}): void {
         if (this.disposed) {
-            throw new Error('PipelineRuntime has been disposed and can no longer render.');
+            return;
         }
 
         for (const name of Object.keys(environment)) {
@@ -640,8 +640,17 @@ export class PipelineRuntime {
             return;
         }
         this.disposed = true;
-        this.unsubscribeUniforms();
-        this.releaseGpuResources();
+        const errors: Error[] = [];
+        for (const step of [this.unsubscribeUniforms, () => this.releaseGpuResources()]) {
+            try {
+                step();
+            } catch (error) {
+                errors.push(error instanceof Error ? error : new Error(String(error)));
+            }
+        }
+        if (errors.length > 0) {
+            throw new AggregateError(errors, 'PipelineRuntime disposal failed.');
+        }
     }
 
     uploadResource(id: string, data: Float32Array, width: number, height: number): void {

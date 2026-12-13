@@ -10,39 +10,33 @@
  * distincte (bouton, molette, nombre de doigts…). Glaze n'arbitre jamais entre deux abonnés sur la
  * même entrée ; c'est la responsabilité du consumer.
  */
+import { ListenerRegistry } from '../listeners.ts';
+
 export type WheelHandler = (event: WheelEvent) => void;
 export type PointerHandler = (event: PointerEvent) => void;
 
 export class InputManager {
     private readonly canvas: HTMLCanvasElement;
 
-    private readonly wheelHandlers = new Set<WheelHandler>();
-    private readonly pointerDownHandlers = new Set<PointerHandler>();
-    private readonly pointerMoveHandlers = new Set<PointerHandler>();
-    private readonly pointerUpHandlers = new Set<PointerHandler>();
+    private readonly wheelHandlers = new ListenerRegistry<WheelHandler>();
+    private readonly pointerDownHandlers = new ListenerRegistry<PointerHandler>();
+    private readonly pointerMoveHandlers = new ListenerRegistry<PointerHandler>();
+    private readonly pointerUpHandlers = new ListenerRegistry<PointerHandler>();
 
     private readonly handleWheel = (event: WheelEvent): void => {
-        for (const handler of this.wheelHandlers) {
-            handler(event);
-        }
+        this.wheelHandlers.notify(event);
     };
 
     private readonly handlePointerDown = (event: PointerEvent): void => {
-        for (const handler of this.pointerDownHandlers) {
-            handler(event);
-        }
+        this.pointerDownHandlers.notify(event);
     };
 
     private readonly handlePointerMove = (event: PointerEvent): void => {
-        for (const handler of this.pointerMoveHandlers) {
-            handler(event);
-        }
+        this.pointerMoveHandlers.notify(event);
     };
 
     private readonly handlePointerUp = (event: PointerEvent): void => {
-        for (const handler of this.pointerUpHandlers) {
-            handler(event);
-        }
+        this.pointerUpHandlers.notify(event);
     };
 
     constructor(canvas: HTMLCanvasElement) {
@@ -72,26 +66,17 @@ export class InputManager {
 
     /** S'abonne aux événements de molette. Retourne le désabonnement. */
     subscribeWheel(handler: WheelHandler): () => void {
-        this.wheelHandlers.add(handler);
-        return () => {
-            this.wheelHandlers.delete(handler);
-        };
+        return this.wheelHandlers.subscribe(handler);
     }
 
     /** S'abonne aux événements `pointerdown`. Retourne le désabonnement. */
     subscribePointerDown(handler: PointerHandler): () => void {
-        this.pointerDownHandlers.add(handler);
-        return () => {
-            this.pointerDownHandlers.delete(handler);
-        };
+        return this.pointerDownHandlers.subscribe(handler);
     }
 
     /** S'abonne aux événements `pointermove`. Retourne le désabonnement. */
     subscribePointerMove(handler: PointerHandler): () => void {
-        this.pointerMoveHandlers.add(handler);
-        return () => {
-            this.pointerMoveHandlers.delete(handler);
-        };
+        return this.pointerMoveHandlers.subscribe(handler);
     }
 
     /**
@@ -99,10 +84,7 @@ export class InputManager {
      * désabonnement.
      */
     subscribePointerUp(handler: PointerHandler): () => void {
-        this.pointerUpHandlers.add(handler);
-        return () => {
-            this.pointerUpHandlers.delete(handler);
-        };
+        return this.pointerUpHandlers.subscribe(handler);
     }
 
     /** Détache tous les écouteurs DOM et vide les abonnements. */

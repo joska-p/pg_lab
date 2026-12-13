@@ -1,4 +1,7 @@
+import { GlazeFault, flattenErrors, toError } from '../errors.ts';
+import type { GlazeFaultPhase } from '../errors.ts';
 import { InputManager } from '../input/InputManager.ts';
+import { ListenerRegistry } from '../listeners.ts';
 import { PipelineRuntime } from '../pipeline/PipelineRuntime.ts';
 import type { PipelineDescription } from '../pipeline/types.ts';
 import type { Uniforms, UniformValue } from '../pipeline/Uniforms.ts';
@@ -29,6 +32,11 @@ export interface EngineOptions {
     readonly view: View | null;
     readonly pointer: Pointer | null;
     readonly frameUniforms?: (context: FrameContext) => Record<string, UniformValue> | undefined;
+    /**
+     * Latest canvas-owned fault handler (#23). When absent, faults propagate through the caller (or
+     * the asynchronous channel that invoked the operation).
+     */
+    readonly onError?: (fault: GlazeFault) => void;
 }
 
 function readPointerPosition(canvas: HTMLCanvasElement, event: PointerEvent): Point2D {
@@ -90,70 +98,174 @@ export class Engine {
     private readonly frameUniforms?: (
         context: FrameContext,
     ) => Record<string, UniformValue> | undefined;
-    private readonly frameListeners = new Set<(frame: FrameInfo) => void>();
+    private readonly frameListeners = new ListenerRegistry<(frame: FrameInfo) => void>();
     private readonly unsubscribes: (() => void)[] = [];
+    private readonly onError?: (fault: GlazeFault) => void;
     private disposed = false;
+    private faulted = false;
+    private contextLost = false;
+    private reportingFault = false;
 
     constructor(options: EngineOptions) {
-        const { canvas, pipeline, uniforms, clock, view, pointer, frameUniforms } = options;
-
-        syncCanvasDrawingBuffer(canvas);
-
-        const gl = canvas.getContext('webgl2');
-        if (!gl) {
-            throw new Error('Unable to initialize a WebGL2 context.');
-        }
+        const { canvas, pipeline, uniforms, clock, view, pointer, frameUniforms, onError } =
+            options;
 
         this.canvas = canvas;
         this.view = view;
         this.pointer = pointer;
         this.frameUniforms = frameUniforms;
-        this.inputManager = new InputManager(canvas);
+        this.onError = onError;
 
+        let phase: GlazeFaultPhase = 'construction';
+        let inputManager: InputManager | null = null;
         let runtime: PipelineRuntime | null = null;
+        let scheduler: FrameScheduler | null = null;
+        const cleanups: (() => void)[] = [];
+
         try {
+            syncCanvasDrawingBuffer(canvas);
+
+            const gl = canvas.getContext('webgl2');
+            if (!gl) {
+                throw new Error('Unable to initialize a WebGL2 context.');
+            }
+
+            inputManager = new InputManager(canvas);
+            this.inputManager = inputManager;
+            cleanups.push(() => inputManager?.dispose());
+
             runtime = new PipelineRuntime({
                 gl,
                 description: pipeline,
                 uniforms,
-                onInvalidate: () => this.scheduler.invalidate(),
+                onInvalidate: () => this.requestInvalidate(),
             });
             this.runtime = runtime;
+            cleanups.push(() => runtime?.dispose());
 
-            this.scheduler = new FrameScheduler({
+            scheduler = new FrameScheduler({
                 clock,
                 onFrame: (frame) => this.renderFrame(frame),
             });
-        } catch (error) {
-            runtime?.dispose();
-            this.inputManager.dispose();
-            throw error;
-        }
+            this.scheduler = scheduler;
+            cleanups.push(() => scheduler?.dispose());
 
-        this.bindControllers();
+            phase = 'setup';
+            canvas.addEventListener('webglcontextlost', this.handleContextLost);
+            cleanups.push(() =>
+                canvas.removeEventListener('webglcontextlost', this.handleContextLost),
+            );
+            this.bindControllers();
+        } catch (error) {
+            const cleanupErrors: Error[] = [];
+            for (const unsubscribe of this.unsubscribes) {
+                try {
+                    unsubscribe();
+                } catch (cleanupError) {
+                    cleanupErrors.push(toError(cleanupError));
+                }
+            }
+            this.unsubscribes.length = 0;
+            for (const cleanup of [...cleanups].reverse()) {
+                try {
+                    cleanup();
+                } catch (cleanupError) {
+                    cleanupErrors.push(toError(cleanupError));
+                }
+            }
+            if (cleanupErrors.length > 0) {
+                throw new GlazeFault(phase, error, cleanupErrors);
+            }
+            throw error instanceof GlazeFault ? error : new GlazeFault(phase, error);
+        }
     }
 
+    private readonly handleContextLost = (event: Event): void => {
+        event.preventDefault();
+        if (this.disposed || this.contextLost) {
+            return;
+        }
+        this.contextLost = true;
+        this.enterFault('context-loss', new Error('WebGL context lost.'));
+    };
+
     start(): void {
-        if (this.disposed) {
+        if (this.disposed || this.contextLost) {
+            return;
+        }
+        if (this.faulted) {
+            this.faulted = false;
+            this.scheduler.start();
             return;
         }
         this.scheduler.start();
     }
 
     resize(): void {
-        if (this.disposed) {
+        if (this.disposed || this.faulted || this.contextLost) {
             return;
         }
-        if (syncCanvasDrawingBuffer(this.canvas)) {
-            this.scheduler.invalidate();
+        try {
+            if (syncCanvasDrawingBuffer(this.canvas)) {
+                this.scheduler.invalidate();
+            }
+        } catch (error) {
+            this.enterFault('resize', error);
         }
     }
 
     invalidate(): void {
-        if (this.disposed) {
+        if (this.disposed || this.contextLost) {
+            return;
+        }
+        if (this.faulted) {
+            // Only explicit consumer invalidate()/start() recovers a fault (#23).
+            this.faulted = false;
+            this.scheduler.start();
             return;
         }
         this.scheduler.invalidate();
+    }
+
+    /** Internal invalidation path: never recovers a faulted Engine. */
+    private requestInvalidate(): void {
+        if (this.disposed || this.faulted || this.contextLost) {
+            return;
+        }
+        this.scheduler.invalidate();
+    }
+
+    /**
+     * Enters a fault episode: stops scheduling, then reports exactly once through the latest
+     * `onError`. Without a handler — or when the handler itself throws — the fault (or the handler
+     * error) propagates to the caller without recursive handler invocation.
+     */
+    private enterFault(phase: GlazeFaultPhase, cause: unknown, propagateContained = false): void {
+        const alreadyFaulted = this.faulted;
+        this.faulted = true;
+        this.scheduler.stop();
+        const fault =
+            cause instanceof GlazeFault
+                ? cause
+                : new GlazeFault(phase, cause, flattenErrors(cause).slice(1));
+        if (alreadyFaulted || this.reportingFault) {
+            return;
+        }
+        if (!this.onError) {
+            throw fault;
+        }
+        this.reportingFault = true;
+        try {
+            this.onError(fault);
+        } finally {
+            this.reportingFault = false;
+        }
+        fault.contained = true;
+        if (propagateContained) {
+            // Frame faults rethrow so the scheduler can withhold frameIndex advancement;
+            // the scheduler swallows contained faults.
+            throw fault;
+        }
     }
 
     reset(): void {
@@ -164,10 +276,10 @@ export class Engine {
     }
 
     readonly subscribeFrame = (listener: (frame: FrameInfo) => void): (() => void) => {
-        this.frameListeners.add(listener);
-        return () => {
-            this.frameListeners.delete(listener);
-        };
+        if (this.disposed) {
+            return () => {};
+        }
+        return this.frameListeners.subscribe(listener);
     };
 
     uploadResource(id: string, data: Float32Array, width: number, height: number): void {
@@ -271,22 +383,33 @@ export class Engine {
         }
         this.disposed = true;
 
+        const errors: Error[] = [];
+        const attempt = (step: () => void): void => {
+            try {
+                step();
+            } catch (error) {
+                errors.push(toError(error));
+            }
+        };
         for (const unsubscribe of this.unsubscribes) {
-            unsubscribe();
+            attempt(unsubscribe);
         }
         this.unsubscribes.length = 0;
+        attempt(() => this.canvas.removeEventListener('webglcontextlost', this.handleContextLost));
         this.frameListeners.clear();
-
-        this.inputManager.dispose();
-        this.scheduler.dispose();
-        this.runtime.dispose();
+        attempt(() => this.inputManager.dispose());
+        attempt(() => this.scheduler.dispose());
+        attempt(() => this.runtime.dispose());
+        if (errors.length > 0) {
+            throw new AggregateError(errors, 'Engine disposal failed.');
+        }
     }
 
     private bindControllers(): void {
         if (this.view) {
             this.unsubscribes.push(
                 this.view.subscribe(() => {
-                    this.scheduler.invalidate();
+                    this.requestInvalidate();
                 }),
             );
         }
@@ -295,7 +418,7 @@ export class Engine {
             const pointer = this.pointer;
             this.unsubscribes.push(
                 pointer.subscribe(() => {
-                    this.scheduler.invalidate();
+                    this.requestInvalidate();
                 }),
                 this.inputManager.subscribePointerDown((event) => {
                     if (event.button !== 0) {
@@ -317,42 +440,52 @@ export class Engine {
     }
 
     private renderFrame(frame: FrameInfo): void {
-        const context = this.buildFrameContext(frame);
-        const environment = {
-            ...createFrameEnvironment(context),
-            ...this.frameUniforms?.(context),
-        };
+        try {
+            const context = this.buildFrameContext(frame);
+            const environment = {
+                ...createFrameEnvironment(context),
+                ...this.frameUniforms?.(context),
+            };
 
-        this.runtime.render(frame.ticksDue, environment);
-        // Reset previousPosition only after the render pass reads the current frame stroke.
-        this.pointer?.endFrame();
+            this.runtime.render(frame.ticksDue, environment);
+            // Pointer history advances only after successful pipeline rendering (#23).
+            this.pointer?.endFrame();
 
-        for (const listener of this.frameListeners) {
-            listener(frame);
+            const listenerErrors = this.frameListeners.notifyCollect(frame);
+            if (listenerErrors.length > 0) {
+                throw new AggregateError(listenerErrors, 'Frame listener notification failed.');
+            }
+        } catch (error) {
+            this.enterFault('frame', error, true);
         }
     }
 
     private buildFrameContext(frame: FrameInfo): FrameContext {
-        return {
+        const view = this.view
+            ? Object.freeze({
+                  center: Object.freeze({ x: this.view.center.x, y: this.view.center.y }),
+                  zoom: this.view.zoom,
+              })
+            : null;
+        const pointer = this.pointer
+            ? Object.freeze({
+                  position: Object.freeze({
+                      x: this.pointer.position.x,
+                      y: this.pointer.position.y,
+                  }),
+                  previousPosition: Object.freeze({
+                      x: this.pointer.previousPosition.x,
+                      y: this.pointer.previousPosition.y,
+                  }),
+                  pressed: this.pointer.pressed,
+              })
+            : null;
+        return Object.freeze({
             ...frame,
             width: this.canvas.width,
             height: this.canvas.height,
-            view: this.view
-                ? { center: { x: this.view.center.x, y: this.view.center.y }, zoom: this.view.zoom }
-                : null,
-            pointer: this.pointer
-                ? {
-                      position: {
-                          x: this.pointer.position.x,
-                          y: this.pointer.position.y,
-                      },
-                      previousPosition: {
-                          x: this.pointer.previousPosition.x,
-                          y: this.pointer.previousPosition.y,
-                      },
-                      pressed: this.pointer.pressed,
-                  }
-                : null,
-        };
+            view,
+            pointer,
+        });
     }
 }

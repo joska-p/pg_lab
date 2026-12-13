@@ -34,3 +34,18 @@ describe('Uniforms', () => {
         expect(listener).toHaveBeenCalledTimes(1);
     });
 });
+
+describe('Uniforms listener contract', () => {
+    it('runs every listener despite failures and throws AggregateError after the round', () => {
+        const uniforms = new Uniforms();
+        const calls: string[] = [];
+        uniforms.onChange(() => {
+            calls.push('a');
+            throw new Error('a-boom');
+        });
+        uniforms.onChange(() => calls.push('b'));
+        expect(() => uniforms.set('uX', 1)).toThrow(AggregateError);
+        expect(calls).toEqual(['a', 'b']);
+        expect(uniforms.get('uX')).toBe(1);
+    });
+});

@@ -1,3 +1,5 @@
+import { ListenerRegistry } from '../listeners.ts';
+
 /** A value held by an uniform. */
 export type UniformValue =
     | number
@@ -14,7 +16,7 @@ export type UniformChangeListener = () => void;
  */
 export class Uniforms {
     private readonly values = new Map<string, UniformValue>();
-    private readonly listeners = new Set<UniformChangeListener>();
+    private readonly listeners = new ListenerRegistry<UniformChangeListener>();
 
     constructor(initialValues: Record<string, UniformValue> = {}) {
         for (const [name, value] of Object.entries(initialValues)) {
@@ -38,15 +40,10 @@ export class Uniforms {
     }
 
     onChange(listener: UniformChangeListener): () => void {
-        this.listeners.add(listener);
-        return () => {
-            this.listeners.delete(listener);
-        };
+        return this.listeners.subscribe(listener);
     }
 
     private notifyListeners(): void {
-        for (const listener of this.listeners) {
-            listener();
-        }
+        this.listeners.notify();
     }
 }

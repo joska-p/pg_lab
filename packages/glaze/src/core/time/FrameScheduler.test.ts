@@ -197,3 +197,30 @@ describe('FrameScheduler', () => {
         expect(scheduler.isRunning).toBe(false);
     });
 });
+
+describe('FrameScheduler fault semantics', () => {
+    it('does not advance frameIndex when onFrame throws, and freezes the frame snapshot', () => {
+        const frames = createFrameQueue();
+        const seen: FrameInfo[] = [];
+        let failures = 1;
+        const scheduler = new FrameScheduler({
+            clock: null,
+            onFrame: (frame) => {
+                seen.push(frame);
+                if (failures > 0) {
+                    failures -= 1;
+                    throw new Error('frame-boom');
+                }
+            },
+            requestFrame: frames.requestFrame,
+            cancelFrame: frames.cancelFrame,
+        });
+        scheduler.start();
+        expect(() => frames.runNext(0)).toThrow(/frame-boom/);
+        expect(Object.isFrozen(seen[0])).toBe(true);
+        scheduler.invalidate();
+        frames.runNext(16);
+        expect(seen[1]?.frameIndex).toBe(0);
+        scheduler.dispose();
+    });
+});

@@ -14,6 +14,8 @@ export interface ClockStep {
 
 export type ClockChangeListener = () => void;
 
+import { ListenerRegistry } from '../listeners.ts';
+
 /**
  * Plafond de sécurité limitant le nombre de ticks exécutés sur une seule frame afin d'éviter la
  * spirale de la mort lors d'un ralentissement ou d'un retour d'onglet.
@@ -49,7 +51,7 @@ export class Clock {
     private tickCountValue = 0;
     private pendingStepTicks = 0;
     private lastTimestampMilliseconds: number | null = null;
-    private readonly listeners = new Set<ClockChangeListener>();
+    private readonly listeners = new ListenerRegistry<ClockChangeListener>();
 
     constructor(options: ClockOptions = {}) {
         this.tickIntervalValue = normalizePositive(
@@ -89,12 +91,8 @@ export class Clock {
         return this.pendingStepTicks > 0;
     }
 
-    readonly subscribe = (listener: ClockChangeListener): (() => void) => {
-        this.listeners.add(listener);
-        return () => {
-            this.listeners.delete(listener);
-        };
-    };
+    readonly subscribe = (listener: ClockChangeListener): (() => void) =>
+        this.listeners.subscribe(listener);
 
     pause(): void {
         if (this.pausedValue) {
@@ -224,8 +222,6 @@ export class Clock {
     }
 
     private notifyListeners(): void {
-        for (const listener of this.listeners) {
-            listener();
-        }
+        this.listeners.notify();
     }
 }

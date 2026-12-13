@@ -178,3 +178,43 @@ describe('GlazeCanvas', () => {
         consoleError.mockRestore();
     });
 });
+
+describe('GlazeCanvas fault routing (#23)', () => {
+    it('routes a frame fault to the latest onError handler with phase frame', () => {
+        vi.stubGlobal('devicePixelRatio', 1);
+        const frames = installAnimationFrames();
+        installCanvas(createMockWebGl2().gl);
+        const first = vi.fn<(error: Error) => void>();
+        const latest = vi.fn<(error: Error) => void>();
+        let fail = false;
+        const { rerender } = render(
+            <Harness
+                showCanvas={true}
+                onError={first}
+                frameUniforms={() => {
+                    if (fail) {
+                        throw new Error('frame-boom');
+                    }
+                    return { uRevision: 1 };
+                }}
+            />,
+        );
+        rerender(
+            <Harness
+                showCanvas={true}
+                onError={latest}
+                frameUniforms={() => {
+                    if (fail) {
+                        throw new Error('frame-boom');
+                    }
+                    return { uRevision: 1 };
+                }}
+            />,
+        );
+        fail = true;
+        frames.runNext(0);
+        expect(first).not.toHaveBeenCalled();
+        expect(latest).toHaveBeenCalledTimes(1);
+        expect(latest.mock.calls[0]?.[0]).toMatchObject({ phase: 'frame' });
+    });
+});

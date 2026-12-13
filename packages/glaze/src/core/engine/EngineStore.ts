@@ -1,3 +1,4 @@
+import { ListenerRegistry } from '../listeners.ts';
 import type { Engine } from './Engine.ts';
 
 /**
@@ -7,16 +8,11 @@ import type { Engine } from './Engine.ts';
  */
 export class EngineStore {
     private engine: Engine | null = null;
-    private readonly listeners = new Set<() => void>();
+    private readonly listeners = new ListenerRegistry<() => void>();
 
     readonly get = (): Engine | null => this.engine;
 
-    readonly subscribe = (listener: () => void): (() => void) => {
-        this.listeners.add(listener);
-        return () => {
-            this.listeners.delete(listener);
-        };
-    };
+    readonly subscribe = (listener: () => void): (() => void) => this.listeners.subscribe(listener);
 
     publish(engine: Engine): void {
         if (this.engine === engine) {
@@ -35,8 +31,6 @@ export class EngineStore {
     }
 
     private notifyListeners(): void {
-        for (const listener of this.listeners) {
-            listener();
-        }
+        this.listeners.notify();
     }
 }

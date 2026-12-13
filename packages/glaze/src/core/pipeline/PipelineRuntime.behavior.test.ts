@@ -341,7 +341,7 @@ describe('PipelineRuntime resources and lifecycle', () => {
         runtime.dispose();
     });
 
-    it('releases every GPU resource exactly once and rejects rendering after disposal', () => {
+    it('releases every GPU resource exactly once and makes rendering after disposal a no-op', () => {
         const { runtime, deletions } = createRuntime({
             resources: [{ id: 'state', width: 1, height: 1, wrap: 'clamp' }],
             passes: [{ id: 'draw', cadence: 'frame', fragmentShader: '', target: 'screen' }],
@@ -357,7 +357,7 @@ describe('PipelineRuntime resources and lifecycle', () => {
         expect(deletions.framebuffers).toHaveLength(2);
         expect(new Set(deletions.framebuffers).size).toBe(2);
         expect(deletions.vertexArrays).toHaveLength(1);
-        expect(() => runtime.render(0)).toThrow(/has been disposed/);
+        expect(() => runtime.render(0)).not.toThrow();
     });
 
     it('cleans up allocated resources when shader compilation fails', () => {

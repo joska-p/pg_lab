@@ -1,12 +1,9 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 
 import { Engine } from '../core/engine/Engine.ts';
+import { GlazeFault, toError } from '../core/errors.ts';
 import { useEngineStore, useGlazeControllers } from './hooks.ts';
 import type { GlazeCanvasProps } from './types.ts';
-
-function toError(value: unknown): Error {
-    return value instanceof Error ? value : new Error(String(value));
-}
 
 /**
  * Thin React adapter over `Engine`. Controllers come from `<GlazeProvider>`; the canvas owns its
@@ -42,13 +39,23 @@ export function GlazeCanvas(props: GlazeCanvasProps) {
                 view,
                 pointer,
                 frameUniforms: (context) => frameUniformsRef.current?.(context),
+                onError: (fault) => {
+                    const handler = onErrorRef.current;
+                    if (!handler) {
+                        throw fault;
+                    }
+                    handler(fault);
+                },
             });
         } catch (error) {
-            const normalized = toError(error);
+            const fault =
+                error instanceof GlazeFault
+                    ? error
+                    : new GlazeFault('construction', toError(error));
             if (onErrorRef.current) {
-                onErrorRef.current(normalized);
+                onErrorRef.current(fault);
             } else {
-                throw normalized;
+                throw fault;
             }
             return;
         }
