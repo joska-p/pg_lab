@@ -56,8 +56,30 @@ export interface EngineOptions {
     readonly onError?: (fault: GlazeFault) => void;
 }
 
-function readPointerPosition(canvas: HTMLCanvasElement, event: PointerEvent): Point2D {
-    return clientToScenePoint(event.clientX, event.clientY, canvas.getBoundingClientRect());
+interface RectSnapshot {
+    readonly left: number;
+    readonly top: number;
+    readonly width: number;
+    readonly height: number;
+}
+
+function rectSnapshotOf(rect: RectSnapshot): RectSnapshot {
+    return { left: rect.left, top: rect.top, width: rect.width, height: rect.height };
+}
+
+function sameRect(a: RectSnapshot | null, b: RectSnapshot): boolean {
+    return (
+        a !== null &&
+        a.left === b.left &&
+        a.top === b.top &&
+        a.width === b.width &&
+        a.height === b.height
+    );
+}
+
+/** The Pointer controller stores client coordinates; scene conversion happens at frame time. */
+function clientPointOf(event: PointerEvent | WheelEvent): Point2D {
+    return { x: event.clientX, y: event.clientY };
 }
 
 function syncCanvasDrawingBuffer(canvas: HTMLCanvasElement): boolean {
@@ -95,6 +117,7 @@ function createFrameEnvironment(context: FrameContext): Record<string, UniformVa
             context.pointer.previousPosition.y,
         ];
         environment.uPointerPressed = context.pointer.pressed ? 1 : 0;
+        environment.uPointerPresent = context.pointer.present ? 1 : 0;
     }
 
     return environment;
@@ -122,6 +145,10 @@ export class Engine {
     private faulted = false;
     private contextLost = false;
     private reportingFault = false;
+    /** Canvas-owned active contact, shared by the drawing stroke and pan (#27). */
+    private activePointerId: number | null = null;
+    private lastRect: RectSnapshot | null = null;
+    private dprQuery: MediaQueryList | null = null;
 
     constructor(options: EngineOptions) {
         const { canvas, pipeline, uniforms, clock, view, pointer, frameUniforms, onError } =
@@ -172,6 +199,9 @@ export class Engine {
             cleanups.push(() =>
                 canvas.removeEventListener('webglcontextlost', this.handleContextLost),
             );
+            this.lastRect = rectSnapshotOf(canvas.getBoundingClientRect());
+            this.observeCanvasGeometry();
+            cleanups.push(() => this.stopObservingCanvasGeometry());
             this.bindControllers();
         } catch (error) {
             const cleanupErrors: Error[] = [];
@@ -223,12 +253,77 @@ export class Engine {
             return;
         }
         try {
-            if (syncCanvasDrawingBuffer(this.canvas)) {
+            const rect = rectSnapshotOf(this.canvas.getBoundingClientRect());
+            const rectChanged = !sameRect(this.lastRect, rect);
+            this.lastRect = rect;
+            const bufferChanged = syncCanvasDrawingBuffer(this.canvas);
+            // A geometry change also reprojects the stored client-coordinate pointer history,
+            // so it invalidates even when the drawing-buffer size is unchanged.
+            if (rectChanged || bufferChanged) {
                 this.scheduler.invalidate();
             }
         } catch (error) {
             this.enterFault('resize', error);
         }
+    }
+
+    private readonly handleObservedGeometryChange = (): void => {
+        this.resize();
+    };
+
+    private readonly handleDevicePixelRatioChange = (): void => {
+        const query = this.dprQuery;
+        this.dprQuery = null;
+        if (query) {
+            query.removeEventListener('change', this.handleDevicePixelRatioChange);
+        }
+        this.resize();
+        if (!this.disposed) {
+            this.watchDevicePixelRatio();
+        }
+    };
+
+    /** Engine-owned observation of scroll/layout movement and DPR changes (#27). */
+    private observeCanvasGeometry(): void {
+        globalThis.addEventListener('scroll', this.handleObservedGeometryChange, {
+            passive: true,
+            capture: true,
+        });
+        globalThis.addEventListener('resize', this.handleObservedGeometryChange);
+        this.watchDevicePixelRatio();
+    }
+
+    private stopObservingCanvasGeometry(): void {
+        globalThis.removeEventListener('scroll', this.handleObservedGeometryChange, {
+            capture: true,
+        });
+        globalThis.removeEventListener('resize', this.handleObservedGeometryChange);
+        const query = this.dprQuery;
+        this.dprQuery = null;
+        if (query) {
+            query.removeEventListener('change', this.handleDevicePixelRatioChange);
+        }
+    }
+
+    private watchDevicePixelRatio(): void {
+        if (typeof globalThis.matchMedia !== 'function') {
+            return;
+        }
+        const query = globalThis.matchMedia(
+            `(resolution: ${globalThis.devicePixelRatio || 1}dppx)`,
+        );
+        this.dprQuery = query;
+        query.addEventListener('change', this.handleDevicePixelRatioChange);
+    }
+
+    /** Releases only state created by this canvas's listeners: the active contact and capture. */
+    private endActivePointerStroke(): void {
+        const pointerId = this.activePointerId;
+        this.activePointerId = null;
+        if (pointerId !== null && this.canvas.hasPointerCapture(pointerId)) {
+            this.canvas.releasePointerCapture(pointerId);
+        }
+        this.pointer?.release();
     }
 
     invalidate(): void {
@@ -335,6 +430,8 @@ export class Engine {
         if (enableZoom) {
             unsubscribes.push(
                 this.inputManager.subscribeWheel((event) => {
+                    // One sign-based step per nonzero event, ignoring magnitude and deltaMode:
+                    // the intended wheel feel (#27). The subscription stays non-passive.
                     if (event.deltaY === 0) {
                         return;
                     }
@@ -357,11 +454,16 @@ export class Engine {
 
             unsubscribes.push(
                 this.inputManager.subscribePointerDown((event) => {
-                    if (event.button !== panButton) {
+                    if (
+                        event.button !== panButton ||
+                        !event.isPrimary ||
+                        this.activePointerId !== null
+                    ) {
                         return;
                     }
                     event.preventDefault();
                     activePointerId = event.pointerId;
+                    this.activePointerId = event.pointerId;
                     lastClientX = event.clientX;
                     lastClientY = event.clientY;
                     this.canvas.setPointerCapture(event.pointerId);
@@ -383,11 +485,18 @@ export class Engine {
                     view.panBy(-sceneDelta.x, -sceneDelta.y);
                 }),
                 this.inputManager.subscribePointerUp((event) => {
+                    // Every terminal event ends the pan, with no gate on the button value.
                     if (event.pointerId !== activePointerId) {
                         return;
                     }
                     activePointerId = null;
-                    if (this.canvas.hasPointerCapture(event.pointerId)) {
+                    if (this.activePointerId === event.pointerId) {
+                        this.activePointerId = null;
+                    }
+                    if (
+                        event.type !== 'lostpointercapture' &&
+                        this.canvas.hasPointerCapture(event.pointerId)
+                    ) {
                         this.canvas.releasePointerCapture(event.pointerId);
                     }
                 }),
@@ -406,6 +515,9 @@ export class Engine {
             }
             const pointerId = activePointerId;
             activePointerId = null;
+            if (pointerId !== null && this.activePointerId === pointerId) {
+                this.activePointerId = null;
+            }
             if (pointerId !== null && this.canvas.hasPointerCapture(pointerId)) {
                 this.canvas.releasePointerCapture(pointerId);
             }
@@ -432,8 +544,10 @@ export class Engine {
             attempt(unsubscribe);
         }
         this.unsubscribes.length = 0;
-        // End canvas-owned interaction state without disposing the externally owned Pointer.
-        attempt(() => this.pointer?.release());
+        // End canvas-owned interaction state without disposing the externally owned Pointer:
+        // position, history, and presence remain the controller owner's state.
+        attempt(() => this.endActivePointerStroke());
+        attempt(() => this.stopObservingCanvasGeometry());
         attempt(() => this.canvas.removeEventListener('webglcontextlost', this.handleContextLost));
         this.frameListeners.clear();
         attempt(() => this.inputManager.dispose());
@@ -455,24 +569,56 @@ export class Engine {
 
         if (this.pointer) {
             const pointer = this.pointer;
+            let drawingPointerId: number | null = null;
             this.unsubscribes.push(
                 pointer.subscribe(() => {
                     this.requestInvalidate();
                 }),
                 this.inputManager.subscribePointerDown((event) => {
-                    if (event.button !== 0) {
+                    if (!event.isPrimary || event.button !== 0 || this.activePointerId !== null) {
                         return;
                     }
-                    pointer.press(readPointerPosition(this.canvas, event));
+                    drawingPointerId = event.pointerId;
+                    this.activePointerId = event.pointerId;
+                    pointer.press(clientPointOf(event));
+                    this.canvas.setPointerCapture(event.pointerId);
                 }),
                 this.inputManager.subscribePointerMove((event) => {
-                    pointer.move(readPointerPosition(this.canvas, event));
-                }),
-                this.inputManager.subscribePointerUp((event) => {
-                    if (event.button !== 0) {
+                    if (this.activePointerId !== null) {
+                        if (event.pointerId === this.activePointerId) {
+                            pointer.move(clientPointOf(event));
+                        }
                         return;
                     }
-                    pointer.release();
+                    if (event.isPrimary) {
+                        pointer.move(clientPointOf(event));
+                    }
+                }),
+                this.inputManager.subscribePointerUp((event) => {
+                    // Every terminal event ends the stroke, with no gate on the button value.
+                    if (drawingPointerId !== null) {
+                        if (event.pointerId !== drawingPointerId) {
+                            return;
+                        }
+                        drawingPointerId = null;
+                        if (this.activePointerId === event.pointerId) {
+                            this.activePointerId = null;
+                        }
+                        pointer.release();
+                        if (event.type === 'pointerleave') {
+                            pointer.leave();
+                        }
+                        if (
+                            event.type !== 'lostpointercapture' &&
+                            this.canvas.hasPointerCapture(event.pointerId)
+                        ) {
+                            this.canvas.releasePointerCapture(event.pointerId);
+                        }
+                        return;
+                    }
+                    if (event.type === 'pointerleave' && event.isPrimary) {
+                        pointer.leave();
+                    }
                 }),
             );
         }
@@ -506,25 +652,26 @@ export class Engine {
                   zoom: this.view.zoom,
               })
             : null;
-        const pointer = this.pointer
-            ? Object.freeze({
-                  position: Object.freeze({
-                      x: this.pointer.position.x,
-                      y: this.pointer.position.y,
-                  }),
-                  previousPosition: Object.freeze({
-                      x: this.pointer.previousPosition.x,
-                      y: this.pointer.previousPosition.y,
-                  }),
-                  pressed: this.pointer.pressed,
-              })
-            : null;
+        const pointer = this.pointer ? this.snapshotPointer(this.pointer) : null;
         return Object.freeze({
             ...frame,
             width: this.canvas.width,
             height: this.canvas.height,
             view,
             pointer,
+        });
+    }
+
+    private snapshotPointer(pointer: Pointer): FrameContext['pointer'] {
+        const present = pointer.present;
+        const rect = this.canvas.getBoundingClientRect();
+        const toScene = (client: Point2D): Point2D =>
+            present ? clientToScenePoint(client.x, client.y, rect) : { x: 0, y: 0 };
+        return Object.freeze({
+            position: Object.freeze(toScene(pointer.position)),
+            previousPosition: Object.freeze(toScene(pointer.previousPosition)),
+            pressed: pointer.pressed,
+            present,
         });
     }
 }

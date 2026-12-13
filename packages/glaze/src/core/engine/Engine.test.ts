@@ -23,22 +23,30 @@ const FRAME_SHADER = `
     uniform vec2 uPointerPosition;
     uniform vec2 uPointerPreviousPosition;
     uniform int uPointerPressed;
+    uniform int uPointerPresent;
     uniform float uExperiment;
 `;
 
-function createCanvas(gl: WebGL2RenderingContext | null, rect: { width: number; height: number }) {
+interface TestRect {
+    width: number;
+    height: number;
+    left: number;
+    top: number;
+}
+
+function createCanvas(gl: WebGL2RenderingContext | null, rect: TestRect) {
     const canvas = document.createElement('canvas');
     Object.defineProperties(canvas, {
         getContext: { value: vi.fn<() => WebGL2RenderingContext | null>(() => gl) },
         getBoundingClientRect: {
             configurable: true,
             value: () => ({
-                x: 0,
-                y: 0,
-                left: 0,
-                top: 0,
-                right: rect.width,
-                bottom: rect.height,
+                x: rect.left,
+                y: rect.top,
+                left: rect.left,
+                top: rect.top,
+                right: rect.left + rect.width,
+                bottom: rect.top + rect.height,
                 width: rect.width,
                 height: rect.height,
                 toJSON: () => ({}),
@@ -51,9 +59,18 @@ function createCanvas(gl: WebGL2RenderingContext | null, rect: { width: number; 
     return canvas;
 }
 
+function dispatchPointer(
+    canvas: HTMLCanvasElement,
+    type: string,
+    init: PointerEventInit & { pointerId?: number; isPrimary?: boolean },
+): void {
+    canvas.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, ...init }));
+}
+
 function createTestEngine(options: Partial<Omit<EngineOptions, 'canvas'>> = {}) {
     const mock = createMockWebGl2();
-    const canvas = createCanvas(mock.gl, { width: 200, height: 100 });
+    const rect: TestRect = { width: 200, height: 100, left: 0, top: 0 };
+    const canvas = createCanvas(mock.gl, rect);
     const engine = new Engine({
         canvas,
         pipeline: {
@@ -67,7 +84,7 @@ function createTestEngine(options: Partial<Omit<EngineOptions, 'canvas'>> = {}) 
         pointer: null,
         ...options,
     });
-    return { canvas, engine, mock };
+    return { canvas, engine, mock, rect };
 }
 
 afterEach(() => {
@@ -76,7 +93,7 @@ afterEach(() => {
 
 describe('Engine', () => {
     it('fails loudly when WebGL2 is unavailable', () => {
-        const canvas = createCanvas(null, { width: 10, height: 10 });
+        const canvas = createCanvas(null, { width: 10, height: 10, left: 0, top: 0 });
 
         expect(
             () =>
@@ -106,6 +123,7 @@ describe('Engine', () => {
                         position: { x: 0, y: 0 },
                         previousPosition: { x: 0, y: 0 },
                         pressed: false,
+                        present: false,
                     },
                 });
                 return { uExperiment: 42 };
@@ -146,6 +164,7 @@ describe('Engine', () => {
             uPointerPosition: [0, 0],
             uPointerPreviousPosition: [0, 0],
             uPointerPressed: [0],
+            uPointerPresent: [0],
             uExperiment: [42],
         });
 
@@ -166,12 +185,15 @@ describe('Engine', () => {
             new PointerEvent('pointerdown', {
                 button: 0,
                 pointerId: 1,
+                isPrimary: true,
                 clientX: 100,
                 clientY: 50,
             }),
         );
         expect(pointer.pressed).toBe(true);
-        expect(pointer.position).toEqual({ x: 0, y: 0 });
+        // The controller stores client coordinates; the Engine converts to scene at frame time.
+        expect(pointer.position).toEqual({ x: 100, y: 50 });
+        expect(pointer.previousPosition).toEqual({ x: 100, y: 50 });
         expect(frames.pendingCallbackCount).toBe(1);
         frames.runNext(16);
 
@@ -179,13 +201,14 @@ describe('Engine', () => {
             new PointerEvent('pointermove', {
                 button: 0,
                 pointerId: 1,
+                isPrimary: true,
                 clientX: 150,
                 clientY: 25,
             }),
         );
         frames.runNext(32);
-        expect(pointer.position).toEqual({ x: 1, y: 0.5 });
-        expect(pointer.previousPosition).toEqual({ x: 1, y: 0.5 });
+        expect(pointer.position).toEqual({ x: 150, y: 25 });
+        expect(pointer.previousPosition).toEqual({ x: 150, y: 25 });
         expect(
             Object.fromEntries(mock.uniformUploads.map((item) => [item.name, item.values])),
         ).toMatchObject({
@@ -198,14 +221,15 @@ describe('Engine', () => {
             new PointerEvent('pointerup', {
                 button: 0,
                 pointerId: 1,
+                isPrimary: true,
                 clientX: 150,
                 clientY: 25,
             }),
         );
         expect(pointer.pressed).toBe(false);
         frames.runNext(48);
-        expect(pointer.previousPosition).toEqual({ x: 1, y: 0.5 });
-        expect(pointer.position).toEqual({ x: 1, y: 0.5 });
+        expect(pointer.previousPosition).toEqual({ x: 150, y: 25 });
+        expect(pointer.position).toEqual({ x: 150, y: 25 });
 
         engine.dispose();
     });
@@ -234,6 +258,7 @@ describe('Engine', () => {
             new PointerEvent('pointerdown', {
                 button: 1,
                 pointerId: 2,
+                isPrimary: true,
                 clientX: 100,
                 clientY: 50,
             }),
@@ -242,6 +267,7 @@ describe('Engine', () => {
             new PointerEvent('pointermove', {
                 button: 1,
                 pointerId: 2,
+                isPrimary: true,
                 clientX: 150,
                 clientY: 75,
             }),
@@ -253,6 +279,7 @@ describe('Engine', () => {
             new PointerEvent('pointerup', {
                 button: 1,
                 pointerId: 2,
+                isPrimary: true,
                 clientX: 150,
                 clientY: 75,
             }),
@@ -261,6 +288,7 @@ describe('Engine', () => {
             new PointerEvent('pointermove', {
                 button: 1,
                 pointerId: 2,
+                isPrimary: true,
                 clientX: 190,
                 clientY: 75,
             }),
@@ -326,13 +354,25 @@ describe('Engine', () => {
         const releasePointerCapture = vi.spyOn(canvas, 'releasePointerCapture');
         const unbind = engine.bindViewControls({ enableZoom: false });
         canvas.dispatchEvent(
-            new PointerEvent('pointerdown', { button: 1, pointerId: 9, clientX: 10, clientY: 10 }),
+            new PointerEvent('pointerdown', {
+                button: 1,
+                pointerId: 9,
+                isPrimary: true,
+                clientX: 10,
+                clientY: 10,
+            }),
         );
 
         unbind();
         expect(releasePointerCapture).toHaveBeenCalledWith(9);
         canvas.dispatchEvent(
-            new PointerEvent('pointermove', { button: 1, pointerId: 9, clientX: 30, clientY: 30 }),
+            new PointerEvent('pointermove', {
+                button: 1,
+                pointerId: 9,
+                isPrimary: true,
+                clientX: 30,
+                clientY: 30,
+            }),
         );
         expect(view.center).toEqual({ x: 0, y: 0 });
 
@@ -341,6 +381,7 @@ describe('Engine', () => {
             new PointerEvent('pointerdown', {
                 button: 1,
                 pointerId: 10,
+                isPrimary: true,
                 clientX: 10,
                 clientY: 10,
             }),
@@ -389,7 +430,7 @@ describe('Engine', () => {
     it('resizes the drawing buffer from the CSS rectangle and device pixel ratio', () => {
         vi.stubGlobal('devicePixelRatio', 2);
         const frames = installAnimationFrames();
-        const rect = { width: 200, height: 100 };
+        const rect: TestRect = { width: 200, height: 100, left: 0, top: 0 };
         const mock = createMockWebGl2();
         const canvas = createCanvas(mock.gl, rect);
         const engine = new Engine({
@@ -623,7 +664,7 @@ describe('Engine fault contract (#23)', () => {
             throw new Error('bind-boom');
         });
         const mock = createMockWebGl2();
-        const canvas = createCanvas(mock.gl, { width: 200, height: 100 });
+        const canvas = createCanvas(mock.gl, { width: 200, height: 100, left: 0, top: 0 });
         let caught: unknown;
         try {
             new Engine({
@@ -684,6 +725,416 @@ describe('Engine fault contract (#23)', () => {
         engine.start();
         frames.runNext(0);
         expect(frozen).toBe(true);
+        engine.dispose();
+    });
+});
+
+describe('Engine pointer contracts (#27)', () => {
+    it('scopes the stroke to the active pointer and ignores later contacts', () => {
+        installAnimationFrames();
+        const pointer = new Pointer();
+        const { canvas, engine } = createTestEngine({ pointer });
+        const setPointerCapture = vi.spyOn(canvas, 'setPointerCapture');
+        const releasePointerCapture = vi.spyOn(canvas, 'releasePointerCapture');
+
+        dispatchPointer(canvas, 'pointerdown', {
+            button: 0,
+            pointerId: 1,
+            isPrimary: true,
+            clientX: 100,
+            clientY: 50,
+        });
+        expect(pointer.pressed).toBe(true);
+        expect(setPointerCapture).toHaveBeenCalledTimes(1);
+        expect(setPointerCapture).toHaveBeenCalledWith(1);
+
+        dispatchPointer(canvas, 'pointerdown', {
+            button: 0,
+            pointerId: 2,
+            isPrimary: true,
+            clientX: 10,
+            clientY: 10,
+        });
+        expect(pointer.position).toEqual({ x: 100, y: 50 });
+        expect(setPointerCapture).toHaveBeenCalledTimes(1);
+
+        dispatchPointer(canvas, 'pointermove', {
+            button: 0,
+            pointerId: 2,
+            isPrimary: false,
+            clientX: 20,
+            clientY: 20,
+        });
+        expect(pointer.position).toEqual({ x: 100, y: 50 });
+
+        dispatchPointer(canvas, 'pointerup', {
+            button: 0,
+            pointerId: 2,
+            isPrimary: false,
+            clientX: 20,
+            clientY: 20,
+        });
+        expect(pointer.pressed).toBe(true);
+
+        dispatchPointer(canvas, 'pointermove', {
+            button: 0,
+            pointerId: 1,
+            isPrimary: true,
+            clientX: 150,
+            clientY: 25,
+        });
+        expect(pointer.position).toEqual({ x: 150, y: 25 });
+
+        dispatchPointer(canvas, 'pointerup', {
+            button: 0,
+            pointerId: 1,
+            isPrimary: true,
+            clientX: 150,
+            clientY: 25,
+        });
+        expect(pointer.pressed).toBe(false);
+        expect(releasePointerCapture).toHaveBeenCalledWith(1);
+
+        engine.dispose();
+    });
+
+    it.each(['pointerup', 'pointercancel', 'pointerleave', 'lostpointercapture'])(
+        'ends the drawing stroke on terminal %s without button gating',
+        (type) => {
+            installAnimationFrames();
+            const pointer = new Pointer();
+            const { canvas, engine } = createTestEngine({ pointer });
+
+            dispatchPointer(canvas, 'pointerdown', {
+                button: 0,
+                pointerId: 1,
+                isPrimary: true,
+                clientX: 100,
+                clientY: 50,
+            });
+            expect(pointer.pressed).toBe(true);
+
+            dispatchPointer(canvas, type, {
+                button: -1,
+                pointerId: 1,
+                isPrimary: true,
+                clientX: 100,
+                clientY: 50,
+            });
+            expect(pointer.pressed).toBe(false);
+
+            engine.dispose();
+        },
+    );
+
+    it('tracks hover presence from moves and uploads uPointerPresent', () => {
+        const frames = installAnimationFrames();
+        const pointer = new Pointer();
+        const contexts: FrameContext['pointer'][] = [];
+        const { canvas, engine, mock } = createTestEngine({
+            pointer,
+            frameUniforms: (context) => {
+                contexts.push(context.pointer);
+                return undefined;
+            },
+        });
+        engine.start();
+        frames.runNext(0);
+        expect(contexts.at(-1)).toMatchObject({ present: false, pressed: false });
+
+        dispatchPointer(canvas, 'pointermove', {
+            button: 0,
+            pointerId: 1,
+            isPrimary: true,
+            clientX: 150,
+            clientY: 25,
+        });
+        expect(pointer.present).toBe(true);
+        expect(pointer.pressed).toBe(false);
+        frames.runNext(16);
+        expect(contexts.at(-1)).toMatchObject({ present: true });
+        expect(
+            Object.fromEntries(mock.uniformUploads.map((item) => [item.name, item.values])),
+        ).toMatchObject({ uPointerPresent: [1], uPointerPosition: [1, 0.5] });
+
+        dispatchPointer(canvas, 'pointerleave', {
+            button: 0,
+            pointerId: 1,
+            isPrimary: true,
+            clientX: 150,
+            clientY: 25,
+        });
+        expect(pointer.present).toBe(false);
+        frames.runNext(32);
+        expect(contexts.at(-1)).toMatchObject({
+            present: false,
+            position: { x: 0, y: 0 },
+            previousPosition: { x: 0, y: 0 },
+        });
+        expect(
+            Object.fromEntries(mock.uniformUploads.map((item) => [item.name, item.values])),
+        ).toMatchObject({ uPointerPresent: [0], uPointerPosition: [0, 0] });
+
+        engine.dispose();
+    });
+
+    it('reprojects the whole client history with the new geometry and invalidates', () => {
+        const frames = installAnimationFrames();
+        const pointer = new Pointer();
+        const { canvas, engine, mock, rect } = createTestEngine({ pointer });
+        engine.start();
+        frames.runNext(0);
+
+        dispatchPointer(canvas, 'pointerdown', {
+            button: 0,
+            pointerId: 1,
+            isPrimary: true,
+            clientX: 100,
+            clientY: 50,
+        });
+        dispatchPointer(canvas, 'pointermove', {
+            button: 0,
+            pointerId: 1,
+            isPrimary: true,
+            clientX: 150,
+            clientY: 25,
+        });
+
+        expect(pointer.position).toEqual({ x: 150, y: 25 });
+        expect(pointer.previousPosition).toEqual({ x: 100, y: 50 });
+
+        rect.width = 400;
+        rect.height = 400;
+        window.dispatchEvent(new Event('scroll'));
+        expect(frames.pendingCallbackCount).toBe(1);
+        mock.uniformUploads.length = 0;
+        frames.runNext(16);
+        expect(
+            Object.fromEntries(mock.uniformUploads.map((item) => [item.name, item.values])),
+        ).toMatchObject({
+            uPointerPosition: [-0.25, 0.875],
+            uPointerPreviousPosition: [-0.5, 0.75],
+        });
+
+        engine.dispose();
+    });
+
+    it('invalidates on layout movement observed through scroll', () => {
+        const frames = installAnimationFrames();
+        const pointer = new Pointer();
+        const { canvas, engine, rect } = createTestEngine({ pointer });
+        engine.start();
+        frames.runNext(0);
+        expect(frames.pendingCallbackCount).toBe(0);
+
+        dispatchPointer(canvas, 'pointermove', {
+            button: 0,
+            pointerId: 1,
+            isPrimary: true,
+            clientX: 150,
+            clientY: 25,
+        });
+        frames.runNext(16);
+        expect(frames.pendingCallbackCount).toBe(0);
+
+        rect.left = 50;
+        rect.top = 20;
+        window.dispatchEvent(new Event('scroll'));
+        expect(frames.pendingCallbackCount).toBe(1);
+
+        engine.dispose();
+    });
+
+    it('releases canvas-owned stroke state on dispose but retains external pointer history', () => {
+        installAnimationFrames();
+        const pointer = new Pointer();
+        const { canvas, engine } = createTestEngine({ pointer });
+        const releasePointerCapture = vi.spyOn(canvas, 'releasePointerCapture');
+
+        dispatchPointer(canvas, 'pointerdown', {
+            button: 0,
+            pointerId: 3,
+            isPrimary: true,
+            clientX: 120,
+            clientY: 60,
+        });
+        dispatchPointer(canvas, 'pointermove', {
+            button: 0,
+            pointerId: 3,
+            isPrimary: true,
+            clientX: 140,
+            clientY: 70,
+        });
+
+        engine.dispose();
+        expect(pointer.pressed).toBe(false);
+        expect(releasePointerCapture).toHaveBeenCalledWith(3);
+        expect(pointer.position).toEqual({ x: 140, y: 70 });
+        expect(pointer.previousPosition).toEqual({ x: 120, y: 60 });
+        expect(pointer.present).toBe(true);
+    });
+
+    it('shares one active pointer between pan and drawing', () => {
+        installAnimationFrames();
+        const view = new View();
+        const pointer = new Pointer();
+        const { canvas, engine } = createTestEngine({ view, pointer });
+        engine.bindViewControls({ enableZoom: false });
+
+        dispatchPointer(canvas, 'pointerdown', {
+            button: 0,
+            pointerId: 7,
+            isPrimary: true,
+            clientX: 100,
+            clientY: 50,
+        });
+        expect(pointer.pressed).toBe(true);
+
+        dispatchPointer(canvas, 'pointerdown', {
+            button: 1,
+            pointerId: 7,
+            isPrimary: true,
+            clientX: 100,
+            clientY: 50,
+        });
+        dispatchPointer(canvas, 'pointermove', {
+            button: 1,
+            pointerId: 7,
+            isPrimary: true,
+            clientX: 150,
+            clientY: 75,
+        });
+        expect(view.center).toEqual({ x: 0, y: 0 });
+
+        dispatchPointer(canvas, 'pointerup', {
+            button: 0,
+            pointerId: 7,
+            isPrimary: true,
+            clientX: 150,
+            clientY: 75,
+        });
+        expect(pointer.pressed).toBe(false);
+
+        dispatchPointer(canvas, 'pointerdown', {
+            button: 1,
+            pointerId: 8,
+            isPrimary: true,
+            clientX: 100,
+            clientY: 50,
+        });
+        dispatchPointer(canvas, 'pointerdown', {
+            button: 0,
+            pointerId: 9,
+            isPrimary: true,
+            clientX: 30,
+            clientY: 30,
+        });
+        expect(pointer.pressed).toBe(false);
+
+        dispatchPointer(canvas, 'pointermove', {
+            button: 1,
+            pointerId: 8,
+            isPrimary: true,
+            clientX: 150,
+            clientY: 75,
+        });
+        expect(view.center.x).toBeCloseTo(-1);
+        expect(view.center.y).toBeCloseTo(0.5);
+
+        engine.dispose();
+    });
+
+    it('ends a pan on a terminal event without button gating and ignores non-primary contacts', () => {
+        installAnimationFrames();
+        const view = new View();
+        const { canvas, engine } = createTestEngine({ view });
+        engine.bindViewControls({ enableZoom: false });
+
+        dispatchPointer(canvas, 'pointerdown', {
+            button: 1,
+            pointerId: 5,
+            isPrimary: false,
+            clientX: 100,
+            clientY: 50,
+        });
+        dispatchPointer(canvas, 'pointermove', {
+            button: 1,
+            pointerId: 5,
+            isPrimary: false,
+            clientX: 150,
+            clientY: 50,
+        });
+        expect(view.center).toEqual({ x: 0, y: 0 });
+
+        dispatchPointer(canvas, 'pointerdown', {
+            button: 1,
+            pointerId: 5,
+            isPrimary: true,
+            clientX: 100,
+            clientY: 50,
+        });
+        dispatchPointer(canvas, 'pointercancel', {
+            button: -1,
+            pointerId: 5,
+            isPrimary: true,
+            clientX: 100,
+            clientY: 50,
+        });
+        dispatchPointer(canvas, 'pointermove', {
+            button: 1,
+            pointerId: 5,
+            isPrimary: true,
+            clientX: 150,
+            clientY: 50,
+        });
+        expect(view.center).toEqual({ x: 0, y: 0 });
+
+        engine.dispose();
+    });
+
+    it('re-evaluates the drawing buffer when the device pixel ratio changes', () => {
+        const frames = installAnimationFrames();
+        vi.stubGlobal('devicePixelRatio', 1);
+        const mediaListeners = new Set<(event: { matches: boolean }) => void>();
+        vi.stubGlobal('matchMedia', (query: string) => ({
+            media: query,
+            matches: true,
+            onchange: null,
+            addEventListener: (_type: string, listener: (event: { matches: boolean }) => void) => {
+                mediaListeners.add(listener);
+            },
+            removeEventListener: (
+                _type: string,
+                listener: (event: { matches: boolean }) => void,
+            ) => {
+                mediaListeners.delete(listener);
+            },
+            addListener: (listener: (event: { matches: boolean }) => void) => {
+                mediaListeners.add(listener);
+            },
+            removeListener: (listener: (event: { matches: boolean }) => void) => {
+                mediaListeners.delete(listener);
+            },
+            dispatchEvent: () => true,
+        }));
+
+        const pointer = new Pointer();
+        const { canvas, engine } = createTestEngine({ pointer });
+        engine.start();
+        frames.runNext(0);
+        expect(canvas.width).toBe(200);
+        expect(frames.pendingCallbackCount).toBe(0);
+
+        vi.stubGlobal('devicePixelRatio', 2);
+        // Snapshot: firing a listener re-registers it for the new DPR during iteration.
+        const listeners = [...mediaListeners];
+        for (const listener of listeners) {
+            listener({ matches: true });
+        }
+        expect(canvas.width).toBe(400);
+        expect(canvas.height).toBe(200);
+        expect(frames.pendingCallbackCount).toBe(1);
+
         engine.dispose();
     });
 });

@@ -46,7 +46,7 @@ export function Controls() {
                 step={0.1}
             />
             <p>
-                Pointer position: x = {pointerPosition.x} , y = {pointerPosition.y}
+                Pointer position (client px): x = {pointerPosition.x} , y = {pointerPosition.y}
             </p>
         </>
     );

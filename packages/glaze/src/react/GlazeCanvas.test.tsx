@@ -526,6 +526,34 @@ describe('GlazeCanvas', () => {
     });
 });
 
+describe('GlazeCanvas default style (#27)', () => {
+    it('defaults to touch-action none and lets a supplied style replace it entirely', () => {
+        vi.stubGlobal('devicePixelRatio', 1);
+        installAnimationFrames();
+        installCanvas(createMockWebGl2().gl);
+
+        const { container, rerender } = render(
+            <GlazeProvider>
+                <GlazeCanvas pipeline={EMPTY_PIPELINE} />
+            </GlazeProvider>,
+        );
+        const canvas = container.querySelector('canvas');
+        expect(canvas?.style.touchAction).toBe('none');
+        expect(canvas?.style.display).toBe('block');
+
+        rerender(
+            <GlazeProvider>
+                <GlazeCanvas
+                    pipeline={EMPTY_PIPELINE}
+                    style={{ display: 'inline-block', width: '50%' }}
+                />
+            </GlazeProvider>,
+        );
+        expect(canvas?.style.touchAction).toBe('');
+        expect(canvas?.style.display).toBe('inline-block');
+    });
+});
+
 describe('GlazeCanvas fault routing (#23)', () => {
     it('routes a frame fault to the latest onError handler with phase frame', () => {
         vi.stubGlobal('devicePixelRatio', 1);

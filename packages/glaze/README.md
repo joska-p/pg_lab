@@ -23,10 +23,37 @@ owns one Engine and recreates it only when the canvas remounts, the pipeline ide
 an active controller identity changes. After context loss, remount the canvas (for example with a
 new React `key`) to request a fresh Engine and WebGL context.
 
-A supplied `GlazeCanvas` `style` replaces the default full-size block style entirely; it is not
-merged. Shared provider/canvas/context prop types intentionally have no public package subpath:
-infer them with `React.ComponentProps<typeof GlazeProvider>` or `React.ComponentProps<typeof
-GlazeCanvas>` when needed.
+A supplied `GlazeCanvas` `style` replaces the default style entirely; it is not merged. The
+default style is full-size block with `touch-action: none`, so a supplied style that wants touch
+drawing must carry its own `touchAction: 'none'`. Shared provider/canvas/context prop types
+intentionally have no public package subpath: infer them with
+`React.ComponentProps<typeof GlazeProvider>` or `React.ComponentProps<typeof GlazeCanvas>` when
+needed.
+
+## Input and coordinates
+
+One active pointer at a time: the first primary contact (left button for drawing, `panButton`
+for pan) opens the stroke and records its pointer ID; only that ID's events move or release it,
+and pan and drawing share the rule. Every terminal event (`pointerup`, `pointercancel`,
+`pointerleave`, `lostpointercapture`) ends the stroke with no gate on the button value. Drawing
+acquires pointer capture like pan; unbinding and disposal release capture and clear only
+canvas-created state (the pressed flag and active ID), never the `Pointer`'s own position,
+history, or presence.
+
+The `Pointer` controller stores **client** coordinates. At frame time the Engine converts the
+whole current/previous history to scene coordinates with the current canvas rectangle, so a
+resize, scroll, or layout movement reprojects both positions together and invalidates. Scene
+coordinates are the only core convention (origin at the center, y up, `[-1, 1]` on the smallest
+side); see `src/core/view/coordinates.ts` for the canonical scene-to-UV GLSL formula — there is
+no `uPointerUv` built-in. While no pointer is present, `uPointerPosition` reads `(0, 0)` and the
+reserved built-in `uPointerPresent` (`uniform int`, `0`/`1`, supplied only when a `Pointer`
+controller is bound) reads `0`.
+
+The wheel takes one sign-based zoom step per nonzero event, ignoring magnitude and `deltaMode`;
+the subscription is non-passive and calls `preventDefault()`. The Engine also owns DPR
+monitoring (the drawing buffer is re-evaluated when rounded physical dimensions change),
+geometry observation, and context-loss detection; React keeps only the CSS `ResizeObserver`
+bridge to `engine.resize()`.
 
 ## Development
 

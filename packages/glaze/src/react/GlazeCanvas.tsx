@@ -176,7 +176,9 @@ export function GlazeCanvas(props: GlazeCanvasProps) {
         <canvas
             ref={canvasRef}
             className={className}
-            style={style ?? { display: 'block', width: '100%', height: '100%' }}
+            style={
+                style ?? { display: 'block', width: '100%', height: '100%', touchAction: 'none' }
+            }
         />
     );
 }

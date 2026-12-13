@@ -61,6 +61,7 @@ describe('CameraControls', () => {
             new PointerEvent('pointerdown', {
                 button: 1,
                 pointerId: 1,
+                isPrimary: true,
                 clientX: 150,
                 clientY: 50,
             }),
@@ -69,6 +70,7 @@ describe('CameraControls', () => {
             new PointerEvent('pointermove', {
                 button: 1,
                 pointerId: 1,
+                isPrimary: true,
                 clientX: 200,
                 clientY: 75,
             }),

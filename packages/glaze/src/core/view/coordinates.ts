@@ -1,6 +1,24 @@
 import type { Point2D, ViewportSize } from './types.ts';
 
 /**
+ * Scene coordinates are the only core convention: origin (0, 0) at the canvas center, y-axis up,
+ * and the interval [-1, 1] on the smallest side (so the largest side ranges are wider in landscape
+ * or portrait). The `Pointer` controller stores client coordinates; the Engine converts the full
+ * current/previous history to scene coordinates at frame time with the canvas rectangle current
+ * then, so a geometry change reprojects both positions together. While no pointer is present,
+ * `uPointerPosition` and `uPointerPreviousPosition` read `(0, 0)` and the reserved built-in
+ * `uPointerPresent` reads `0` (`1` while present); shaders decide whether to honor it.
+ *
+ * Converting a scene point to UV (`gl_FragCoord.xy / uResolution`, origin bottom-left) is the
+ * shader's responsibility, with this canonical formula (no `uPointerUv` built-in exists):
+ *
+ * ```glsl
+ * vec2 pointerUv = 0.5 + 0.5 * uPointerPosition
+ *     - (min(uResolution.x, uResolution.y) / uResolution);
+ * ```
+ */
+
+/**
  * Convertit une position en pixels relative au coin haut-gauche du canvas vers le repère scène
  * normalisé : origine (0, 0) au centre, axe y vers le haut, intervalle [-1, 1] sur le plus petit
  * côté.

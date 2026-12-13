@@ -194,16 +194,64 @@ real-browser context-loss episode remains assigned to W3 per the roadmap.
 
 **Gate.** E1 #27 matrix block; E4 events block and the context-loss episode.
 
-**E4 checklist (automated).**
+**Delivered (2026-12-13).** One-active-pointer contract shared by pan and drawing: the first
+primary contact opens the stroke, only its pointer ID moves or releases it, and the other
+behavior stays idle while a stroke is active. Every terminal event (`pointerup`,
+`pointercancel`, `pointerleave`, `lostpointercapture`) ends the stroke with no gate on the
+button value; drawing acquires pointer capture and observes capture loss; unbind and
+`dispose()` release capture and clear only canvas-created state (pressed flag, active ID),
+retaining the externally owned `Pointer`'s position, history, and presence. The full pointer
+history lives in client coordinates on the controller; the Engine converts current and previous
+positions to scene coordinates at frame time with the current canvas rectangle, so any geometry
+change (resize, scroll, layout movement) reprojects both together and invalidates. Presence is
+explicit on the controller and exposed as the reserved built-in `uPointerPresent` (`0`/`1`,
+supplied only with a bound `Pointer`); `uPointerPosition` stays `(0, 0)` while absent. The
+Engine owns DPR monitoring (drawing buffer re-evaluated when rounded physical dimensions
+change), geometry observation, and context-loss detection, completing W1's path; React keeps
+only the CSS `ResizeObserver` bridge to `engine.resize()`. `View` validates all numerics with
+argument errors; `zoomFactor` (finite, > 1) and `panButton` (nonnegative integer, never `0`
+with a bound Pointer) validate at binding; the wheel keeps one sign-based step per nonzero
+event, non-passive with `preventDefault()`, documented as the intended feel. Scene coordinates
+remain the only core convention, with the canonical scene-to-UV GLSL formula documented in
+`core/view/coordinates.ts` and the README (no `uPointerUv`). The default canvas style gains
+`touch-action: none`, replaceable through the documented style-replacement contract; the five
+Glaze scenarios carry it explicitly since their styles replace the default. Consumers: the
+Equalizer pointer readout now labels client pixels (`pointer.position` semantics changed from
+scene to client); Automa/Conway shaders keep consuming the scene-coordinate built-ins unchanged.
 
-- [ ] Pointer sequences with `pointercancel` (`button = -1`), capture loss,
-      simulated touch strokes with touch-action. Date: — GPU: — Captures: —
-- [ ] Sign-based wheel with `preventDefault`; hover under the cursor.
-      Date: — GPU: — Captures: —
-- [ ] Resize/scroll alignment; DPR emulation (buffer, `uResolution`,
-      canvas-matched resources follow). Date: — GPU: — Captures: —
-- [ ] Context loss via `WEBGL_lose_context`: contained, reported, old Engine
-      never reused, remount recovery. Date: — GPU: — Captures: —
+**E1.** The #27 matrix block is covered in `Engine.test.ts` (active-ID scoping, terminals
+without button gating including `pointercancel` at `button = -1`, drawing capture and its
+release, pan/drawing sharing one active pointer, presence transitions with `uPointerPresent`,
+joint client-history reprojection on resize/scroll with invalidation, scroll layout-movement
+invalidation, DPR-change buffer re-evaluation, binding validation), `Pointer.test.ts`
+(presence and client history), `View.test.ts` (numeric validation), `GlazeCanvas.test.tsx`
+(touch-action default and style replacement), and `CameraControls.test.tsx` (provider pan/zoom
+with primary contacts). Workspace `vp check` green (822 files) and `vp test` green (72 files,
+469 tests) on 2026-12-13. No shaders changed, so no new E3 claim is made.
+
+**E2 (2026-12-13).** W3 removes no public identifier (the `Pointer.position` change is a
+semantics change, not a removal), so the absence ledger gains no entry; `publicExports.test.ts`
+passes unchanged. Typechecking covers art-canvas, automa, fracture, and randomart-ui.
+
+**E4 checklist (automated, `e2e/inputContracts.e2e.ts`).**
+
+- [x] Pointer sequences with `pointercancel` (`button = -1`) and capture loss: a trusted
+      left-button stroke captures natively and releases on `pointerup`; synthetic
+      `pointercancel` (`button = -1`) and `lostpointercapture` reach the canvas without wedging
+      the next trusted stroke; computed `touch-action` is `none`. Stroke-end semantics on
+      terminals are proven at E1 (the browser cannot synthesize a real cancellation). Date:
+      2026-12-13 GPU: SwiftShader (headless Chromium, software WebGL2) Captures:
+      `e2e/artifacts/input-contracts-stroke.png`
+- [x] Sign-based wheel with `preventDefault`: a nonzero synthetic wheel is prevented, a zero
+      delta is not. Hover presence under the cursor is proven at E1 only (no scenario surface
+      renders hover state). Date: 2026-12-13 GPU: SwiftShader Captures: —
+- [x] Resize/scroll alignment and DPR emulation: at DPR 2 the buffer follows CSS size × 2
+      across a viewport resize; after a real page scroll moves the canvas, rendering continues
+      with unchanged buffer dimensions. Date: 2026-12-13 GPU: SwiftShader Captures: —
+- [x] Context loss via `WEBGL_lose_context`: contained and reported through the scenario
+      `onError` surface ("WebGL context lost."), the restored context renders nothing on the
+      same mount (old Engine never reused), and a fresh mount renders again. Date: 2026-12-13
+      GPU: SwiftShader Captures: `e2e/artifacts/input-contracts-context-recovery.png`
 
 ## W4 — Time and presentation
 
