@@ -116,17 +116,19 @@ export async function readCanvasPixelSummary(
 const LOSE_CONTEXT_EXTENSION_KEY = 'glazeE4LoseContextExtension';
 
 /**
- * Triggers a `WEBGL_lose_context` loss. Returns false when the canvas or the extension is
- * unavailable, so a missing extension never reads as success. The extension is retained on the
- * canvas for {@linkcode restoreWebGlContext}.
+ * Triggers a `WEBGL_lose_context` loss. Returns false when the extension is unavailable, so a
+ * missing extension never reads as success. The extension is retained on the canvas for
+ * {@linkcode restoreWebGlContext}.
  */
 export async function loseWebGlContext(page: Page, canvasSelector = 'canvas'): Promise<boolean> {
     return page.evaluate(
         ({ selector, extensionKey }) => {
             const canvas = document.querySelector<HTMLCanvasElement>(selector);
-            const gl = canvas?.getContext('webgl2');
-            const extension = gl?.getExtension('WEBGL_lose_context');
-            if (!canvas || !extension) {
+            if (!canvas) {
+                throw new Error(`No canvas matched "${selector}".`);
+            }
+            const extension = canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context');
+            if (!extension) {
                 return false;
             }
             Reflect.set(canvas, extensionKey, extension);

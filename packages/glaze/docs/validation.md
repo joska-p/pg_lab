@@ -98,8 +98,12 @@ unless stated.
 | `WEBGL_lose_context` loss, `preventDefault`, restore back to a live context                                                                             | Pass   | —                                          |
 | Trusted middle-button stroke: Engine captures on `pointerdown`, releases on `pointerup`; a synthetic `pointercancel` (`button = -1`) reaches the canvas | Pass   | `e2e/artifacts/pointer-capture-stroke.png` |
 
-**CI status.** Workflow added in this wave; local `vp check` + `vp test` green.
-First GitHub Actions run follows the wave's push.
+**CI status.** Green. [Run 49088965878](https://github.com/joska-p/pg_lab/actions/runs/49088965878)
+succeeded in 1m 2s on 2026-12-13 for commit `7e55aac`: `vp check` and
+`vp test` passed on a clean runner with glslang-tools installed, so E3 never
+skipped. The Pages deploy of the same commit also succeeded.
+
+**Gate met (2026-12-13).** The infrastructure exists and CI is green.
 
 ## W1 — Engine lifecycle and error contracts
 
