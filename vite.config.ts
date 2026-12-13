@@ -262,7 +262,12 @@ export default defineConfig({
             {
                 // Config files run in Node and require default exports.
                 // lint.overrides : un plugin exige un export par défaut
-                files: ['**/vite.config.ts', './tools/new-mini-app/src/*', 'tools/lint/*.js'],
+                files: [
+                    '**/vite.config.ts',
+                    '**/playwright.config.ts',
+                    './tools/new-mini-app/src/*',
+                    'tools/lint/*.js',
+                ],
                 ...nodeLint,
                 rules: {
                     ...nodeLint.rules,

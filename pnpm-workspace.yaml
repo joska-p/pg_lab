@@ -6,6 +6,7 @@ packages:
 catalogMode: prefer
 
 catalog:
+    '@playwright/test': ^1.66.0
     '@react-three/drei': ^10.7.9
     '@react-three/fiber': ^9.8.2
     '@stylexjs/stylex': ^0.19.2

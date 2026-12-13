@@ -7,9 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import type { Engine } from '../core/engine/Engine.ts';
 import type { PipelineDescription } from '../core/pipeline/types.ts';
-import { installAnimationFrames } from '../tests/animationFrames.ts';
-import { installCanvas } from '../tests/reactCanvas.ts';
-import { createMockWebGl2 } from '../tests/webgl2Mock.ts';
+import { createMockWebGl2, installAnimationFrames, installCanvas } from '../tests/webgl2Mock.ts';
 import { GlazeCanvas } from './GlazeCanvas.tsx';
 import { GlazeProvider } from './GlazeProvider.tsx';
 import { useEngine } from './hooks.ts';

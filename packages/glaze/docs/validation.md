@@ -1,0 +1,202 @@
+# Glaze remediation validation report
+
+The living evidence record for the Glaze remediation
+([roadmap](remediation/roadmap.md)). Every wave closes at its wave gate:
+E1 suites for its contracts, green E2 (typecheck, boundaries, exports,
+absence), green workspace `vp test`, its section here filled, E3 for every
+touched shader, and same-wave E4 for browser-only behavior.
+
+Policy: [#24 validation strategy](https://github.com/joska-p/pg_lab/issues/24#issuecomment-7660908661).
+
+## Evidence levels
+
+| Level | Name                  | Proves                                                        | Never proves                         |
+| ----- | --------------------- | ------------------------------------------------------------- | ------------------------------------ |
+| E1    | Contract test         | Control flow, error paths, accounting at the mock seam        | Pixels, drivers, real events, timing |
+| E2    | Static check          | Migration and removal completeness (typecheck, absence)       | Runtime behavior                     |
+| E3    | Real GLSL compilation | Exact production shader source compiles (`glslangValidator`)  | Runtime behavior                     |
+| E4    | Browser evidence      | Pixels, drivers, real events, real timing (only tier allowed) | —                                    |
+
+**Honesty rule.** Any claim about pixels, drivers, real timing, or physical
+gestures requires E3 or E4. Mock-level evidence is never cited for those.
+
+## Bounded claims register
+
+Claims explicitly left unverified, with their reasons. Each entry is a
+decision, reviewed and finalized in W8.
+
+| #   | Claim                                                                       | Reason                                                                           |
+| --- | --------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| 1   | Driver behavior for zero/fractional `texImage2D` dimensions                 | #25 rejects them before mutation; GPU behavior stays out of scope per the audit. |
+| 2   | Physical multi-touch/stylus feel (real cancellation, hardware capture loss) | Simulation is not proof of the finger.                                           |
+| 3   | Real multi-monitor DPR transitions                                          | Browser zoom is emulatable; display changes are not.                             |
+| 4   | Real hidden-tab RAF throttling timing                                       | The timestamp contract is proven in E1; real browser timing stays bounded.       |
+| 5   | Hardware-specific performance and precision (aliasing, float precision)     | Outside the remediation strategy's scope.                                        |
+
+## E2 migration proofs
+
+- **Absence suite:** `src/tests/absence.test.ts` scans `packages/*/src` and
+  `apps/*/src` (`.ts`, `.tsx`, `.glsl`) and fails if a removed identifier
+  reappears. Its `REMOVED_IDENTIFIERS` ledger grows as each wave's removals
+  land, mirroring roadmap section 5. Current ledger: **empty** (no removals
+  before W2); the scanner itself is covered by fixture tests.
+- **Public exports:** `src/tests/publicExports.test.ts` asserts the public
+  surface and the absence of deleted entry points.
+- **Boundaries:** `vpr lint:boundaries` remains the cross-package guard.
+- **Copy items** (English scenario copy, README): human-reviewed and recorded
+  in the owning wave's section, without a test.
+
+## W0 — Evidence infrastructure
+
+**Gate.** The infrastructure exists and CI is green.
+
+**Delivered (2026-12-13).**
+
+- Consolidated mock seam `src/tests/webgl2Mock.ts`: fault injection at GL
+  calls (`mock.faults`) with a full GL call log (`mock.calls`), RAF control
+  (`installAnimationFrames`, faults at `requestAnimationFrame` and
+  `requestAnimationFrame.callback`), ResizeObserver control
+  (`installCanvas`, faults at `ResizeObserver`, `ResizeObserver.observe` and
+  `ResizeObserver.callback`, observed-target tracking, observer state
+  introspection), and pointer event simulation (press/move/release/cancel with
+  `button = -1`/leave/wheel, `lostpointercapture`, capture tracking). Former
+  `animationFrames.ts` and `reactCanvas.ts` folded in and deleted; all
+  consumers migrated in this wave. Seam covered by
+  `src/tests/webgl2Mock.test.ts` (20 tests).
+- Absence-test mechanism `src/tests/absence.test.ts` (scanner fixture tests +
+  workspace scan, empty ledger until W2).
+- CI workflow `.github/workflows/ci.yml`: `vp check` + `vp test` with
+  glslang-tools installed. The E3 glslang guards now **fail in CI** when the
+  validator is unavailable instead of skipping silently.
+- Automated E4 harness `packages/glaze/e2e/` + `playwright.config.ts`:
+  headless Chromium with software WebGL2 (SwiftShader), trusted pointer
+  strokes driven through the browser input pipeline with native capture
+  assertions (`pointerStroke`, `hasCanvasPointerCapture`), synthetic pointer
+  events for sequences the mouse API cannot express (`pointercancel` with
+  `button = -1`), DPR emulation via the Playwright context `deviceScaleFactor`,
+  canvas geometry readback, viewport resizing through the real ResizeObserver
+  path, `WEBGL_lose_context` loss/restore, rAF-aligned pixel readback, and
+  compositor screenshots. Readback is only valid in a frame that rendered: a
+  paused engine presents nothing, so resume the clock or invalidate first. A
+  missing canvas or context throws instead of reading as a black frame. Run
+  manually: `pnpm --filter @repo/glaze exec playwright test` (browsers via
+  `playwright install chromium`). Captures land in `e2e/artifacts/`
+  (git-ignored, regenerated by the run). E4 stays out of CI.
+
+**E1/E2.** `vp check` green; `vp test` green workspace-wide (72 files,
+404 tests) on 2026-12-13.
+
+**E4 evidence (automated, 2026-12-13).** Headless Chromium 160.0.8195.19,
+SwiftShader (`--use-angle=swiftshader --enable-unsafe-swiftshader`), DPR 1
+unless stated.
+
+| Check                                                                                                                                                   | Result | Capture                                    |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ------------------------------------------ |
+| Default scenario (conway) renders lit pixels after resume                                                                                               | Pass   | `e2e/artifacts/smoke-conway.png`           |
+| DPR 2: drawing buffer follows CSS size × 2                                                                                                              | Pass   | —                                          |
+| Viewport resize: drawing buffer follows the new CSS size                                                                                                | Pass   | —                                          |
+| `WEBGL_lose_context` loss, `preventDefault`, restore back to a live context                                                                             | Pass   | —                                          |
+| Trusted middle-button stroke: Engine captures on `pointerdown`, releases on `pointerup`; a synthetic `pointercancel` (`button = -1`) reaches the canvas | Pass   | `e2e/artifacts/pointer-capture-stroke.png` |
+
+**CI status.** Workflow added in this wave; local `vp check` + `vp test` green.
+First GitHub Actions run follows the wave's push.
+
+## W1 — Engine lifecycle and error contracts
+
+**Gate.** E1 #23 matrix block; E2 typecheck/boundaries/exports; E4 real RAF
+cadence and coalescence observed at least once.
+
+**E4 checklist.**
+
+- [ ] Real RAF cadence and coalescence observed. Date: — GPU: — Captures: —
+
+## W2 — React ownership, identity, and publication
+
+**Gate.** E1 #21 matrix block; E2 exports plus absence (`Engine.reset(`,
+`EngineStore.clear(`).
+
+**E4 checklist.** None assigned beyond the workspace-wide E1/E2 evidence.
+
+## W3 — Input, geometry, and DPR
+
+**Gate.** E1 #27 matrix block; E4 events block and the context-loss episode.
+
+**E4 checklist (automated).**
+
+- [ ] Pointer sequences with `pointercancel` (`button = -1`), capture loss,
+      simulated touch strokes with touch-action. Date: — GPU: — Captures: —
+- [ ] Sign-based wheel with `preventDefault`; hover under the cursor.
+      Date: — GPU: — Captures: —
+- [ ] Resize/scroll alignment; DPR emulation (buffer, `uResolution`,
+      canvas-matched resources follow). Date: — GPU: — Captures: —
+- [ ] Context loss via `WEBGL_lose_context`: contained, reported, old Engine
+      never reused, remount recovery. Date: — GPU: — Captures: —
+
+## W4 — Time and presentation
+
+**Gate.** E1 #19 matrix block; E2 absence (`smoothing`); E4 real throttling
+timing observed at least once (bounded claim 4 stands for hidden-tab timing).
+
+**E4 checklist.**
+
+- [ ] Real throttling timing observed at least once. Date: — GPU: — Captures: —
+
+## W5 — Pipeline validation, uniforms, and canvas-matched resources
+
+**Gate.** E1 #25 matrix block; E2 absence (override mode, duplicate
+`ResourceDescription`); E3 touched shaders; E4 pixels/GPU block.
+
+**E4 checklist (automated).**
+
+- [ ] Evolving ping-pong pixels by readback; straight-alpha blend output.
+      Date: — GPU: — Captures: —
+- [ ] Framebuffer completeness; per-pass viewport with `uTargetResolution`;
+      honored wrap/filter (nearest vs linear in readback); RG32F reads.
+      Date: — GPU: — Captures: —
+- [ ] Disposal without residual GL errors; real compile/link logs in
+      construction errors. Date: — GPU: — Captures: —
+
+## W6 — Shadertoy wrapper surface and randomart
+
+**Gate.** E1 construction rejections; E2 absence (adapter family,
+`resetFrameRate`); E3 wrapper output and randomart sources; E4 export equality
+and paused Reset.
+
+**E4 checklist.**
+
+- [ ] Automated: PNG export pixel-equals live render at equal size with active
+      effects (M17). Date: — GPU: — Captures: —
+- [ ] Visual: paused Reset redraws the zeroed state (M16).
+      Date: — GPU: — Captures: —
+
+## W7 — Scenario workbench and remaining consumers
+
+**Gate.** E1 #26 block; E3 scenario shaders; E4 visual captures judged and
+recorded; E4 lazy-loading fallback.
+
+**E4 checklist.**
+
+- [ ] Visual: Equalizer portrait placement (M15). Date: — GPU: — Captures: —
+- [ ] Visual: post-process circular vignette on a non-square canvas with honest
+      text (SCN-3/SCN-4). Date: — GPU: — Captures: —
+- [ ] Visual: Shadertoy chain at canvas size after resizes (SCN-10); Fractal
+      Reset view. Date: — GPU: — Captures: —
+- [ ] Automated: localized lazy-loading fallback, no blank root.
+      Date: — GPU: — Captures: —
+
+## W8 — Final integration validation and closure
+
+**Gate.** Full E4 checklist re-run on real hardware GPU plus the manual
+checklist; bounded-claims register finalized; absence ledger complete;
+`publicExports.test.ts` asserts the final surface; closure note.
+
+**E4 checklist (hardware).**
+
+- [ ] Full automated and visual E4 checklist re-run on real hardware GPU.
+      Date: — GPU: — Captures: —
+- [ ] Manual: multi-monitor DPR transitions, physical touch feel.
+      Date: — GPU: — Captures: —
+- [ ] Randomart live-vs-export equality on hardware; English copy and
+      five-scenario README review. Date: — GPU: — Captures: —
+
+**Closure note.** Pending.

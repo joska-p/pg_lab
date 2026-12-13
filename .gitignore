@@ -39,3 +39,7 @@ dist-ssr
 .vitest/
 # Playwright CLI output (may contain credentials)
 .playwright-cli/
+# Playwright run artifacts (E4 harness)
+test-results/
+playwright-report/
+packages/glaze/e2e/artifacts/

@@ -23,9 +23,9 @@ describe('glslangValidator', () => {
 
     if (!hasGlslang) {
         if (process.env.CI) {
-            console.warn(
-                'glslangValidator is not available; GLSL validation tests are skipped. ' +
-                    'Install it (e.g. `npm install -g glslang-validator`) to enable them.',
+            // E3 suites must never silently skip in CI.
+            throw new Error(
+                'glslangValidator is unavailable in CI. Install glslang-tools in the workflow so E3 suites run.',
             );
         }
         return;

@@ -1,3 +1,50 @@
+import { vi } from 'vite-plus/test';
+
+/**
+ * Throwing-fault control at the mock seam. Fault names are seam methods, e.g. GL method names
+ * (`texImage2D`), `requestAnimationFrame`, `requestAnimationFrame.callback`, `ResizeObserver`, or
+ * `ResizeObserver.observe`.
+ */
+export interface FaultInjection {
+    /** The next call to `name` throws `error` once. */
+    onNextCall(name: string, error?: Error): void;
+    /** Every call to `name` throws `error` until {@linkcode FaultInjection.clear}. */
+    onEveryCall(name: string, error?: Error): void;
+    /** Disarm every armed fault. */
+    clear(): void;
+}
+
+interface ArmedFault {
+    readonly error: Error;
+    readonly isPersistent: boolean;
+}
+
+export function createFaultInjection(): FaultInjection & { take(name: string): Error | null } {
+    const armed = new Map<string, ArmedFault>();
+
+    function arm(name: string, error: Error | undefined, isPersistent: boolean): void {
+        armed.set(name, { error: error ?? new Error(`Injected fault: ${name}`), isPersistent });
+    }
+
+    return {
+        onNextCall: (name, error) => arm(name, error, false),
+        onEveryCall: (name, error) => arm(name, error, true),
+        clear: () => {
+            armed.clear();
+        },
+        take: (name) => {
+            const fault = armed.get(name);
+            if (!fault) {
+                return null;
+            }
+            if (!fault.isPersistent) {
+                armed.delete(name);
+            }
+            return fault.error;
+        },
+    };
+}
+
 export interface MockDraw {
     readonly shader: string;
     readonly targetTextureId: number | null;
@@ -47,15 +94,41 @@ interface MockUniformLocation {
     readonly name: string;
 }
 
+/** One recorded GL invocation, including faulted attempts. */
+export interface MockGlCall {
+    readonly method: string;
+    readonly args: readonly unknown[];
+}
+
 export interface MockWebGlOptions {
     readonly maxTextureUnits?: number;
     readonly framebufferStatus?: number;
 }
 
-export function createMockWebGl2(options: MockWebGlOptions = {}) {
+export interface MockWebGl2 {
+    /** Test boundary: implements only the WebGL2 surface consumed by glaze. */
+    readonly gl: WebGL2RenderingContext;
+    readonly draws: MockDraw[];
+    readonly uniformUploads: MockUniformUpload[];
+    readonly textureUploads: MockTextureUpload[];
+    readonly deletions: {
+        programs: number[];
+        textures: number[];
+        framebuffers: number[];
+        vertexArrays: number[];
+    };
+    readonly calls: MockGlCall[];
+    /** Inject throwing faults at GL call boundaries. */
+    readonly faults: FaultInjection;
+}
+
+type GlImplementation = number | ((...args: never[]) => unknown);
+
+export function createMockWebGl2(options: MockWebGlOptions = {}): MockWebGl2 {
     const draws: MockDraw[] = [];
     const uniformUploads: MockUniformUpload[] = [];
     const textureUploads: MockTextureUpload[] = [];
+    const calls: MockGlCall[] = [];
     const deletions = {
         programs: [] as number[],
         textures: [] as number[],
@@ -63,6 +136,7 @@ export function createMockWebGl2(options: MockWebGlOptions = {}) {
         vertexArrays: [] as number[],
     };
     const textureUnits = new Map<number, number>();
+    const injection = createFaultInjection();
     let nextTextureId = 1;
     let nextFramebufferId = 1;
     let nextProgramId = 1;
@@ -168,7 +242,7 @@ export function createMockWebGl2(options: MockWebGlOptions = {}) {
         uniformUploads.push({ name: location.name, values: [...values] });
     }
 
-    const gl = {
+    const implementations: Record<string, GlImplementation> = {
         ...constants,
         drawingBufferWidth: 100,
         drawingBufferHeight: 100,
@@ -294,6 +368,24 @@ export function createMockWebGl2(options: MockWebGlOptions = {}) {
         },
     };
 
+    // Every GL method passes through the seam: calls are recorded, then armed
+    // faults throw before the mock body runs.
+    const gl: Record<string, unknown> = {};
+    for (const [name, implementation] of Object.entries(implementations)) {
+        if (typeof implementation === 'function') {
+            gl[name] = (...args: never[]) => {
+                calls.push({ method: name, args });
+                const fault = injection.take(name);
+                if (fault) {
+                    throw fault;
+                }
+                return implementation(...args);
+            };
+        } else {
+            gl[name] = implementation;
+        }
+    }
+
     return {
         // Test boundary: this object implements only the WebGL2 surface consumed by glaze.
         // oxlint-disable-next-line typescript/no-unsafe-type-assertion
@@ -302,5 +394,261 @@ export function createMockWebGl2(options: MockWebGlOptions = {}) {
         uniformUploads,
         textureUploads,
         deletions,
+        calls,
+        faults: injection,
+    };
+}
+
+export interface FrameHarness {
+    /**
+     * Fault names: `requestAnimationFrame` (a request throws), `requestAnimationFrame.callback`
+     * (the next delivered callback throws).
+     */
+    readonly faults: FaultInjection;
+    readonly pendingCallbackCount: number;
+    /** Deliver the oldest pending callback at `timestampMilliseconds`. */
+    runNext(timestampMilliseconds: number): void;
+}
+
+export function installAnimationFrames(): FrameHarness {
+    const callbacks = new Map<number, FrameRequestCallback>();
+    const injection = createFaultInjection();
+    let nextHandle = 1;
+
+    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+        const fault = injection.take('requestAnimationFrame');
+        if (fault) {
+            throw fault;
+        }
+        const handle = nextHandle;
+        nextHandle += 1;
+        callbacks.set(handle, callback);
+        return handle;
+    });
+    vi.stubGlobal('cancelAnimationFrame', (handle: number) => {
+        callbacks.delete(handle);
+    });
+
+    return {
+        faults: injection,
+        get pendingCallbackCount(): number {
+            return callbacks.size;
+        },
+        runNext(timestampMilliseconds: number): void {
+            const next = callbacks.entries().next().value;
+            if (!next) {
+                throw new Error('No animation frame is scheduled.');
+            }
+            const [handle, callback] = next;
+            callbacks.delete(handle);
+            const fault = injection.take('requestAnimationFrame.callback');
+            if (fault) {
+                throw fault;
+            }
+            callback(timestampMilliseconds);
+        },
+    };
+}
+
+export interface PointerEventOptions {
+    readonly pointerId?: number;
+    readonly button?: number;
+    readonly clientX?: number;
+    readonly clientY?: number;
+    readonly isPrimary?: boolean;
+}
+
+export interface WheelEventOptions {
+    readonly deltaY?: number;
+    readonly clientX?: number;
+    readonly clientY?: number;
+}
+
+/** Simulated pointer and wheel input dispatched on a target element. */
+export interface PointerSimulation {
+    press(target: Element, options?: PointerEventOptions): PointerEvent;
+    move(target: Element, options?: PointerEventOptions): PointerEvent;
+    release(target: Element, options?: PointerEventOptions): PointerEvent;
+    /** Dispatches `pointercancel` with `button: -1`, as real cancellations do. */
+    cancel(target: Element, options?: PointerEventOptions): PointerEvent;
+    leave(target: Element, options?: PointerEventOptions): PointerEvent;
+    /** Drops tracked capture and dispatches `lostpointercapture`. */
+    loseCapture(target: Element, pointerId?: number): PointerEvent;
+    wheel(target: Element, options?: WheelEventOptions): WheelEvent;
+}
+
+export interface ResizeObserverHarness {
+    trigger(): void;
+    isObserved(): boolean;
+    isDisconnected(): boolean;
+}
+
+export interface CanvasHarness {
+    /**
+     * Fault names: `ResizeObserver` (construction throws), `ResizeObserver.observe` (observe
+     * throws), `ResizeObserver.callback` (the next delivered callback throws).
+     */
+    readonly faults: FaultInjection;
+    readonly pointer: PointerSimulation;
+    readonly observers: readonly ResizeObserverHarness[];
+    setRect(width: number, height: number): void;
+    /** Delivers a resize callback from every live observer. */
+    triggerResize(): void;
+}
+
+const DEFAULT_POINTER_ID = 1;
+
+export function installCanvas(
+    gl: WebGL2RenderingContext | null,
+    rect: { width: number; height: number } = { width: 200, height: 100 },
+): CanvasHarness {
+    let width = rect.width;
+    let height = rect.height;
+    const resizeObservers: ResizeObserverHarness[] = [];
+    const injection = createFaultInjection();
+    const capturedPointers = new WeakMap<Element, Set<number>>();
+
+    function captureSetFor(element: Element): Set<number> {
+        let captured = capturedPointers.get(element);
+        if (!captured) {
+            captured = new Set<number>();
+            capturedPointers.set(element, captured);
+        }
+        return captured;
+    }
+
+    function trackCapture(this: HTMLCanvasElement, pointerId: number): void {
+        captureSetFor(this).add(pointerId);
+    }
+
+    function hasCapture(this: HTMLCanvasElement, pointerId: number): boolean {
+        return captureSetFor(this).has(pointerId);
+    }
+
+    function releaseCapture(this: HTMLCanvasElement, pointerId: number): void {
+        captureSetFor(this).delete(pointerId);
+    }
+
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(gl);
+    vi.spyOn(HTMLCanvasElement.prototype, 'getBoundingClientRect').mockImplementation(() => ({
+        x: 0,
+        y: 0,
+        left: 0,
+        top: 0,
+        right: width,
+        bottom: height,
+        width,
+        height,
+        toJSON: () => ({}),
+    }));
+    Object.defineProperties(HTMLCanvasElement.prototype, {
+        setPointerCapture: { configurable: true, value: trackCapture },
+        hasPointerCapture: { configurable: true, value: hasCapture },
+        releasePointerCapture: { configurable: true, value: releaseCapture },
+    });
+
+    function createMockResizeObserver(callback: ResizeObserverCallback): ResizeObserver {
+        const fault = injection.take('ResizeObserver');
+        if (fault) {
+            throw fault;
+        }
+        const observedTargets = new Set<Element>();
+        let isDisconnected = false;
+        const observer: ResizeObserver = {
+            observe: (target) => {
+                const observeFault = injection.take('ResizeObserver.observe');
+                if (observeFault) {
+                    throw observeFault;
+                }
+                observedTargets.add(target);
+                isDisconnected = false;
+            },
+            unobserve: (target) => {
+                observedTargets.delete(target);
+            },
+            disconnect: () => {
+                observedTargets.clear();
+                isDisconnected = true;
+            },
+        };
+        resizeObservers.push({
+            trigger: () => {
+                if (observedTargets.size === 0) {
+                    return;
+                }
+                const callbackFault = injection.take('ResizeObserver.callback');
+                if (callbackFault) {
+                    throw callbackFault;
+                }
+                // Test boundary: jsdom has no ResizeObserver implementation.
+                callback([], observer);
+            },
+            isObserved: () => observedTargets.size > 0,
+            isDisconnected: () => isDisconnected,
+        });
+        return observer;
+    }
+
+    vi.stubGlobal('ResizeObserver', createMockResizeObserver);
+
+    function dispatchPointer(
+        target: Element,
+        type: string,
+        options: PointerEventOptions,
+        overrides: PointerEventInit = {},
+    ): PointerEvent {
+        const event = new PointerEvent(type, {
+            pointerId: options.pointerId ?? DEFAULT_POINTER_ID,
+            button: options.button ?? 0,
+            clientX: options.clientX ?? 0,
+            clientY: options.clientY ?? 0,
+            isPrimary: options.isPrimary ?? true,
+            bubbles: true,
+            cancelable: true,
+            ...overrides,
+        });
+        target.dispatchEvent(event);
+        return event;
+    }
+
+    const pointer: PointerSimulation = {
+        press: (target, options = {}) => dispatchPointer(target, 'pointerdown', options),
+        move: (target, options = {}) => dispatchPointer(target, 'pointermove', options),
+        release: (target, options = {}) => dispatchPointer(target, 'pointerup', options),
+        cancel: (target, options = {}) =>
+            dispatchPointer(target, 'pointercancel', { ...options, button: -1 }),
+        leave: (target, options = {}) => dispatchPointer(target, 'pointerleave', options),
+        loseCapture: (target, pointerId = DEFAULT_POINTER_ID) => {
+            captureSetFor(target).delete(pointerId);
+            return dispatchPointer(target, 'lostpointercapture', { pointerId });
+        },
+        wheel: (target, options = {}) => {
+            const event = new WheelEvent('wheel', {
+                deltaY: options.deltaY ?? 0,
+                clientX: options.clientX ?? 0,
+                clientY: options.clientY ?? 0,
+                bubbles: true,
+                cancelable: true,
+            });
+            target.dispatchEvent(event);
+            return event;
+        },
+    };
+
+    return {
+        faults: injection,
+        pointer,
+        get observers(): readonly ResizeObserverHarness[] {
+            return resizeObservers;
+        },
+        setRect(nextWidth: number, nextHeight: number): void {
+            width = nextWidth;
+            height = nextHeight;
+        },
+        triggerResize(): void {
+            for (const observer of resizeObservers) {
+                observer.trigger();
+            }
+        },
     };
 }

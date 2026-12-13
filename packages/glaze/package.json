@@ -25,6 +25,7 @@
         "react-dom": "catalog:"
     },
     "devDependencies": {
+        "@playwright/test": "catalog:",
         "@repo/config": "workspace:*",
         "@testing-library/react": "catalog:",
         "@types/node": "catalog:",

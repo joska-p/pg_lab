@@ -1,0 +1,192 @@
+/// <reference types="node" />
+
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { join, relative, sep } from 'node:path';
+
+import { describe, expect, it } from 'vite-plus/test';
+
+interface RemovedIdentifier {
+    /** Literal source text whose reappearance fails this suite. */
+    readonly identifier: string;
+    /** Roadmap wave that removed it (roadmap section 5). */
+    readonly wave: string;
+}
+
+/**
+ * Removed identifiers pinned absent from workspace sources. The list grows as each wave's removals
+ * land; every entry must appear in the roadmap's removal ledger
+ * (packages/glaze/docs/remediation/roadmap.md, section 5).
+ */
+const REMOVED_IDENTIFIERS = [
+    // W2: Engine.reset( → resetPipeline(); EngineStore.clear( → unpublish(;
+    //     CameraControls view prop; bindViewControls view parameter.
+    // W4: the Fps smoothing prop.
+    // W5: the built-in override mode; the duplicate ResourceDescription.
+    // W6: createShadertoyAdapter, ShadertoyAdapter, ShadertoyAdapterOptions,
+    //     ShadertoyEffect, resetFrameRate.
+    // W7: the SpeedLab millisecond slider; uGridSize; the post-process SIZE
+    //     constant and Step button.
+] as const satisfies readonly RemovedIdentifier[];
+
+interface SourceFile {
+    /** Workspace-relative path with `/` separators. */
+    readonly path: string;
+    readonly text: string;
+}
+
+interface IdentifierMatch {
+    readonly file: string;
+    readonly line: number;
+    readonly identifier: string;
+    readonly wave: string;
+}
+
+function findIdentifierMatches(
+    identifiers: readonly RemovedIdentifier[],
+    sources: readonly SourceFile[],
+): IdentifierMatch[] {
+    const matches: IdentifierMatch[] = [];
+    for (const source of sources) {
+        const lines = source.text.split('\n');
+        for (const [index, line] of lines.entries()) {
+            for (const removed of identifiers) {
+                if (line.includes(removed.identifier)) {
+                    matches.push({
+                        file: source.path,
+                        line: index + 1,
+                        identifier: removed.identifier,
+                        wave: removed.wave,
+                    });
+                }
+            }
+        }
+    }
+    return matches;
+}
+
+const SCANNED_EXTENSIONS = new Set(['.ts', '.tsx', '.glsl']);
+const SKIPPED_DIRECTORIES = new Set(['node_modules', 'dist', '.reports']);
+
+const SELF_PATH_PARTS = ['packages', 'glaze', 'src', 'tests', 'absence.test.ts'];
+
+function findWorkspaceRoot(): string {
+    let directory = import.meta.dirname;
+    while (directory) {
+        if (existsSync(join(directory, 'pnpm-workspace.yaml'))) {
+            return directory;
+        }
+        const parent = join(directory, '..');
+        if (parent === directory) {
+            break;
+        }
+        directory = parent;
+    }
+    throw new Error('Unable to locate the workspace root (no pnpm-workspace.yaml).');
+}
+
+function isSourceFile(path: string): boolean {
+    const extension = path.slice(path.lastIndexOf('.'));
+    return SCANNED_EXTENSIONS.has(extension) && !path.endsWith('.d.ts');
+}
+
+function collectSourcesFromDirectory(root: string, directory: string, into: SourceFile[]): void {
+    for (const entry of readdirSync(directory)) {
+        const entryPath = join(directory, entry);
+        if (statSync(entryPath).isDirectory()) {
+            if (!SKIPPED_DIRECTORIES.has(entry)) {
+                collectSourcesFromDirectory(root, entryPath, into);
+            }
+            continue;
+        }
+        if (!isSourceFile(entryPath)) {
+            continue;
+        }
+        const workspacePath = relative(root, entryPath).split(sep).join('/');
+        if (workspacePath === SELF_PATH_PARTS.join('/')) {
+            // The absence suite itself lists the removed identifiers.
+            continue;
+        }
+        into.push({ path: workspacePath, text: readFileSync(entryPath, 'utf8') });
+    }
+}
+
+function collectWorkspaceSources(): SourceFile[] {
+    const root = findWorkspaceRoot();
+    const sources: SourceFile[] = [];
+    for (const area of ['packages', 'apps']) {
+        for (const entry of readdirSync(join(root, area))) {
+            const srcDirectory = join(root, area, entry, 'src');
+            if (existsSync(srcDirectory)) {
+                collectSourcesFromDirectory(root, srcDirectory, sources);
+            }
+        }
+    }
+    return sources;
+}
+
+describe('absence scanner', () => {
+    it('reports the file and line of every removed-identifier occurrence', () => {
+        const matches = findIdentifierMatches(
+            [
+                { identifier: 'uGridSize', wave: 'W7' },
+                { identifier: 'smoothing', wave: 'W4' },
+            ],
+            [
+                {
+                    path: 'packages/glaze/src/scenarios/conway/step.glsl',
+                    text: 'uniform vec2 uGridSize;\nvoid main() { gl_FragColor = vec4(uGridSize, 0.0, 1.0); }\n',
+                },
+                {
+                    path: 'packages/glaze/src/react/Fps.tsx',
+                    text: 'const smoothing = true;\nconst other = 1;\n',
+                },
+            ],
+        );
+
+        expect(matches).toEqual([
+            {
+                file: 'packages/glaze/src/scenarios/conway/step.glsl',
+                line: 1,
+                identifier: 'uGridSize',
+                wave: 'W7',
+            },
+            {
+                file: 'packages/glaze/src/scenarios/conway/step.glsl',
+                line: 2,
+                identifier: 'uGridSize',
+                wave: 'W7',
+            },
+            {
+                file: 'packages/glaze/src/react/Fps.tsx',
+                line: 1,
+                identifier: 'smoothing',
+                wave: 'W4',
+            },
+        ]);
+    });
+
+    it('reports nothing for clean sources', () => {
+        const matches = findIdentifierMatches(
+            [{ identifier: 'Engine.reset(', wave: 'W2' }],
+            [{ path: 'packages/glaze/src/App.tsx', text: 'export function App() {\n}\n' }],
+        );
+
+        expect(matches).toEqual([]);
+    });
+});
+
+describe('workspace absence', () => {
+    it('finds no removed identifiers in workspace sources', () => {
+        const sources = collectWorkspaceSources();
+
+        expect(sources.length).toBeGreaterThan(0);
+        const matches = findIdentifierMatches(REMOVED_IDENTIFIERS, sources);
+        expect(matches).toEqual([]);
+    });
+
+    it('excludes the absence suite from the scan', () => {
+        const sources = collectWorkspaceSources();
+
+        expect(sources.some((source) => source.path === SELF_PATH_PARTS.join('/'))).toBe(false);
+    });
+});

@@ -2,8 +2,7 @@
 
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
-import { installAnimationFrames } from '../../tests/animationFrames.ts';
-import { createMockWebGl2 } from '../../tests/webgl2Mock.ts';
+import { createMockWebGl2, installAnimationFrames } from '../../tests/webgl2Mock.ts';
 import { Uniforms } from '../pipeline/Uniforms.ts';
 import type { UniformValue } from '../pipeline/Uniforms.ts';
 import { Pointer } from '../pointer/Pointer.ts';
@@ -150,7 +149,7 @@ describe('Engine', () => {
         });
 
         engine.dispose();
-        expect(frames.size).toBe(0);
+        expect(frames.pendingCallbackCount).toBe(0);
         expect(frameListener).toHaveBeenCalledTimes(1);
     });
 
@@ -172,7 +171,7 @@ describe('Engine', () => {
         );
         expect(pointer.pressed).toBe(true);
         expect(pointer.position).toEqual({ x: 0, y: 0 });
-        expect(frames.size).toBe(1);
+        expect(frames.pendingCallbackCount).toBe(1);
         frames.runNext(16);
 
         canvas.dispatchEvent(
@@ -344,12 +343,12 @@ describe('Engine', () => {
         engine.resize();
         expect(canvas.width).toBe(600);
         expect(canvas.height).toBe(300);
-        expect(frames.size).toBe(0);
+        expect(frames.pendingCallbackCount).toBe(0);
 
         engine.start();
-        expect(frames.size).toBe(1);
+        expect(frames.pendingCallbackCount).toBe(1);
         engine.dispose();
-        expect(frames.size).toBe(0);
+        expect(frames.pendingCallbackCount).toBe(0);
     });
 
     it('stops delivering frames after a frame listener unsubscribes', () => {
@@ -380,10 +379,10 @@ describe('Engine', () => {
         engine.start();
         frames.runNext(100);
         expect(frameListener).toHaveBeenCalledTimes(1);
-        expect(frames.size).toBe(0);
+        expect(frames.pendingCallbackCount).toBe(0);
 
         view.zoomAt(2, { x: 0.5, y: 0.5 });
-        expect(frames.size).toBe(1);
+        expect(frames.pendingCallbackCount).toBe(1);
         frames.runNext(116);
         expect(frameListener).toHaveBeenCalledTimes(2);
 
@@ -404,7 +403,7 @@ describe('Engine', () => {
         engine.reset();
         engine.uploadResource('missing', new Float32Array(), 0, 0);
 
-        expect(frames.size).toBe(0);
+        expect(frames.pendingCallbackCount).toBe(0);
         expect(frameListener).not.toHaveBeenCalled();
         expect(mock.draws).toHaveLength(0);
     });

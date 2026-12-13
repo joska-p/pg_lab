@@ -4,9 +4,7 @@ import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import type { PipelineDescription } from '../core/pipeline/types.ts';
-import { installAnimationFrames } from '../tests/animationFrames.ts';
-import { installCanvas } from '../tests/reactCanvas.ts';
-import { createMockWebGl2 } from '../tests/webgl2Mock.ts';
+import { createMockWebGl2, installAnimationFrames, installCanvas } from '../tests/webgl2Mock.ts';
 import { Fps } from './Fps.tsx';
 import { GlazeCanvas } from './GlazeCanvas.tsx';
 import { GlazeProvider } from './GlazeProvider.tsx';
