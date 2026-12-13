@@ -213,8 +213,8 @@ describe('Engine', () => {
     it('binds wheel zoom and middle-button panning to a view', () => {
         installAnimationFrames();
         const view = new View();
-        const { canvas, engine } = createTestEngine();
-        const unbind = engine.bindViewControls(view);
+        const { canvas, engine } = createTestEngine({ view });
+        const unbind = engine.bindViewControls();
         engine.start();
 
         canvas.dispatchEvent(
@@ -285,8 +285,8 @@ describe('Engine', () => {
     it('leaves a view untouched when pan and zoom are both disabled', () => {
         installAnimationFrames();
         const view = new View({ center: { x: 1, y: 2 }, zoom: 3 });
-        const { canvas, engine } = createTestEngine();
-        const unbind = engine.bindViewControls(view, { enablePan: false, enableZoom: false });
+        const { canvas, engine } = createTestEngine({ view });
+        const unbind = engine.bindViewControls({ enablePan: false, enableZoom: false });
 
         canvas.dispatchEvent(
             new WheelEvent('wheel', {
@@ -318,6 +318,43 @@ describe('Engine', () => {
         expect(view.zoom).toBe(3);
         expect(unbind).not.toThrow();
         engine.dispose();
+    });
+
+    it('releases active pan capture on unbind and disposal', () => {
+        const view = new View();
+        const { canvas, engine } = createTestEngine({ view });
+        const releasePointerCapture = vi.spyOn(canvas, 'releasePointerCapture');
+        const unbind = engine.bindViewControls({ enableZoom: false });
+        canvas.dispatchEvent(
+            new PointerEvent('pointerdown', { button: 1, pointerId: 9, clientX: 10, clientY: 10 }),
+        );
+
+        unbind();
+        expect(releasePointerCapture).toHaveBeenCalledWith(9);
+        canvas.dispatchEvent(
+            new PointerEvent('pointermove', { button: 1, pointerId: 9, clientX: 30, clientY: 30 }),
+        );
+        expect(view.center).toEqual({ x: 0, y: 0 });
+
+        engine.bindViewControls({ enableZoom: false });
+        canvas.dispatchEvent(
+            new PointerEvent('pointerdown', {
+                button: 1,
+                pointerId: 10,
+                clientX: 10,
+                clientY: 10,
+            }),
+        );
+        engine.dispose();
+        expect(releasePointerCapture).toHaveBeenCalledWith(10);
+    });
+
+    it('rejects camera binding when the engine has no view', () => {
+        const { engine } = createTestEngine();
+
+        expect(() => engine.bindViewControls()).toThrow(/without a View/);
+        engine.dispose();
+        expect(() => engine.bindViewControls()).not.toThrow();
     });
 
     it('resizes the drawing buffer from the CSS rectangle and device pixel ratio', () => {
@@ -390,6 +427,34 @@ describe('Engine', () => {
         engine.dispose();
     });
 
+    it('rearms initialization passes without resetting presentation history or controllers', () => {
+        const frames = installAnimationFrames();
+        const view = new View({ zoom: 2 });
+        const { engine, mock } = createTestEngine({
+            view,
+            pipeline: {
+                passes: [
+                    { id: 'seed', cadence: 'init', fragmentShader: '', target: 'screen' },
+                    { id: 'draw', cadence: 'frame', fragmentShader: '', target: 'screen' },
+                ],
+            },
+        });
+        const frameListener = vi.fn<(frame: FrameInfo) => void>();
+        engine.subscribeFrame(frameListener);
+        engine.start();
+        frames.runNext(0);
+        expect(mock.draws).toHaveLength(2);
+
+        engine.resetPipeline();
+        expect(frames.pendingCallbackCount).toBe(1);
+        frames.runNext(16);
+
+        expect(mock.draws).toHaveLength(4);
+        expect(frameListener.mock.calls.map(([frame]) => frame.frameIndex)).toEqual([0, 1]);
+        expect(view.zoom).toBe(2);
+        engine.dispose();
+    });
+
     it('ignores lifecycle operations after disposal and clears frame listeners', () => {
         const frames = installAnimationFrames();
         const frameListener = vi.fn<(frame: FrameInfo) => void>();
@@ -401,7 +466,7 @@ describe('Engine', () => {
         engine.start();
         engine.invalidate();
         engine.resize();
-        engine.reset();
+        engine.resetPipeline();
         engine.uploadResource('missing', new Float32Array(), 0, 0);
 
         expect(frames.pendingCallbackCount).toBe(0);

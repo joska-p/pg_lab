@@ -78,29 +78,27 @@ describe('CameraControls', () => {
         expect(view.center.y).toBeCloseTo(0.5 / 1.1);
     });
 
-    it('prefers an explicit view over the provider view', () => {
+    it('stays inactive when the provider view is disabled', () => {
         installEngineEnvironment();
-        const contextView = new View({ zoom: 2 });
-        const explicitView = new View();
         const { container } = render(
-            <GlazeProvider view={contextView}>
+            <GlazeProvider view={null}>
                 <GlazeCanvas pipeline={EMPTY_PIPELINE} />
-                <CameraControls view={explicitView} />
+                <CameraControls />
             </GlazeProvider>,
         );
+        const canvas = canvasElement(container);
 
-        canvasElement(container).dispatchEvent(
-            new WheelEvent('wheel', {
-                deltaY: -100,
-                clientX: 100,
-                clientY: 50,
-                bubbles: true,
-                cancelable: true,
-            }),
-        );
-
-        expect(explicitView.zoom).toBeCloseTo(1.1);
-        expect(contextView.zoom).toBe(2);
+        expect(() =>
+            canvas.dispatchEvent(
+                new WheelEvent('wheel', {
+                    deltaY: -100,
+                    clientX: 100,
+                    clientY: 50,
+                    bubbles: true,
+                    cancelable: true,
+                }),
+            ),
+        ).not.toThrow();
     });
 
     it('leaves the view untouched when both interactions are disabled', () => {

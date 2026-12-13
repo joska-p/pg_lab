@@ -4,7 +4,7 @@ import type { Engine } from './Engine.ts';
 import { EngineStore } from './EngineStore.ts';
 
 describe('EngineStore', () => {
-    it('publishes and clears the current engine with stable store methods', () => {
+    it('publishes and unpublishes the current engine with stable store methods', () => {
         const store = new EngineStore();
         // Boundary double: EngineStore only stores this reference and never calls Engine methods.
         const engine = {} as Engine;
@@ -15,8 +15,35 @@ describe('EngineStore', () => {
 
         store.publish(engine);
         expect(store.get()).toBe(engine);
-        store.clear();
+        store.unpublish(engine);
         expect(store.get()).toBeNull();
+    });
+
+    it('rejects a different engine while one is already published', () => {
+        const store = new EngineStore();
+        // Boundary doubles: identity is the only Engine behavior used by EngineStore.
+        const currentEngine = {} as Engine;
+        const secondEngine = {} as Engine;
+        store.publish(currentEngine);
+
+        expect(() => store.publish(secondEngine)).toThrow(/already published/);
+        expect(store.get()).toBe(currentEngine);
+        expect(() => store.publish(currentEngine)).not.toThrow();
+    });
+
+    it('unpublishes only the expected engine', () => {
+        const store = new EngineStore();
+        // Boundary doubles: identity is the only Engine behavior used by EngineStore.
+        const staleEngine = {} as Engine;
+        const currentEngine = {} as Engine;
+        store.publish(currentEngine);
+
+        store.unpublish(staleEngine);
+        expect(store.get()).toBe(currentEngine);
+
+        store.unpublish(currentEngine);
+        expect(store.get()).toBeNull();
+        expect(() => store.unpublish(currentEngine)).not.toThrow();
     });
 
     it('notifies only for effective transitions and stops after unsubscribe', () => {
@@ -27,17 +54,17 @@ describe('EngineStore', () => {
         const listener = vi.fn<() => void>();
         const unsubscribe = store.subscribe(listener);
 
-        store.clear();
+        store.unpublish(firstEngine);
         store.publish(firstEngine);
         store.publish(firstEngine);
-        store.publish(secondEngine);
-        store.clear();
-        store.clear();
-        expect(listener).toHaveBeenCalledTimes(3);
+        expect(() => store.publish(secondEngine)).toThrow(/already published/);
+        store.unpublish(firstEngine);
+        store.unpublish(firstEngine);
+        expect(listener).toHaveBeenCalledTimes(2);
 
         unsubscribe();
         store.publish(firstEngine);
-        expect(listener).toHaveBeenCalledTimes(3);
+        expect(listener).toHaveBeenCalledTimes(2);
     });
 });
 

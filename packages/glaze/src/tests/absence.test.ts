@@ -18,8 +18,11 @@ interface RemovedIdentifier {
  * (packages/glaze/docs/remediation/roadmap.md, section 5).
  */
 const REMOVED_IDENTIFIERS = [
-    // W2: Engine.reset( → resetPipeline(); EngineStore.clear( → unpublish(;
-    //     CameraControls view prop; bindViewControls view parameter.
+    { identifier: 'Engine.reset(', wave: 'W2' },
+    { identifier: 'EngineStore.clear(', wave: 'W2' },
+    { identifier: '<CameraControls view=', wave: 'W2' },
+    { identifier: 'bindViewControls(view', wave: 'W2' },
+    // W2 also removes the CameraControls view prop and bindViewControls view parameter.
     // W4: the Fps smoothing prop.
     // W5: the built-in override mode; the duplicate ResourceDescription.
     // W6: createShadertoyAdapter, ShadertoyAdapter, ShadertoyAdapterOptions,

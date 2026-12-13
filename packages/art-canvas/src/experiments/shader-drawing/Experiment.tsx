@@ -4,7 +4,7 @@ import { CameraControls } from '@repo/glaze/react/CameraControls';
 import { GlazeProvider } from '@repo/glaze/react/GlazeProvider';
 import { ControlPanel } from '@repo/ui/components/ControlPanel';
 import { ExperimentLayout } from '@repo/ui/components/ExperimentLayout';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import type { ExperimentProps } from '../types';
 import { Controls } from './Controls';
@@ -27,14 +27,33 @@ export function Experiment({ selector }: ExperimentProps) {
     const uDeformFreq = useDeFormFreq();
 
     const [clock] = useState(() => new Clock());
-    const uniforms = new Uniforms({
+    const [uniforms] = useState(
+        () =>
+            new Uniforms({
+                uRadius,
+                uAmbiant,
+                uSpecularPower,
+                uSpecularStrength,
+                uDeformAmount,
+                uDeformFreq,
+            }),
+    );
+    useEffect(() => {
+        uniforms.set('uRadius', uRadius);
+        uniforms.set('uAmbiant', uAmbiant);
+        uniforms.set('uSpecularPower', uSpecularPower);
+        uniforms.set('uSpecularStrength', uSpecularStrength);
+        uniforms.set('uDeformAmount', uDeformAmount);
+        uniforms.set('uDeformFreq', uDeformFreq);
+    }, [
+        uniforms,
         uRadius,
         uAmbiant,
         uSpecularPower,
         uSpecularStrength,
         uDeformAmount,
         uDeformFreq,
-    });
+    ]);
 
     return (
         <GlazeProvider clock={clock} pointer={null} uniforms={uniforms}>

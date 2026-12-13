@@ -268,7 +268,8 @@ export class Engine {
         }
     }
 
-    reset(): void {
+    /** Rearm initialization passes without resetting controllers or presentation history. */
+    resetPipeline(): void {
         if (this.disposed) {
             return;
         }
@@ -289,9 +290,13 @@ export class Engine {
         this.runtime.uploadResource(id, data, width, height);
     }
 
-    bindViewControls(view: View, options: ViewControlsOptions = {}): () => void {
+    bindViewControls(options: ViewControlsOptions = {}): () => void {
         if (this.disposed) {
             return () => {};
+        }
+        const view = this.view;
+        if (!view) {
+            throw new Error('Cannot bind view controls on an Engine without a View.');
         }
 
         const {
@@ -306,6 +311,7 @@ export class Engine {
         }
 
         const unsubscribes: (() => void)[] = [];
+        let activePointerId: number | null = null;
 
         if (enableZoom) {
             unsubscribes.push(
@@ -327,7 +333,6 @@ export class Engine {
         }
 
         if (enablePan) {
-            let activePointerId: number | null = null;
             let lastClientX = 0;
             let lastClientY = 0;
 
@@ -370,11 +375,24 @@ export class Engine {
             );
         }
 
-        return () => {
+        const unbind = (): void => {
             for (const unsubscribe of unsubscribes) {
                 unsubscribe();
             }
+            if (!this.disposed) {
+                const registrationIndex = this.unsubscribes.indexOf(unbind);
+                if (registrationIndex >= 0) {
+                    this.unsubscribes.splice(registrationIndex, 1);
+                }
+            }
+            const pointerId = activePointerId;
+            activePointerId = null;
+            if (pointerId !== null && this.canvas.hasPointerCapture(pointerId)) {
+                this.canvas.releasePointerCapture(pointerId);
+            }
         };
+        this.unsubscribes.push(unbind);
+        return unbind;
     }
 
     dispose(): void {
@@ -395,6 +413,8 @@ export class Engine {
             attempt(unsubscribe);
         }
         this.unsubscribes.length = 0;
+        // End canvas-owned interaction state without disposing the externally owned Pointer.
+        attempt(() => this.pointer?.release());
         attempt(() => this.canvas.removeEventListener('webglcontextlost', this.handleContextLost));
         this.frameListeners.clear();
         attempt(() => this.inputManager.dispose());

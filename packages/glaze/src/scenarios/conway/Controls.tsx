@@ -29,7 +29,7 @@ export function Controls() {
     }
 
     function handleReset(): void {
-        engine?.reset();
+        engine?.resetPipeline();
     }
 
     useEffect(() => {

@@ -1,27 +1,12 @@
 import { useEffect } from 'react';
 
-import type { View } from '../core/view/View.ts';
 import { useEngine, useGlazeControllers } from './hooks.ts';
 
 /**
- * Contrôle de caméra déclaratif pour une `View` (pan + zoom).
- *
- * Se place dans l'arbre de `<GlazeProvider>` aux côtés de `<GlazeCanvas>` :
- *
- * ```tsx
- * <GlazeProvider view={view} ...>
- *   <GlazeCanvas pipeline={...} />
- *   <CameraControls view={view} enablePan={true} enableZoom={true} />
- * </GlazeProvider>
- * ```
- *
- * Il récupère le moteur du `<GlazeCanvas>` via le store du contexte et délègue les interactions
- * (pan au bouton du milieu par défaut, zoom à la molette centré sur le curseur) à
- * `engine.bindViewControls`.
+ * Declarative pan and zoom controls for the View rendered by the provider's Engine. Place beside
+ * `<GlazeCanvas>` under the same `<GlazeProvider>`; a disabled provider View keeps controls idle.
  */
 export interface CameraControlsProps {
-    /** View à piloter. Si omis, utilise la `view` du <GlazeProvider> le plus proche. */
-    readonly view?: View;
     /** Active le pan (bouton du milieu par défaut). */
     readonly enablePan?: boolean;
     /** Active le zoom à la molette. */
@@ -33,21 +18,19 @@ export interface CameraControlsProps {
 }
 
 export function CameraControls({
-    view: viewProp,
     enablePan,
     enableZoom,
     panButton,
     zoomFactor,
 }: CameraControlsProps) {
-    const { view: contextView } = useGlazeControllers();
+    const { view } = useGlazeControllers();
     const engine = useEngine();
-    const view = viewProp ?? contextView;
 
     useEffect(() => {
         if (!view || !engine) {
             return undefined;
         }
-        return engine.bindViewControls(view, {
+        return engine.bindViewControls({
             enablePan,
             enableZoom,
             panButton,

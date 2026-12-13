@@ -1,16 +1,23 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen } from '@testing-library/react';
-import { Component } from 'react';
-import type { ReactNode } from 'react';
+import { act, cleanup, render, screen } from '@testing-library/react';
+import { Component, StrictMode, useLayoutEffect } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import type { Engine } from '../core/engine/Engine.ts';
+import type { EngineStore } from '../core/engine/EngineStore.ts';
 import type { PipelineDescription } from '../core/pipeline/types.ts';
+import { Uniforms } from '../core/pipeline/Uniforms.ts';
+import { Pointer } from '../core/pointer/Pointer.ts';
+import { Clock } from '../core/time/Clock.ts';
+import type { FrameInfo } from '../core/time/types.ts';
+import { View } from '../core/view/View.ts';
 import { createMockWebGl2, installAnimationFrames, installCanvas } from '../tests/webgl2Mock.ts';
 import { GlazeCanvas } from './GlazeCanvas.tsx';
 import { GlazeProvider } from './GlazeProvider.tsx';
-import { useEngine } from './hooks.ts';
+import { useEngine, useEngineStore, useGlazeControllers } from './hooks.ts';
+import type { GlazeControllers } from './types.ts';
 
 const EMPTY_PIPELINE: PipelineDescription = { passes: [] };
 const REVISION_PIPELINE: PipelineDescription = {
@@ -24,10 +31,33 @@ const REVISION_PIPELINE: PipelineDescription = {
     ],
 };
 
+function requireEngine(engine: Engine | null): Engine {
+    if (!engine) {
+        throw new Error('Expected a published Engine.');
+    }
+    return engine;
+}
+
 function EngineReadout({ onEngine }: { onEngine?: (engine: Engine | null) => void }) {
     const engine = useEngine();
     onEngine?.(engine);
     return <output>{engine ? 'mounted' : 'idle'}</output>;
+}
+
+function CaptureControllers({ onCapture }: { onCapture: (value: GlazeControllers) => void }) {
+    onCapture(useGlazeControllers());
+    return null;
+}
+
+function StoreCapture({ onStore }: { onStore: (store: EngineStore) => void }) {
+    onStore(useEngineStore());
+    return null;
+}
+
+function PublicationLog({ onEngine }: { onEngine: (engine: Engine | null) => void }) {
+    const store = useEngineStore();
+    useLayoutEffect(() => store.subscribe(() => onEngine(store.get())), [store, onEngine]);
+    return null;
 }
 
 class ErrorBoundary extends Component<{ children: ReactNode }, { message: string | null }> {
@@ -48,17 +78,29 @@ function Harness({
     onEngine,
     frameUniforms,
     pipeline = EMPTY_PIPELINE,
+    clock,
+    className,
+    style,
 }: {
     showCanvas: boolean;
     onError?: (error: Error) => void;
     onEngine?: (engine: Engine | null) => void;
     frameUniforms?: () => { uRevision: number };
     pipeline?: PipelineDescription;
+    clock?: Clock | null;
+    className?: string;
+    style?: CSSProperties;
 }) {
     return (
-        <GlazeProvider>
+        <GlazeProvider clock={clock}>
             {showCanvas ? (
-                <GlazeCanvas pipeline={pipeline} onError={onError} frameUniforms={frameUniforms} />
+                <GlazeCanvas
+                    pipeline={pipeline}
+                    onError={onError}
+                    frameUniforms={frameUniforms}
+                    className={className}
+                    style={style}
+                />
             ) : null}
             <EngineReadout onEngine={onEngine} />
         </GlazeProvider>
@@ -88,6 +130,31 @@ describe('GlazeCanvas', () => {
         rerender(<Harness showCanvas={false} onEngine={(engine) => (publishedEngine = engine)} />);
         expect(screen.getByText('idle')).toBeTruthy();
         expect(publishedEngine).toBeNull();
+    });
+
+    it('rejects a second canvas without replacing or reporting the first engine as a fault', () => {
+        vi.stubGlobal('devicePixelRatio', 1);
+        installAnimationFrames();
+        installCanvas(createMockWebGl2().gl);
+        const onError = vi.fn<(error: Error) => void>();
+        let store: EngineStore | undefined;
+        const captureStore = (value: EngineStore) => (store = value);
+
+        render(
+            <GlazeProvider>
+                <GlazeCanvas pipeline={EMPTY_PIPELINE} onError={onError} />
+                <ErrorBoundary>
+                    <GlazeCanvas pipeline={EMPTY_PIPELINE} onError={onError} />
+                </ErrorBoundary>
+                <StoreCapture onStore={captureStore} />
+                <EngineReadout />
+            </GlazeProvider>,
+        );
+
+        expect(screen.getByText(/at most one GlazeCanvas/)).toBeTruthy();
+        expect(onError).not.toHaveBeenCalled();
+        expect(store?.get()).not.toBeNull();
+        expect(screen.getByText('mounted')).toBeTruthy();
     });
 
     it('resizes the engine when the observed canvas rectangle changes', () => {
@@ -124,6 +191,34 @@ describe('GlazeCanvas', () => {
         });
         expect(screen.getByText('idle')).toBeTruthy();
     });
+
+    it.each(['ResizeObserver', 'ResizeObserver.observe', 'requestAnimationFrame'])(
+        'rolls back a %s setup failure before publication',
+        (faultName) => {
+            vi.stubGlobal('devicePixelRatio', 1);
+            const frames = installAnimationFrames();
+            const canvasHarness = installCanvas(createMockWebGl2().gl);
+            const faults =
+                faultName === 'requestAnimationFrame' ? frames.faults : canvasHarness.faults;
+            faults.onNextCall(faultName);
+            const onError = vi.fn<(error: Error) => void>();
+            let store: EngineStore | undefined;
+
+            render(
+                <GlazeProvider>
+                    <GlazeCanvas pipeline={EMPTY_PIPELINE} onError={onError} />
+                    <StoreCapture onStore={(value) => (store = value)} />
+                    <EngineReadout />
+                </GlazeProvider>,
+            );
+
+            expect(onError).toHaveBeenCalledTimes(1);
+            expect(onError.mock.calls[0]?.[0]).toMatchObject({ phase: 'setup' });
+            expect(store?.get()).toBeNull();
+            expect(screen.getByText('idle')).toBeTruthy();
+            expect(frames.pendingCallbackCount).toBe(0);
+        },
+    );
 
     it('uses the latest frameUniforms callback without recreating the engine', () => {
         vi.stubGlobal('devicePixelRatio', 1);
@@ -162,6 +257,213 @@ describe('GlazeCanvas', () => {
         expect(publishedEngine).toBe(firstEngine);
     });
 
+    it.each([
+        ['null', null],
+        ['paused', new Clock({ paused: true })],
+    ])('invalidates a %s clock when frameUniforms changes or is removed', (_name, clock) => {
+        vi.stubGlobal('devicePixelRatio', 1);
+        const frames = installAnimationFrames();
+        const mock = createMockWebGl2();
+        installCanvas(mock.gl);
+        let publishedEngine: Engine | null = null;
+        const captureEngine = (engine: Engine | null) => (publishedEngine = engine);
+        const canvas = (frameUniforms?: () => { uRevision: number }) => (
+            <GlazeProvider clock={clock}>
+                <GlazeCanvas pipeline={REVISION_PIPELINE} frameUniforms={frameUniforms} />
+                <EngineReadout onEngine={captureEngine} />
+            </GlazeProvider>
+        );
+
+        const { rerender } = render(canvas(() => ({ uRevision: 1 })));
+        const firstEngine = publishedEngine;
+        frames.runNext(0);
+        expect(mock.uniformUploads.at(-1)).toEqual({ name: 'uRevision', values: [1] });
+
+        mock.uniformUploads.length = 0;
+        rerender(canvas(() => ({ uRevision: 2 })));
+        expect(publishedEngine).toBe(firstEngine);
+        expect(frames.pendingCallbackCount).toBe(1);
+        frames.runNext(16);
+        expect(mock.uniformUploads.at(-1)).toEqual({ name: 'uRevision', values: [2] });
+
+        mock.uniformUploads.length = 0;
+        rerender(canvas());
+        expect(publishedEngine).toBe(firstEngine);
+        expect(frames.pendingCallbackCount).toBe(1);
+        frames.runNext(32);
+        expect(mock.uniformUploads.some((upload) => upload.name === 'uRevision')).toBe(false);
+    });
+
+    it('publishes a transient null and resets presentation history while retaining controllers', () => {
+        vi.stubGlobal('devicePixelRatio', 1);
+        const frames = installAnimationFrames();
+        const mock = createMockWebGl2();
+        installCanvas(mock.gl);
+        const clock = new Clock();
+        const view = new View();
+        const pointer = new Pointer();
+        const uniforms = new Uniforms({ uValue: 1 });
+        let publishedEngine: Engine | null = null;
+        const observedTransitions: (Engine | null)[] = [];
+        const captureEngine = (engine: Engine | null) => (publishedEngine = engine);
+        const observeEngine = (engine: Engine | null) => observedTransitions.push(engine);
+        const canvas = (pipeline: PipelineDescription) => (
+            <GlazeProvider clock={clock} view={view} pointer={pointer} uniforms={uniforms}>
+                <GlazeCanvas pipeline={pipeline} />
+                <EngineReadout onEngine={captureEngine} />
+                <PublicationLog onEngine={observeEngine} />
+            </GlazeProvider>
+        );
+        const { rerender } = render(canvas(EMPTY_PIPELINE));
+        const firstEngine = requireEngine(publishedEngine);
+        frames.runNext(100);
+        frames.runNext(116);
+        view.zoomAt(2, { x: 0, y: 0 });
+        pointer.move({ x: 3, y: 4 });
+        uniforms.set('uValue', 7);
+        observedTransitions.length = 0;
+
+        rerender(canvas({ passes: [] }));
+        const replacementEngine = requireEngine(publishedEngine);
+        expect(replacementEngine).not.toBe(firstEngine);
+        expect(observedTransitions).toEqual([null, replacementEngine]);
+        expect(mock.deletions.vertexArrays).toHaveLength(1);
+
+        const replacementFrame = vi.fn<(frame: FrameInfo) => void>();
+        replacementEngine.subscribeFrame(replacementFrame);
+        frames.runNext(200);
+        expect(replacementFrame.mock.calls[0]?.[0]).toMatchObject({
+            frameIndex: 0,
+            deltaSeconds: 0,
+            elapsedSeconds: 0.1,
+        });
+        expect(clock.elapsedSeconds).toBeCloseTo(0.1);
+        expect(view.zoom).toBe(2);
+        expect(pointer.position).toEqual({ x: 3, y: 4 });
+        expect(uniforms.get('uValue')).toBe(7);
+    });
+
+    it('leaves one live engine and one controller set after StrictMode replay', () => {
+        vi.stubGlobal('devicePixelRatio', 1);
+        const frames = installAnimationFrames();
+        const mock = createMockWebGl2();
+        const canvasHarness = installCanvas(mock.gl);
+        const engines: Engine[] = [];
+        const recordEngine = (engine: Engine | null) => {
+            if (engine) {
+                engines.push(engine);
+            }
+        };
+        let controllers: GlazeControllers | undefined;
+
+        render(
+            <StrictMode>
+                <GlazeProvider>
+                    <GlazeCanvas pipeline={EMPTY_PIPELINE} />
+                    <EngineReadout />
+                    <PublicationLog onEngine={recordEngine} />
+                    <CaptureControllers onCapture={(value) => (controllers = value)} />
+                </GlazeProvider>
+            </StrictMode>,
+        );
+
+        expect(engines).toHaveLength(2);
+        const firstEngine = engines[0];
+        const currentEngine = engines[1];
+        if (!firstEngine || !currentEngine) {
+            throw new Error('Expected both StrictMode Engine instances.');
+        }
+        expect(currentEngine).not.toBe(firstEngine);
+        expect(canvasHarness.observers).toHaveLength(2);
+        expect(canvasHarness.observers[0]?.isDisconnected()).toBe(true);
+        expect(canvasHarness.observers[1]?.isObserved()).toBe(true);
+        expect(frames.pendingCallbackCount).toBe(1);
+        expect(controllers?.view).toBeInstanceOf(View);
+
+        const staleFrame = vi.fn<(frame: FrameInfo) => void>();
+        const currentFrame = vi.fn<(frame: FrameInfo) => void>();
+        firstEngine.subscribeFrame(staleFrame);
+        currentEngine.subscribeFrame(currentFrame);
+        frames.runNext(0);
+        expect(staleFrame).not.toHaveBeenCalled();
+        expect(currentFrame).toHaveBeenCalledTimes(1);
+    });
+
+    it('ends an active stroke without re-pressing the retained pointer on recreation', () => {
+        vi.stubGlobal('devicePixelRatio', 1);
+        installAnimationFrames();
+        const canvasHarness = installCanvas(createMockWebGl2().gl);
+        const pointer = new Pointer();
+        let publishedEngine: Engine | null = null;
+        const canvas = (pipeline: PipelineDescription) => (
+            <GlazeProvider clock={null} pointer={pointer}>
+                <GlazeCanvas pipeline={pipeline} />
+                <EngineReadout onEngine={(engine) => (publishedEngine = engine)} />
+            </GlazeProvider>
+        );
+        const { container, rerender } = render(canvas(EMPTY_PIPELINE));
+        const firstEngine = requireEngine(publishedEngine);
+        const element = container.querySelector('canvas');
+        if (!element) {
+            throw new Error('Expected a mounted canvas.');
+        }
+        canvasHarness.pointer.press(element, { button: 0, pointerId: 4 });
+        expect(pointer.pressed).toBe(true);
+
+        rerender(canvas({ passes: [] }));
+        expect(requireEngine(publishedEngine)).not.toBe(firstEngine);
+        expect(pointer.pressed).toBe(false);
+
+        canvasHarness.pointer.move(element, { button: 0, pointerId: 4, clientX: 50 });
+        expect(pointer.pressed).toBe(false);
+    });
+
+    it('contains context loss and recovers only through a canvas remount', () => {
+        vi.stubGlobal('devicePixelRatio', 1);
+        const frames = installAnimationFrames();
+        installCanvas(createMockWebGl2().gl);
+        const onError = vi.fn<(error: Error) => void>();
+        let publishedEngine: Engine | null = null;
+        const captureEngine = (engine: Engine | null) => (publishedEngine = engine);
+        const canvas = (key: number) => (
+            <GlazeProvider clock={null}>
+                <GlazeCanvas key={key} pipeline={EMPTY_PIPELINE} onError={onError} />
+                <EngineReadout onEngine={captureEngine} />
+            </GlazeProvider>
+        );
+        const { container, rerender } = render(canvas(1));
+        const firstEngine = requireEngine(publishedEngine);
+        const firstCanvas = container.querySelector('canvas');
+        const firstFrame = vi.fn<(frame: FrameInfo) => void>();
+        firstEngine.subscribeFrame(firstFrame);
+        frames.runNext(0);
+        expect(firstFrame.mock.calls[0]?.[0]).toMatchObject({ frameIndex: 0 });
+
+        act(() => {
+            firstCanvas?.dispatchEvent(new Event('webglcontextlost', { cancelable: true }));
+        });
+        expect(onError).toHaveBeenCalledTimes(1);
+        expect(onError.mock.calls[0]?.[0]).toMatchObject({ phase: 'context-loss' });
+        expect(publishedEngine).toBeNull();
+        expect(screen.getByText('idle')).toBeTruthy();
+        expect(frames.pendingCallbackCount).toBe(0);
+
+        act(() => {
+            firstCanvas?.dispatchEvent(new Event('webglcontextrestored'));
+        });
+        expect(publishedEngine).toBeNull();
+        expect(onError).toHaveBeenCalledTimes(1);
+
+        rerender(canvas(2));
+        const replacementEngine = requireEngine(publishedEngine);
+        expect(replacementEngine).not.toBe(firstEngine);
+        expect(container.querySelector('canvas')).not.toBe(firstCanvas);
+        const replacementFrame = vi.fn<(frame: FrameInfo) => void>();
+        replacementEngine.subscribeFrame(replacementFrame);
+        frames.runNext(16);
+        expect(replacementFrame.mock.calls[0]?.[0]).toMatchObject({ frameIndex: 0 });
+    });
+
     it('rethrows initialization errors when no onError handler is supplied', () => {
         vi.stubGlobal('devicePixelRatio', 1);
         const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -176,6 +478,51 @@ describe('GlazeCanvas', () => {
 
         expect(screen.getByText(/WebGL2/)).toBeTruthy();
         consoleError.mockRestore();
+    });
+
+    it('does not recreate or invalidate for presentation-only and stable-handler changes', () => {
+        vi.stubGlobal('devicePixelRatio', 1);
+        const frames = installAnimationFrames();
+        installCanvas(createMockWebGl2().gl);
+        const frameUniforms = () => ({ uRevision: 1 });
+        const firstOnError = vi.fn<(error: Error) => void>();
+        const latestOnError = vi.fn<(error: Error) => void>();
+        let publishedEngine: Engine | null = null;
+        const captureEngine = (engine: Engine | null) => (publishedEngine = engine);
+        const { container, rerender } = render(
+            <Harness
+                showCanvas={true}
+                clock={null}
+                pipeline={REVISION_PIPELINE}
+                frameUniforms={frameUniforms}
+                onError={firstOnError}
+                onEngine={captureEngine}
+                className="first"
+            />,
+        );
+        const firstEngine = requireEngine(publishedEngine);
+        frames.runNext(0);
+
+        rerender(
+            <Harness
+                showCanvas={true}
+                clock={null}
+                pipeline={REVISION_PIPELINE}
+                frameUniforms={frameUniforms}
+                onError={latestOnError}
+                onEngine={captureEngine}
+                className="latest"
+                style={{ display: 'inline-block', width: '50%' }}
+            />,
+        );
+
+        expect(publishedEngine).toBe(firstEngine);
+        expect(frames.pendingCallbackCount).toBe(0);
+        const canvas = container.querySelector('canvas');
+        expect(canvas?.className).toBe('latest');
+        expect(canvas?.style.display).toBe('inline-block');
+        expect(canvas?.style.width).toBe('50%');
+        expect(canvas?.style.height).toBe('');
     });
 });
 

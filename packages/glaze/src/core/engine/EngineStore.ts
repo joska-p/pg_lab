@@ -2,9 +2,9 @@ import { ListenerRegistry } from '../listeners.ts';
 import type { Engine } from './Engine.ts';
 
 /**
- * Point de rendez-vous entre le canvas, qui possède le moteur, et les contrôles, qui doivent
- * attendre qu'il existe. Le canvas publie son moteur au montage et le retire au démontage ; les
- * abonnés sont notifiés. `get` et `subscribe` ont une identité stable pour `useSyncExternalStore`.
+ * Rendezvous between the canvas-owned Engine and controls waiting for availability. Publication is
+ * identity-checked so stale cleanup cannot remove a newer Engine. `get` and `subscribe` have stable
+ * identities for `useSyncExternalStore`.
  */
 export class EngineStore {
     private engine: Engine | null = null;
@@ -18,12 +18,15 @@ export class EngineStore {
         if (this.engine === engine) {
             return;
         }
+        if (this.engine !== null) {
+            throw new Error('An Engine is already published in this store.');
+        }
         this.engine = engine;
         this.notifyListeners();
     }
 
-    clear(): void {
-        if (this.engine === null) {
+    unpublish(expectedEngine: Engine): void {
+        if (this.engine !== expectedEngine) {
             return;
         }
         this.engine = null;

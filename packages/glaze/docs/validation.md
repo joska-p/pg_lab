@@ -38,8 +38,9 @@ decision, reviewed and finalized in W8.
 - **Absence suite:** `src/tests/absence.test.ts` scans `packages/*/src` and
   `apps/*/src` (`.ts`, `.tsx`, `.glsl`) and fails if a removed identifier
   reappears. Its `REMOVED_IDENTIFIERS` ledger grows as each wave's removals
-  land, mirroring roadmap section 5. Current ledger: **empty** (no removals
-  before W2); the scanner itself is covered by fixture tests.
+  land, mirroring roadmap section 5. Current ledger: **W2** (`Engine.reset(`,
+  `EngineStore.clear(`, the `CameraControls` view prop, and the former
+  `bindViewControls` view parameter); the scanner itself is covered by fixture tests.
 - **Public exports:** `src/tests/publicExports.test.ts` asserts the public
   surface and the absence of deleted entry points.
 - **Boundaries:** `vpr lint:boundaries` remains the cross-package guard.
@@ -154,7 +155,40 @@ from throwing to no-op per #23 (P5), pinned by its behavior suite.
 **Gate.** E1 #21 matrix block; E2 exports plus absence (`Engine.reset(`,
 `EngineStore.clear(`).
 
-**E4 checklist.** None assigned beyond the workspace-wide E1/E2 evidence.
+**Delivered (2026-12-13).** One-canvas ownership per provider, rejected as a
+React configuration error without overwriting or faulting the first Engine;
+per-slot lazy defaults that retain parked state across supplied/disabled/default
+transitions; identity-only Engine recreation with transient `null`, fresh GPU
+and presentation history, and retained external controller state; strict
+`publish` and identity-aware `unpublish(expectedEngine)`; publication only
+after observer/start setup with exhaustive rollback; context-loss containment,
+idempotent cleanup, and consumer-remount recovery; committed `frameUniforms`
+identity invalidation for paused/null clocks, including removal; provider-only
+`CameraControls` and own-View `Engine.bindViewControls(options?)`; scoped
+`resetPipeline()`; active-drag capture release and retained-Pointer stroke
+termination; documented style replacement and the intentional absence of
+shared-type subpath exports. Art-canvas uniform overrides now keep controller
+identity and update values in effects; Automa and Conway use `resetPipeline()`.
+
+**E1.** The #21 matrix block is covered in `EngineStore.test.ts` (strict
+identity transitions and notification), `hooks.test.tsx` (independent lazy
+defaults and parked-state resumption), `GlazeCanvas.test.tsx` (cardinality,
+setup rollback, publication order/transitions, recreation continuity,
+StrictMode replay, paused/null-clock callback invalidation and removal,
+context-loss/remount, active-stroke cleanup, and presentation-only prop
+changes), `Engine.test.ts` (pipeline-only reset, own-View binding, disposal,
+and active-pan capture), and `CameraControls.test.tsx` (provider-only View and
+disabled-View behavior). No shaders changed, so no new E3 claim is made.
+
+**E2 (2026-12-13).** `vp check --fix` green (631 files); workspace `vp test`
+green (72 files, 438 tests); `vpr lint:boundaries` green (676 modules, 1813
+dependencies). The absence ledger now pins the four W2 removals and passes;
+`publicExports.test.ts` passes with no shared-type subpath added. Workspace
+typechecking covers Automa, Fracture, and randomart-ui; art-canvas override
+call sites and both `resetPipeline()` consumers are migrated.
+
+**E4 checklist.** None assigned beyond the workspace-wide E1/E2 evidence. The
+real-browser context-loss episode remains assigned to W3 per the roadmap.
 
 ## W3 — Input, geometry, and DPR
 

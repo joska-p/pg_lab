@@ -16,6 +16,18 @@ load fast, switching ideas is instant, and the code stays understandable. The re
 are Conway (a cellular automaton), Fractal (a Mandelbrot viewer), Shadertoy (an adapter smoke test)
 and the SpeedLab frame-uniform prototyping lab.
 
+## React facade
+
+A `GlazeProvider` owns the shared controllers and supports at most one `GlazeCanvas`. The canvas
+owns one Engine and recreates it only when the canvas remounts, the pipeline identity changes, or
+an active controller identity changes. After context loss, remount the canvas (for example with a
+new React `key`) to request a fresh Engine and WebGL context.
+
+A supplied `GlazeCanvas` `style` replaces the default full-size block style entirely; it is not
+merged. Shared provider/canvas/context prop types intentionally have no public package subpath:
+infer them with `React.ComponentProps<typeof GlazeProvider>` or `React.ComponentProps<typeof
+GlazeCanvas>` when needed.
+
 ## Development
 
 Run the package checks from the repository root:

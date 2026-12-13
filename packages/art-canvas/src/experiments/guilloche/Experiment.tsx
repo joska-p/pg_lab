@@ -3,7 +3,7 @@ import { Clock } from '@repo/glaze/core/time/Clock';
 import { GlazeProvider } from '@repo/glaze/react/GlazeProvider';
 import { ControlPanel } from '@repo/ui/components/ControlPanel';
 import { ExperimentLayout } from '@repo/ui/components/ExperimentLayout';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import type { ExperimentProps } from '../types';
 import { Controls } from './Controls';
@@ -30,18 +30,30 @@ export function Experiment({ selector }: ExperimentProps) {
     const flinque = useFlinque();
     const enamelHue = useEnamelHue();
 
-    const uniform = new Uniforms({
-        uPattern: getPatternIndex(pattern),
-        uDepth: depth,
-        uFrequency: frequency,
-        uTwist: twist,
-        uAnisotropy: anisotropy,
-        uFlinque: flinque,
-        uEnamelHue: enamelHue,
-    });
+    const [uniforms] = useState(
+        () =>
+            new Uniforms({
+                uPattern: getPatternIndex(pattern),
+                uDepth: depth,
+                uFrequency: frequency,
+                uTwist: twist,
+                uAnisotropy: anisotropy,
+                uFlinque: flinque,
+                uEnamelHue: enamelHue,
+            }),
+    );
+    useEffect(() => {
+        uniforms.set('uPattern', getPatternIndex(pattern));
+        uniforms.set('uDepth', depth);
+        uniforms.set('uFrequency', frequency);
+        uniforms.set('uTwist', twist);
+        uniforms.set('uAnisotropy', anisotropy);
+        uniforms.set('uFlinque', flinque);
+        uniforms.set('uEnamelHue', enamelHue);
+    }, [uniforms, pattern, depth, frequency, twist, anisotropy, flinque, enamelHue]);
 
     return (
-        <GlazeProvider clock={clock} pointer={null} view={null} uniforms={uniform}>
+        <GlazeProvider clock={clock} pointer={null} view={null} uniforms={uniforms}>
             <ExperimentLayout
                 panel={
                     <ControlPanel>

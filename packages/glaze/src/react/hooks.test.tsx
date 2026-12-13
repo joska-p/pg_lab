@@ -64,7 +64,71 @@ describe('Glaze React hooks', () => {
                 <CaptureControllers onCapture={(value) => (captured = value)} />
             </GlazeProvider>,
         );
-        expect(captured).toBe(firstControllers);
+        expect(captured?.view).toBe(firstControllers?.view);
+        expect(captured?.pointer).toBe(firstControllers?.pointer);
+        expect(captured?.clock).toBe(firstControllers?.clock);
+        expect(captured?.uniforms).toBe(firstControllers?.uniforms);
+    });
+
+    it('retains unrelated default controllers when one override changes', () => {
+        const firstUniforms = new Uniforms();
+        const secondUniforms = new Uniforms();
+        let captured: GlazeControllers | undefined;
+        const capture = (value: GlazeControllers) => (captured = value);
+        const { rerender } = render(
+            <GlazeProvider uniforms={firstUniforms}>
+                <CaptureControllers onCapture={capture} />
+            </GlazeProvider>,
+        );
+        const firstControllers = captured;
+
+        rerender(
+            <GlazeProvider uniforms={secondUniforms}>
+                <CaptureControllers onCapture={capture} />
+            </GlazeProvider>,
+        );
+
+        expect(firstControllers?.view).toBeInstanceOf(View);
+        expect(captured).not.toBe(firstControllers);
+        expect(captured?.uniforms).toBe(secondUniforms);
+        expect(captured?.view).toBe(firstControllers?.view);
+        expect(captured?.pointer).toBe(firstControllers?.pointer);
+        expect(captured?.clock).toBe(firstControllers?.clock);
+    });
+
+    it('parks a default controller and resumes the same stateful instance', () => {
+        const suppliedView = new View({ zoom: 4 });
+        let captured: GlazeControllers | undefined;
+        const capture = (value: GlazeControllers) => (captured = value);
+        const { rerender } = render(
+            <GlazeProvider>
+                <CaptureControllers onCapture={capture} />
+            </GlazeProvider>,
+        );
+        const defaultView = captured?.view;
+        defaultView?.zoomAt(2, { x: 0, y: 0 });
+
+        rerender(
+            <GlazeProvider view={suppliedView}>
+                <CaptureControllers onCapture={capture} />
+            </GlazeProvider>,
+        );
+        expect(captured?.view).toBe(suppliedView);
+
+        rerender(
+            <GlazeProvider view={null}>
+                <CaptureControllers onCapture={capture} />
+            </GlazeProvider>,
+        );
+        expect(captured?.view).toBeNull();
+
+        rerender(
+            <GlazeProvider>
+                <CaptureControllers onCapture={capture} />
+            </GlazeProvider>,
+        );
+        expect(captured?.view).toBe(defaultView);
+        expect(captured?.view?.zoom).toBe(2);
     });
 
     it('honors explicit controllers and disabled controllers', () => {

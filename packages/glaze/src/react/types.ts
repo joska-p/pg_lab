@@ -57,5 +57,9 @@ export interface GlazeCanvasProps {
      */
     readonly onError?: (fault: GlazeFault) => void;
     readonly className?: string;
+    /**
+     * Canvas CSS. A supplied object replaces the default `{ display: 'block', width: '100%',
+     * height: '100%' }` entirely instead of being merged, so callers can remove any default.
+     */
     readonly style?: CSSProperties;
 }
