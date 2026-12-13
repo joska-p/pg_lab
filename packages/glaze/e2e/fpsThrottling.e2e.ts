@@ -2,6 +2,10 @@ import { expect, test } from '@playwright/test';
 
 import { captureScreenshot } from './harness';
 
+function isPositiveFps(text: string): boolean {
+    return /^\d+ fps$/.test(text) && text !== '0 fps';
+}
+
 /**
  * E4 (#32/W4): real display-throttling timing observed in a real browser. The default scenario
  * starts paused, so resume its clock and sample the rendered `Fps` readout: it must reach a
@@ -28,9 +32,7 @@ test('real Fps readout reaches a positive rate with throttled display changes', 
             changes.push({ at: Date.now(), text });
             lastText = text;
         }
-        const positive = changes.some(
-            (change) => /^\d+ fps$/.test(change.text) && change.text !== '0 fps',
-        );
+        const positive = changes.some((change) => isPositiveFps(change.text));
         if (positive && changes.length >= 2) {
             break;
         }
@@ -39,12 +41,14 @@ test('real Fps readout reaches a positive rate with throttled display changes', 
 
     expect(changes.length).toBeGreaterThanOrEqual(2);
     expect(changes[0]?.text).toMatch(/^(-|\d+) fps$/);
-    expect(changes.some((change) => /^\d+ fps$/.test(change.text) && change.text !== '0 fps')).toBe(
-        true,
-    );
+    expect(changes.some((change) => isPositiveFps(change.text))).toBe(true);
     for (let index = 1; index < changes.length; index += 1) {
-        const interval = (changes[index]?.at ?? 0) - (changes[index - 1]?.at ?? 0);
-        expect(interval).toBeGreaterThanOrEqual(200);
+        const previous = changes[index - 1];
+        const current = changes[index];
+        if (previous === undefined || current === undefined) {
+            throw new Error('Fps samples changed during assertion.');
+        }
+        expect(current.at - previous.at).toBeGreaterThanOrEqual(200);
     }
 
     await captureScreenshot(page, 'fps-throttling.png');

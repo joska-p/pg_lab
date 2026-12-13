@@ -22,9 +22,12 @@ const REMOVED_IDENTIFIERS = [
     { identifier: 'EngineStore.clear(', wave: 'W2' },
     { identifier: '<CameraControls view=', wave: 'W2' },
     { identifier: 'bindViewControls(view', wave: 'W2' },
-    // W4 identifiers stay scoped to the Fps prop and its EMA helper: the bare word
-    // appears legitimately in unrelated packages (e.g. mol-demo's pattern tests).
+    // W4 identifiers stay scoped to the Fps prop, its usages, and its EMA helper:
+    // the bare word appears legitimately in unrelated packages (e.g. mol-demo's
+    // pattern tests, which contain no `smoothing=`/`smoothing:` prop usage).
     { identifier: 'smoothing?:', wave: 'W4' },
+    { identifier: 'smoothing=', wave: 'W4' },
+    { identifier: 'smoothing:', wave: 'W4' },
     { identifier: 'smoothFps', wave: 'W4' },
     // W2 also removes the CameraControls view prop and bindViewControls view parameter.
     // W5: the built-in override mode; the duplicate ResourceDescription.

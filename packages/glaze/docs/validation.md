@@ -41,9 +41,9 @@ decision, reviewed and finalized in W8.
   land, mirroring roadmap section 5. Current ledger: **W2** (`Engine.reset(`,
   `EngineStore.clear(`, the `CameraControls` view prop, and the former
   `bindViewControls` view parameter) and **W4** (the removed `Fps` prop
-  declaration `smoothing?:` and its EMA helper `smoothFps`, scoped because the
-  bare word appears legitimately in unrelated packages); the scanner itself is
-  covered by fixture tests.
+  declaration `smoothing?:`, its usages `smoothing=`/`smoothing:`, and its EMA
+  helper `smoothFps`, scoped because the bare word appears legitimately in
+  unrelated packages); the scanner itself is covered by fixture tests.
 - **Public exports:** `src/tests/publicExports.test.ts` asserts the public
   surface and the absence of deleted entry points.
 - **Boundaries:** `vpr lint:boundaries` remains the cross-package guard.
@@ -304,20 +304,22 @@ window, idle zero with re-arm and fresh-window recovery, Engine-change reset, in
 configuration errors). No shaders changed, so no new E3 claim is made.
 
 **E2 (2026-12-13).** The absence ledger gains the W4 identifiers `smoothing?:` (the removed prop
-declaration) and `smoothFps` (the removed EMA helper), deliberately scoped instead of the bare
-word `smoothing`, which appears legitimately in unrelated packages (mol-demo pattern tests).
-Workspace `vp check --fix` green (633 files) and `vp test` green (72 files, 478 tests) on
+declaration), `smoothing=`/`smoothing:` (its usages), and `smoothFps` (the removed EMA helper),
+deliberately scoped instead of the bare word `smoothing`, which appears legitimately in unrelated
+packages (mol-demo pattern tests).
+Workspace `vp check --fix` green (633 files) and `vp test` green (72 files, 480 tests) on
 2026-12-13.
 
 **Gate met (2026-12-13).** E1 #19 matrix block, E2 absence, full workspace green, and the
-throttling-timing E4 check above.
+display-throttling E4 check above.
 
 **E4 checklist (automated, `e2e/fpsThrottling.e2e.ts`).**
 
-- [x] Real throttling timing observed at least once: the default scenario clock is resumed in a
-      real browser and the rendered `Fps` readout is sampled — it reaches a positive windowed
+- [x] Display-throttling timing observed at least once: the default scenario clock is resumed in
+      a real browser and the rendered `Fps` readout is sampled — it reaches a positive windowed
       rate and displayed changes stay throttled (default 250 ms interval, 100 ms polling, 200 ms
-      tolerance). Real hidden-tab RAF timing remains bounded claim 4. Date: 2026-12-13 GPU:
+      tolerance). This proves the display throttle in a real browser, not RAF throttling itself:
+      real hidden-tab timing remains bounded claim 4. Date: 2026-12-13 GPU:
       SwiftShader (headless Chromium, software WebGL2) Captures:
       `e2e/artifacts/fps-throttling.png`
 

@@ -38,15 +38,17 @@ function useFps(updateIntervalMs: number): number | null {
 
         // Measurement state lives in this subscription closure: a new Engine
         // identity (or a re-subscription) starts the metric from scratch (#19).
-        let windowStartMs: number | null = null;
-        let windowFrameCount = 0;
-        let hasCompletedWindow = false;
-        let hasSeenFrame = false;
-        let lastFrameMs: number | null = null;
-        // Frame-timestamp domain of the last display update. Starts unset so the
+        // `lastDisplayMs` is in the frame-timestamp domain and starts unset so the
         // first frame and the first completed window display immediately, without
         // ever comparing against absolute RAF time zero.
-        let lastDisplayMs: number | null = null;
+        const measurement = {
+            windowStartMs: null as number | null,
+            windowFrameCount: 0,
+            hasCompletedWindow: false,
+            hasSeenFrame: false,
+            lastFrameMs: null as number | null,
+            lastDisplayMs: null as number | null,
+        };
         let idleTimeout: ReturnType<typeof setTimeout> | null = null;
         const idleTimeoutMs = computeIdleTimeoutMs(updateIntervalMs);
 
@@ -61,45 +63,50 @@ function useFps(updateIntervalMs: number): number | null {
             clearIdleTimeout();
             idleTimeout = setTimeout(() => {
                 idleTimeout = null;
-                // Recovery after idle starts a fresh measurement window.
-                windowStartMs = null;
-                windowFrameCount = 0;
-                if (lastFrameMs !== null) {
-                    lastDisplayMs = lastFrameMs + idleTimeoutMs;
+                // Recovery after idle starts a fresh measurement window whose first
+                // completion displays immediately, like the initial window (#19).
+                measurement.windowStartMs = null;
+                measurement.windowFrameCount = 0;
+                measurement.hasCompletedWindow = false;
+                if (measurement.lastFrameMs !== null) {
+                    measurement.lastDisplayMs = measurement.lastFrameMs + idleTimeoutMs;
                 }
                 setFps(0);
             }, idleTimeoutMs);
         }
 
         const unsubscribe = engine.subscribeFrame((frame) => {
-            const ts = frame.timestampMilliseconds;
-            lastFrameMs = ts;
+            const timestampMs = frame.timestampMilliseconds;
+            measurement.lastFrameMs = timestampMs;
 
-            if (!hasSeenFrame) {
-                hasSeenFrame = true;
-                lastDisplayMs = ts;
+            if (!measurement.hasSeenFrame) {
+                measurement.hasSeenFrame = true;
+                measurement.lastDisplayMs = timestampMs;
                 setFps(0);
             }
 
-            if (windowStartMs === null) {
-                windowStartMs = ts;
-                windowFrameCount = 1;
-            } else if (ts - windowStartMs >= MEASUREMENT_WINDOW_MS) {
-                const sample = Math.round((windowFrameCount * 1000) / (ts - windowStartMs));
-                const isFirstWindow = !hasCompletedWindow;
-                hasCompletedWindow = true;
+            if (measurement.windowStartMs === null) {
+                measurement.windowStartMs = timestampMs;
+                measurement.windowFrameCount = 1;
+            } else if (timestampMs - measurement.windowStartMs >= MEASUREMENT_WINDOW_MS) {
+                const sample = Math.round(
+                    (measurement.windowFrameCount * 1000) /
+                        (timestampMs - measurement.windowStartMs),
+                );
+                const isFirstWindow = !measurement.hasCompletedWindow;
+                measurement.hasCompletedWindow = true;
                 if (
                     isFirstWindow ||
-                    lastDisplayMs === null ||
-                    ts - lastDisplayMs >= updateIntervalMs
+                    measurement.lastDisplayMs === null ||
+                    timestampMs - measurement.lastDisplayMs >= updateIntervalMs
                 ) {
-                    lastDisplayMs = ts;
+                    measurement.lastDisplayMs = timestampMs;
                     setFps(sample);
                 }
-                windowStartMs = ts;
-                windowFrameCount = 1;
+                measurement.windowStartMs = timestampMs;
+                measurement.windowFrameCount = 1;
             } else {
-                windowFrameCount += 1;
+                measurement.windowFrameCount += 1;
             }
 
             scheduleIdleTimeout();

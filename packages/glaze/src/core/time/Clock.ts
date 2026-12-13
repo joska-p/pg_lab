@@ -163,7 +163,7 @@ export class Clock {
     }
 
     /**
-     * Calcule le nombre de ticks dus pour l'instant courant (en millisecondes).
+     * Computes the ticks due for the current instant (in milliseconds).
      *
      * {@link FrameScheduler} is the only supported caller of this method: consumers must not
      * interleave external calls on a scheduler-owned Clock (#19). Timestamps belong to the finite,

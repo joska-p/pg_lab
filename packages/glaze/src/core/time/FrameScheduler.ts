@@ -119,13 +119,9 @@ export class FrameScheduler {
             return;
         }
 
-        let clockStep: ClockStep;
-        try {
-            clockStep = this.clock?.advance(timestampMilliseconds) ?? FROZEN_CLOCK_STEP;
-        } catch (error) {
-            this.reportSchedulingFault(error);
-            return;
-        }
+        // The finite and backwards pre-checks above cover every timestamp fault the
+        // Clock can reject, so advancement here cannot fail on the timestamp.
+        const clockStep = this.clock?.advance(timestampMilliseconds) ?? FROZEN_CLOCK_STEP;
 
         // La cadence de présentation est indépendante du taux de tick : tant que la clock tourne, on
         // rend à chaque animation frame. Si la clock est figée, on rend seulement sur invalidation ou
@@ -148,10 +144,7 @@ export class FrameScheduler {
      * frame is delivered; without one it propagates out of the RAF callback.
      */
     private reportSchedulingFault(cause: unknown): void {
-        const fault =
-            cause instanceof GlazeFault && cause.phase === 'frame'
-                ? cause
-                : new GlazeFault('frame', cause);
+        const fault = new GlazeFault('frame', cause);
         if (this.onFault === undefined) {
             throw fault;
         }

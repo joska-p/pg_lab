@@ -148,6 +148,30 @@ describe('Fps', () => {
         expect(container.textContent).toBe('3 fps');
     });
 
+    it('displays the first window after idle immediately even when the throttle exceeds the window', () => {
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+        const { frames, container } = renderHarness(600);
+
+        runFrame(frames, 1_000);
+        runFrame(frames, 1_100);
+        runFrame(frames, 1_500);
+        expect(container.textContent).toBe('4 fps');
+
+        // Idle timeout is max(1000, 4 * 600) = 2400 ms.
+        act(() => {
+            void vi.advanceTimersByTime(2_400);
+        });
+        expect(container.textContent).toBe('0 fps');
+
+        // The recovered window [3000, 3600) holds 2 frames -> 3 fps. It is the
+        // first completed window after idle, so it displays immediately instead
+        // of being silently dropped by the 600 ms display throttle.
+        runFrame(frames, 3_000);
+        runFrame(frames, 3_100);
+        runFrame(frames, 3_600);
+        expect(container.textContent).toBe('3 fps');
+    });
+
     it('shows a dash again when the canvas engine disappears and resets for a new engine', () => {
         const { frames, container, rerender } = renderHarness();
 

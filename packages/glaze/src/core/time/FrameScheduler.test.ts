@@ -265,6 +265,40 @@ describe('FrameScheduler time contracts (#19)', () => {
         scheduler.dispose();
     });
 
+    it('keeps the render-delta origin across a pause while the Clock restarts its own origin', () => {
+        const frames = createFrameQueue();
+        const onFrame = vi.fn<(frame: FrameInfo) => void>();
+        const clock = new Clock({ tickIntervalSeconds: 0.1 });
+        const scheduler = new FrameScheduler({
+            clock,
+            onFrame,
+            requestFrame: frames.requestFrame,
+            cancelFrame: frames.cancelFrame,
+        });
+        scheduler.start();
+        frames.runNext(0);
+        frames.runNext(100);
+
+        clock.pause();
+        scheduler.invalidate();
+        // Backwards relative to the last rendered frame (100 ms): ignored even
+        // though the paused Clock restarted its own timestamp origin.
+        frames.runNext(50);
+        expect(onFrame).toHaveBeenCalledTimes(2);
+        expect(frames.size).toBe(1);
+
+        frames.runNext(200);
+        // Presentation delta honestly reports the real 100 ms gap between rendered
+        // frames; simulated time does not advance across the pause.
+        expect(onFrame.mock.calls[2]?.[0]).toMatchObject({
+            deltaSeconds: 0.1,
+            elapsedSeconds: 0.1,
+            ticksDue: 0,
+            frameIndex: 2,
+        });
+        scheduler.dispose();
+    });
+
     it('does not roll back consumed time or delivered ticks when a frame fails', () => {
         const frames = createFrameQueue();
         const seen: FrameInfo[] = [];
