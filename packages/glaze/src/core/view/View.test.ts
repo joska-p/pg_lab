@@ -3,10 +3,19 @@ import { describe, expect, it, vi } from 'vite-plus/test';
 import { View } from './View.ts';
 
 describe('View', () => {
-    it('rejects a non-positive or non-finite initial zoom', () => {
-        for (const zoom of [0, -1, Number.NaN, Number.POSITIVE_INFINITY]) {
-            expect(() => new View({ zoom })).toThrow(/zoom initial/);
-        }
+    it.each([
+        { center: { x: Number.NaN, y: 0 } },
+        { center: { x: 0, y: Number.POSITIVE_INFINITY } },
+        { zoom: 0 },
+        { zoom: -1 },
+        { zoom: Number.NaN },
+        { zoom: Number.POSITIVE_INFINITY },
+        { maxZoom: 0 },
+        { maxZoom: -1 },
+        { maxZoom: Number.NaN },
+        { maxZoom: Number.POSITIVE_INFINITY },
+    ])('rejects invalid initial numeric configuration: %j', (options) => {
+        expect(() => new View(options)).toThrow(RangeError);
     });
 
     it('pans in scene units scaled by the current zoom', () => {

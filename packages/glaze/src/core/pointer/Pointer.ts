@@ -9,14 +9,14 @@ function copyPoint(point: Point2D): Point2D {
 }
 
 /**
- * Contrôleur de pointeur créé hors du canvas et partagé avec la façade React. Stocke la position
- * courante et celle de la frame précédente dans le repère scène, ainsi que l'état du bouton gauche.
- * Ignore tout de WebGL et de React.
+ * External pointer controller. Current and previous-frame positions stay in client coordinates so
+ * an Engine can reproject the complete history with its latest canvas geometry.
  */
 export class Pointer {
     private currentPosition: Point2D = INITIAL_POSITION;
     private currentPreviousPosition: Point2D = INITIAL_POSITION;
     private currentPressed = false;
+    private currentPresent = false;
     private readonly listeners = new ListenerRegistry<PointerChangeListener>();
 
     get position(): Point2D {
@@ -31,11 +31,18 @@ export class Pointer {
         return this.currentPressed;
     }
 
+    get present(): boolean {
+        return this.currentPresent;
+    }
+
     move(position: Point2D): void {
-        if (position.x === this.currentPosition.x && position.y === this.currentPosition.y) {
+        const hasPositionChanged =
+            position.x !== this.currentPosition.x || position.y !== this.currentPosition.y;
+        if (!hasPositionChanged && this.currentPresent) {
             return;
         }
         this.currentPosition = copyPoint(position);
+        this.currentPresent = true;
         this.notifyListeners();
     }
 
@@ -45,6 +52,15 @@ export class Pointer {
         this.currentPosition = copyPoint(position);
         this.currentPreviousPosition = copyPoint(position);
         this.currentPressed = true;
+        this.currentPresent = true;
+        this.notifyListeners();
+    }
+
+    leave(): void {
+        if (!this.currentPresent) {
+            return;
+        }
+        this.currentPresent = false;
         this.notifyListeners();
     }
 

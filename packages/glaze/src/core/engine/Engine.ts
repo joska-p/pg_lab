@@ -17,6 +17,23 @@ import type { FrameContext } from './types.ts';
 const DEFAULT_PAN_BUTTON = 1;
 const DEFAULT_ZOOM_FACTOR = 1.1;
 
+function assertZoomFactor(value: number): void {
+    if (!Number.isFinite(value) || value <= 1) {
+        throw new RangeError(`zoomFactor must be finite and greater than 1 (received: ${value}).`);
+    }
+}
+
+function assertPanButton(value: number, hasPointer: boolean): void {
+    if (!Number.isInteger(value) || value < 0) {
+        throw new RangeError(`panButton must be a nonnegative integer (received: ${value}).`);
+    }
+    if (hasPointer && value === 0) {
+        throw new RangeError(
+            'panButton 0 is reserved for the pointer stroke; bind a different pan button.',
+        );
+    }
+}
+
 export interface ViewControlsOptions {
     readonly enablePan?: boolean;
     readonly enableZoom?: boolean;
@@ -305,6 +322,8 @@ export class Engine {
             panButton = DEFAULT_PAN_BUTTON,
             zoomFactor = DEFAULT_ZOOM_FACTOR,
         } = options;
+        assertZoomFactor(zoomFactor);
+        assertPanButton(panButton, this.pointer !== null);
 
         if (!enablePan && !enableZoom) {
             return () => {};

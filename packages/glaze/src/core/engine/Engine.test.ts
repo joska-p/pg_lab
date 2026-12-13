@@ -357,6 +357,35 @@ describe('Engine', () => {
         expect(() => engine.bindViewControls()).not.toThrow();
     });
 
+    it.each([
+        { zoomFactor: 1 },
+        { zoomFactor: 0.5 },
+        { zoomFactor: Number.NaN },
+        { zoomFactor: Number.POSITIVE_INFINITY },
+        { panButton: 0.5 },
+        { panButton: -1 },
+        { panButton: Number.NaN },
+    ])('rejects invalid camera binding configuration: %j', (options) => {
+        const { engine } = createTestEngine({ view: new View() });
+
+        expect(() => engine.bindViewControls(options)).toThrow(RangeError);
+        engine.dispose();
+    });
+
+    it('rejects panButton 0 at binding only when a pointer controller is bound', () => {
+        const withPointer = createTestEngine({ view: new View(), pointer: new Pointer() });
+        expect(() =>
+            withPointer.engine.bindViewControls({ enableZoom: false, panButton: 0 }),
+        ).toThrow(/panButton/);
+        withPointer.engine.dispose();
+
+        const withoutPointer = createTestEngine({ view: new View() });
+        expect(() =>
+            withoutPointer.engine.bindViewControls({ enableZoom: false, panButton: 0 }),
+        ).not.toThrow();
+        withoutPointer.engine.dispose();
+    });
+
     it('resizes the drawing buffer from the CSS rectangle and device pixel ratio', () => {
         vi.stubGlobal('devicePixelRatio', 2);
         const frames = installAnimationFrames();

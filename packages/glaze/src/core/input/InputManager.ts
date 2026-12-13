@@ -52,6 +52,7 @@ export class InputManager {
         canvas.addEventListener('pointerup', this.handlePointerUp);
         canvas.addEventListener('pointercancel', this.handlePointerUp);
         canvas.addEventListener('pointerleave', this.handlePointerUp);
+        canvas.addEventListener('lostpointercapture', this.handlePointerUp);
     }
 
     private detach(): void {
@@ -62,6 +63,7 @@ export class InputManager {
         canvas.removeEventListener('pointerup', this.handlePointerUp);
         canvas.removeEventListener('pointercancel', this.handlePointerUp);
         canvas.removeEventListener('pointerleave', this.handlePointerUp);
+        canvas.removeEventListener('lostpointercapture', this.handlePointerUp);
     }
 
     /** S'abonne aux événements de molette. Retourne le désabonnement. */
@@ -80,8 +82,8 @@ export class InputManager {
     }
 
     /**
-     * S'abonne aux événements `pointerup` / `pointercancel` / `pointerleave`. Retourne le
-     * désabonnement.
+     * S'abonne aux événements terminaux `pointerup` / `pointercancel` / `pointerleave` /
+     * `lostpointercapture`. Retourne le désabonnement.
      */
     subscribePointerUp(handler: PointerHandler): () => void {
         return this.pointerUpHandlers.subscribe(handler);
