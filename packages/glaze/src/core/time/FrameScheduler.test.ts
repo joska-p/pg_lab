@@ -198,6 +198,108 @@ describe('FrameScheduler', () => {
     });
 });
 
+describe('FrameScheduler time contracts (#19)', () => {
+    it('faults with a frame GlazeFault on a non-finite timestamp before any mutation', () => {
+        const frames = createFrameQueue();
+        const onFrame = vi.fn<(frame: FrameInfo) => void>();
+        const clock = new Clock({ tickIntervalSeconds: 0.1 });
+        const scheduler = new FrameScheduler({
+            clock,
+            onFrame,
+            requestFrame: frames.requestFrame,
+            cancelFrame: frames.cancelFrame,
+        });
+        scheduler.start();
+        frames.runNext(0);
+        clock.step(2);
+
+        let caught: unknown = null;
+        try {
+            frames.runNext(Number.NaN);
+        } catch (error) {
+            caught = error;
+        }
+        expect(caught).toMatchObject({ name: 'GlazeFault', phase: 'frame' });
+        expect(caught).toBeInstanceOf(Error);
+        expect(onFrame).toHaveBeenCalledTimes(1);
+        expect(clock.tickCount).toBe(0);
+        expect(clock.elapsedSeconds).toBe(0);
+        expect(clock.hasPendingSteps).toBe(true);
+        expect(frames.size).toBe(0);
+
+        scheduler.invalidate();
+        frames.runNext(100);
+        expect(onFrame.mock.calls[1]?.[0]).toMatchObject({ ticksDue: 3, deltaSeconds: 0.1 });
+        scheduler.dispose();
+    });
+
+    it('ignores backwards timestamps without rendering or moving the render delta origin', () => {
+        const frames = createFrameQueue();
+        const onFrame = vi.fn<(frame: FrameInfo) => void>();
+        const clock = new Clock({ tickIntervalSeconds: 0.1 });
+        const scheduler = new FrameScheduler({
+            clock,
+            onFrame,
+            requestFrame: frames.requestFrame,
+            cancelFrame: frames.cancelFrame,
+        });
+        scheduler.start();
+        frames.runNext(0);
+        frames.runNext(100);
+        clock.step(1);
+        frames.runNext(50);
+
+        expect(onFrame).toHaveBeenCalledTimes(2);
+        expect(clock.elapsedSeconds).toBeCloseTo(0.1);
+        expect(clock.hasPendingSteps).toBe(true);
+        expect(frames.size).toBe(1);
+
+        frames.runNext(200);
+        expect(onFrame.mock.calls[2]?.[0]).toMatchObject({
+            timestampMilliseconds: 200,
+            deltaSeconds: 0.1,
+            ticksDue: 2,
+            frameIndex: 2,
+        });
+        expect(clock.elapsedSeconds).toBeCloseTo(0.2);
+        scheduler.dispose();
+    });
+
+    it('does not roll back consumed time or delivered ticks when a frame fails', () => {
+        const frames = createFrameQueue();
+        const seen: FrameInfo[] = [];
+        let failures = 0;
+        const clock = new Clock({ tickIntervalSeconds: 0.1 });
+        const scheduler = new FrameScheduler({
+            clock,
+            onFrame: (frame) => {
+                seen.push(frame);
+                if (frame.frameIndex === 1 && failures === 0) {
+                    failures += 1;
+                    throw new Error('frame-boom');
+                }
+            },
+            requestFrame: frames.requestFrame,
+            cancelFrame: frames.cancelFrame,
+        });
+        scheduler.start();
+        frames.runNext(0);
+        expect(() => frames.runNext(100)).toThrow(/frame-boom/);
+
+        // The failed frame was already delivered a tick: neither the tick count
+        // nor the elapsed simulated time is rolled back (#19/#23).
+        expect(clock.tickCount).toBe(1);
+        expect(clock.elapsedSeconds).toBeCloseTo(0.1);
+
+        scheduler.invalidate();
+        frames.runNext(200);
+        expect(seen[2]?.frameIndex).toBe(1);
+        expect(clock.tickCount).toBe(2);
+        expect(clock.elapsedSeconds).toBeCloseTo(0.2);
+        scheduler.dispose();
+    });
+});
+
 describe('FrameScheduler fault semantics', () => {
     it('does not advance frameIndex when onFrame throws, and freezes the frame snapshot', () => {
         const frames = createFrameQueue();

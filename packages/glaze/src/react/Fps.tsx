@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { CSSProperties } from 'react';
 
 import type { Engine } from '../core/engine/Engine.ts';
@@ -7,12 +7,12 @@ import { useEngine } from './hooks.ts';
 export interface FpsProps {
     readonly className?: string;
     readonly style?: CSSProperties;
-    /** React state update interval in ms. Defaults to 250. */
+    /** React display-update throttle in ms (measurement is unaffected). Defaults to 250. */
     readonly updateIntervalMs?: number;
-    /** Exponential smoothing factor (0..1, 1 = no smoothing). Defaults to 0.1. */
-    readonly smoothing?: number;
 }
 
+/** Non-overlapping measurement window in ms (#19). */
+const MEASUREMENT_WINDOW_MS = 500;
 const IDLE_TIMEOUT_MIN_MS = 1000;
 const IDLE_TIMEOUT_UPDATE_FACTOR = 4;
 
@@ -21,31 +21,10 @@ function computeIdleTimeoutMs(updateIntervalMs: number): number {
     return Math.max(IDLE_TIMEOUT_MIN_MS, updateIntervalMs * IDLE_TIMEOUT_UPDATE_FACTOR);
 }
 
-function subscribeFps(
-    engine: Engine,
-    onSample: (fps: number, timestampMilliseconds: number) => void,
-) {
-    return engine.subscribeFrame((frame) => {
-        if (frame.deltaSeconds > 0) {
-            onSample(1 / frame.deltaSeconds, frame.timestampMilliseconds);
-        }
-    });
-}
-
-function smoothFps(previous: number, next: number, smoothing: number): number {
-    if (previous === 0) {
-        return next;
-    }
-    const clamped = Math.min(1, Math.max(0, smoothing));
-    return previous * (1 - clamped) + next * clamped;
-}
-
-function useFps(updateIntervalMs: number, smoothing: number): number | null {
+function useFps(updateIntervalMs: number): number | null {
     const engine = useEngine();
     const [fps, setFps] = useState<number | null>(null);
     const [activeEngine, setActiveEngine] = useState<Engine | null>(null);
-    const fpsRef = useRef(0);
-    const lastUpdateRef = useRef(0);
 
     if (engine !== activeEngine) {
         setActiveEngine(engine);
@@ -57,9 +36,19 @@ function useFps(updateIntervalMs: number, smoothing: number): number | null {
             return;
         }
 
-        fpsRef.current = 0;
-        lastUpdateRef.current = 0;
+        // Measurement state lives in this subscription closure: a new Engine
+        // identity (or a re-subscription) starts the metric from scratch (#19).
+        let windowStartMs: number | null = null;
+        let windowFrameCount = 0;
+        let hasCompletedWindow = false;
+        let hasSeenFrame = false;
+        let lastFrameMs: number | null = null;
+        // Frame-timestamp domain of the last display update. Starts unset so the
+        // first frame and the first completed window display immediately, without
+        // ever comparing against absolute RAF time zero.
+        let lastDisplayMs: number | null = null;
         let idleTimeout: ReturnType<typeof setTimeout> | null = null;
+        const idleTimeoutMs = computeIdleTimeoutMs(updateIntervalMs);
 
         function clearIdleTimeout(): void {
             if (idleTimeout !== null) {
@@ -72,17 +61,47 @@ function useFps(updateIntervalMs: number, smoothing: number): number | null {
             clearIdleTimeout();
             idleTimeout = setTimeout(() => {
                 idleTimeout = null;
-                fpsRef.current = 0;
+                // Recovery after idle starts a fresh measurement window.
+                windowStartMs = null;
+                windowFrameCount = 0;
+                if (lastFrameMs !== null) {
+                    lastDisplayMs = lastFrameMs + idleTimeoutMs;
+                }
                 setFps(0);
-            }, computeIdleTimeoutMs(updateIntervalMs));
+            }, idleTimeoutMs);
         }
 
-        const unsubscribe = subscribeFps(engine, (nextFps, timestampMilliseconds) => {
-            fpsRef.current = smoothFps(fpsRef.current, nextFps, smoothing);
-            if (timestampMilliseconds - lastUpdateRef.current >= updateIntervalMs) {
-                lastUpdateRef.current = timestampMilliseconds;
-                setFps(Math.round(fpsRef.current));
+        const unsubscribe = engine.subscribeFrame((frame) => {
+            const ts = frame.timestampMilliseconds;
+            lastFrameMs = ts;
+
+            if (!hasSeenFrame) {
+                hasSeenFrame = true;
+                lastDisplayMs = ts;
+                setFps(0);
             }
+
+            if (windowStartMs === null) {
+                windowStartMs = ts;
+                windowFrameCount = 1;
+            } else if (ts - windowStartMs >= MEASUREMENT_WINDOW_MS) {
+                const sample = Math.round((windowFrameCount * 1000) / (ts - windowStartMs));
+                const isFirstWindow = !hasCompletedWindow;
+                hasCompletedWindow = true;
+                if (
+                    isFirstWindow ||
+                    lastDisplayMs === null ||
+                    ts - lastDisplayMs >= updateIntervalMs
+                ) {
+                    lastDisplayMs = ts;
+                    setFps(sample);
+                }
+                windowStartMs = ts;
+                windowFrameCount = 1;
+            } else {
+                windowFrameCount += 1;
+            }
+
             scheduleIdleTimeout();
         });
 
@@ -90,25 +109,26 @@ function useFps(updateIntervalMs: number, smoothing: number): number | null {
             clearIdleTimeout();
             unsubscribe();
         };
-    }, [engine, smoothing, updateIntervalMs]);
+    }, [engine, updateIntervalMs]);
 
     return fps;
 }
 
 /**
- * Small debug FPS readout. Renders `null` until the engine has produced a frame so it never shows a
- * misleading value.
+ * Small debug FPS readout (#19): measures `frames * 1000 / elapsed` over non-overlapping 500 ms
+ * windows of rendered frames. Shows `- fps` before the first frame, `0 fps` from the first frame
+ * until a window completes and again after `max(1000, 4 * updateIntervalMs)` ms without a frame.
  */
-export function Fps({ className, style, updateIntervalMs = 250, smoothing = 0.1 }: FpsProps) {
-    const fps = useFps(updateIntervalMs, smoothing);
-
-    if (fps === null) {
-        return null;
+export function Fps({ className, style, updateIntervalMs = 250 }: FpsProps) {
+    if (!Number.isFinite(updateIntervalMs) || updateIntervalMs <= 0) {
+        throw new Error('Fps: updateIntervalMs must be finite and strictly positive.');
     }
+
+    const fps = useFps(updateIntervalMs);
 
     return (
         <span className={className} style={style}>
-            {fps} fps
+            {fps === null ? '- fps' : `${fps} fps`}
         </span>
     );
 }

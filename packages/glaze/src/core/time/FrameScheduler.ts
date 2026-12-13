@@ -18,6 +18,7 @@ const FROZEN_CLOCK_STEP: ClockStep = { ticksDue: 0, elapsedSeconds: 0, tickCount
 export class FrameScheduler {
     readonly clock: Clock | null;
     private readonly onFrame: (frame: FrameInfo) => void;
+    private readonly onFault: FrameSchedulerOptions['onFault'];
     private readonly requestFrame: (callback: FrameRequestCallback) => number;
     private readonly cancelFrame: (handle: number) => void;
     private animationFrameHandle: number | null = null;
@@ -32,6 +33,7 @@ export class FrameScheduler {
         // `undefined` crée la clock par défaut ; `null` la désactive explicitement (temps figé).
         this.clock = options.clock === undefined ? new Clock() : options.clock;
         this.onFrame = options.onFrame;
+        this.onFault = options.onFault;
         this.requestFrame =
             options.requestFrame ?? ((callback) => globalThis.requestAnimationFrame(callback));
         this.cancelFrame =
@@ -98,7 +100,32 @@ export class FrameScheduler {
     private readonly handleAnimationFrame = (timestampMilliseconds: number): void => {
         this.animationFrameHandle = null;
 
-        const clockStep = this.clock?.advance(timestampMilliseconds) ?? FROZEN_CLOCK_STEP;
+        if (!Number.isFinite(timestampMilliseconds)) {
+            this.reportSchedulingFault(
+                new RangeError('Frame timestamps must be finite milliseconds.'),
+            );
+            return;
+        }
+
+        // A backwards timestamp is ignored before any mutation: no Clock advancement,
+        // no rendered frame, and the render-delta origin does not move (#19).
+        if (
+            this.lastRenderTimestampMilliseconds !== null &&
+            timestampMilliseconds < this.lastRenderTimestampMilliseconds
+        ) {
+            if (this.shouldKeepPolling()) {
+                this.scheduleNextFrame();
+            }
+            return;
+        }
+
+        let clockStep: ClockStep;
+        try {
+            clockStep = this.clock?.advance(timestampMilliseconds) ?? FROZEN_CLOCK_STEP;
+        } catch (error) {
+            this.reportSchedulingFault(error);
+            return;
+        }
 
         // La cadence de présentation est indépendante du taux de tick : tant que la clock tourne, on
         // rend à chaque animation frame. Si la clock est figée, on rend seulement sur invalidation ou
@@ -114,6 +141,29 @@ export class FrameScheduler {
             this.scheduleNextFrame();
         }
     };
+
+    /**
+     * Routes a pre-delivery scheduling failure as a `frame` fault. With an `onFault` handler the
+     * fault is absorbed (the handler may rethrow it once contained, mirroring frame faults) and no
+     * frame is delivered; without one it propagates out of the RAF callback.
+     */
+    private reportSchedulingFault(cause: unknown): void {
+        const fault =
+            cause instanceof GlazeFault && cause.phase === 'frame'
+                ? cause
+                : new GlazeFault('frame', cause);
+        if (this.onFault === undefined) {
+            throw fault;
+        }
+        try {
+            this.onFault(fault);
+        } catch (error) {
+            if (error instanceof GlazeFault && error.contained) {
+                return;
+            }
+            throw error;
+        }
+    }
 
     private renderFrame(
         timestampMilliseconds: number,
@@ -152,10 +202,8 @@ export class FrameScheduler {
             this.lastRenderTimestampMilliseconds = timestampMilliseconds;
             return 0;
         }
-        const deltaMilliseconds = Math.max(
-            0,
-            timestampMilliseconds - this.lastRenderTimestampMilliseconds,
-        );
+        // Backwards timestamps never reach rendering, so this delta is never negative.
+        const deltaMilliseconds = timestampMilliseconds - this.lastRenderTimestampMilliseconds;
         this.lastRenderTimestampMilliseconds = timestampMilliseconds;
         return deltaMilliseconds / 1000;
     }

@@ -50,12 +50,81 @@ describe('Clock', () => {
         expect(recoveryStep.elapsedSeconds).toBeCloseTo(0.21);
     });
 
-    it('does not turn backwards timestamps into negative elapsed time', () => {
+    it('preserves the fractional remainder when scheduled overflow discards whole ticks', () => {
+        // 0.125 s and the timestamps below are exact in binary floating point,
+        // so the expectations do not depend on decimal rounding at boundaries.
+        const clock = new Clock({ tickIntervalSeconds: 0.125 });
+
+        clock.advance(0);
+        const overflow = clock.advance(1_187.5);
+
+        // Nine scheduled ticks are due but the cap delivers eight; the discarded
+        // whole tick does not take the 0.0625 s fractional remainder with it.
+        expect(overflow.ticksDue).toBe(8);
+        expect(overflow.tickCount).toBe(8);
+        expect(overflow.elapsedSeconds).toBeCloseTo(1.1875);
+        expect(clock.advance(1_250).ticksDue).toBe(1);
+        expect(clock.tickCount).toBe(9);
+    });
+
+    it('delivers manual steps first within the cap and keeps the remainder queued while running', () => {
+        const clock = new Clock({ tickIntervalSeconds: 0.125 });
+
+        clock.advance(0);
+        clock.step(10);
+        const first = clock.advance(1_187.5);
+
+        // Manual work fills the whole eight-tick frame: the nine scheduled ticks
+        // are discarded (fraction preserved), two manual ticks stay queued.
+        expect(first.ticksDue).toBe(8);
+        expect(first.tickCount).toBe(8);
+        expect(clock.hasPendingSteps).toBe(true);
+
+        const second = clock.advance(1_250);
+        expect(second.ticksDue).toBe(3);
+        expect(second.tickCount).toBe(11);
+        expect(clock.hasPendingSteps).toBe(false);
+    });
+
+    it('ignores backwards timestamps without mutating time, tick count, or the manual queue', () => {
         const clock = new Clock({ tickIntervalSeconds: 0.1 });
 
         clock.advance(1_000);
-        expect(clock.advance(500).elapsedSeconds).toBe(0);
-        expect(clock.advance(1_100).elapsedSeconds).toBeCloseTo(0.6);
+        clock.step(2);
+        expect(clock.advance(500)).toEqual({ ticksDue: 0, elapsedSeconds: 0, tickCount: 0 });
+        expect(clock.hasPendingSteps).toBe(true);
+
+        // The delta is still measured from 1000 ms: the backwards call above
+        // neither moved the previous timestamp nor consumed the manual steps.
+        const recovered = clock.advance(1_100);
+        expect(recovered.elapsedSeconds).toBeCloseTo(0.1);
+        expect(recovered.ticksDue).toBe(3);
+        expect(recovered.tickCount).toBe(3);
+    });
+
+    it('rejects non-finite timestamps before any mutation, including the manual queue', () => {
+        const clock = new Clock({ tickIntervalSeconds: 0.1 });
+
+        clock.advance(1_000);
+        clock.step(3);
+        expect(() => clock.advance(Number.NaN)).toThrow(RangeError);
+        expect(() => clock.advance(Number.POSITIVE_INFINITY)).toThrow(/finite/);
+        expect(clock.elapsedSeconds).toBe(0);
+        expect(clock.tickCount).toBe(0);
+        expect(clock.hasPendingSteps).toBe(true);
+
+        const recovered = clock.advance(1_100);
+        expect(recovered.elapsedSeconds).toBeCloseTo(0.1);
+        expect(recovered.ticksDue).toBe(4);
+    });
+
+    it('rejects non-finite timestamps while paused without consuming manual steps', () => {
+        const clock = new Clock({ paused: true });
+
+        clock.step(2);
+        expect(() => clock.advance(Number.NaN)).toThrow(RangeError);
+        expect(clock.hasPendingSteps).toBe(true);
+        expect(clock.advance(0).ticksDue).toBe(2);
     });
 
     it('runs queued manual steps while paused without advancing time', () => {

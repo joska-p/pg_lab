@@ -83,6 +83,7 @@ export class Clock {
         return this.elapsedSecondsValue;
     }
 
+    /** Cumulative ticks actually delivered since construction or {@link reset} (#19). */
     get tickCount(): number {
         return this.tickCountValue;
     }
@@ -161,9 +162,37 @@ export class Clock {
         this.notifyListeners();
     }
 
-    /** Calcule le nombre de ticks dus pour l'instant courant (en millisecondes). */
+    /**
+     * Calcule le nombre de ticks dus pour l'instant courant (en millisecondes).
+     *
+     * {@link FrameScheduler} is the only supported caller of this method: consumers must not
+     * interleave external calls on a scheduler-owned Clock (#19). Timestamps belong to the finite,
+     * monotonic RAF/`performance.now()` time base. A non-finite timestamp throws a `RangeError`
+     * before any mutation; a backwards timestamp is ignored without mutation (simulated time,
+     * accumulator, tick count, and manual queue all keep their previous values).
+     *
+     * Delivery within the eight-tick cap: queued manual steps come first and any remainder stays
+     * queued; scheduled ticks fill only the remaining capacity. Scheduled whole ticks beyond the
+     * cap are discarded, but the fractional sub-tick remainder is preserved. `tickCount` counts
+     * ticks actually delivered by this call (including manual, excluding discarded scheduled).
+     */
     advance(nowMilliseconds: number): ClockStep {
-        const manualTicks = this.consumePendingStepTicks();
+        if (!Number.isFinite(nowMilliseconds)) {
+            throw new RangeError('Clock timestamps must be finite milliseconds.');
+        }
+        if (
+            this.lastTimestampMilliseconds !== null &&
+            nowMilliseconds < this.lastTimestampMilliseconds
+        ) {
+            return {
+                ticksDue: 0,
+                elapsedSeconds: this.elapsedSecondsValue,
+                tickCount: this.tickCountValue,
+            };
+        }
+
+        const manualTicks = Math.min(this.pendingStepTicks, MAX_TICKS_PER_FRAME);
+        this.pendingStepTicks -= manualTicks;
 
         if (this.pausedValue || this.speedValue === 0) {
             return this.commitStep(manualTicks);
@@ -175,8 +204,8 @@ export class Clock {
         this.elapsedSecondsValue += scaledDelta;
         this.accumulatorSeconds += scaledDelta;
 
-        const scheduledTicks = this.consumeAccumulatedTicks();
-        return this.commitStep(Math.min(scheduledTicks + manualTicks, MAX_TICKS_PER_FRAME));
+        const scheduledTicks = this.consumeAccumulatedTicks(MAX_TICKS_PER_FRAME - manualTicks);
+        return this.commitStep(manualTicks + scheduledTicks);
     }
 
     private consumeDeltaSeconds(nowMilliseconds: number): number {
@@ -185,31 +214,22 @@ export class Clock {
             return 0;
         }
 
-        const deltaMilliseconds = Math.max(0, nowMilliseconds - this.lastTimestampMilliseconds);
+        // Backward timestamps were rejected in `advance`, so this delta is never negative.
+        const deltaMilliseconds = nowMilliseconds - this.lastTimestampMilliseconds;
         this.lastTimestampMilliseconds = nowMilliseconds;
         return deltaMilliseconds / 1000;
     }
 
-    private consumePendingStepTicks(): number {
-        const ticks = Math.min(this.pendingStepTicks, MAX_TICKS_PER_FRAME);
-        this.pendingStepTicks -= ticks;
-        return ticks;
-    }
-
-    private consumeAccumulatedTicks(): number {
+    private consumeAccumulatedTicks(capacity: number): number {
         const rawTicks = Math.floor(this.accumulatorSeconds / this.tickIntervalValue);
         if (rawTicks <= 0) {
             return 0;
         }
 
-        // Si le plafond est dépassé, on jette le surplus accumulé pour ne pas entretenir de retard.
-        if (rawTicks > MAX_TICKS_PER_FRAME) {
-            this.accumulatorSeconds = 0;
-            return MAX_TICKS_PER_FRAME;
-        }
-
+        // Discard every excess whole tick (delivered or over-cap) so no backlog is
+        // maintained, but keep the fractional sub-tick remainder (#19).
         this.accumulatorSeconds -= rawTicks * this.tickIntervalValue;
-        return rawTicks;
+        return Math.min(rawTicks, capacity);
     }
 
     private commitStep(ticksDue: number): ClockStep {

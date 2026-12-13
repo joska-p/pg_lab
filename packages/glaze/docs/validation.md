@@ -40,7 +40,10 @@ decision, reviewed and finalized in W8.
   reappears. Its `REMOVED_IDENTIFIERS` ledger grows as each wave's removals
   land, mirroring roadmap section 5. Current ledger: **W2** (`Engine.reset(`,
   `EngineStore.clear(`, the `CameraControls` view prop, and the former
-  `bindViewControls` view parameter); the scanner itself is covered by fixture tests.
+  `bindViewControls` view parameter) and **W4** (the removed `Fps` prop
+  declaration `smoothing?:` and its EMA helper `smoothFps`, scoped because the
+  bare word appears legitimately in unrelated packages); the scanner itself is
+  covered by fixture tests.
 - **Public exports:** `src/tests/publicExports.test.ts` asserts the public
   surface and the absence of deleted entry points.
 - **Boundaries:** `vpr lint:boundaries` remains the cross-package guard.
@@ -262,9 +265,61 @@ passes unchanged. Typechecking covers art-canvas, automa, fracture, and randomar
 **Gate.** E1 #19 matrix block; E2 absence (`smoothing`); E4 real throttling
 timing observed at least once (bounded claim 4 stands for hidden-tab timing).
 
-**E4 checklist.**
+**Delivered (2026-12-13).** Tick delivery and accounting in `Clock.advance`: queued manual
+steps have priority within the eight-tick cap and any remainder stays queued (including while
+running); scheduled ticks fill only the remaining capacity, excess whole scheduled ticks are
+discarded, and the fractional sub-tick remainder is preserved (`accumulator mod tickInterval`
+instead of zeroing); `tickCount` counts ticks actually delivered (manual included, discarded
+scheduled excluded) and is not derived from elapsed time. Time-source ownership: `FrameScheduler`
+remains the only supported caller of `Clock.advance` (documented on the method), on the finite
+monotonic RAF/`performance.now()` time base. A non-finite timestamp throws from `Clock.advance`
+before any mutation (manual queue included) and, at the scheduling boundary, becomes a
+`frame`-phase `GlazeFault`: the scheduler routes it through a new optional `onFault` option,
+which Engine wires into its existing fault episode (`enterFault('frame', …)`), so it is reported
+once through `GlazeCanvas.onError` (or propagates out of the RAF callback without a handler) and
+recovers only via explicit `invalidate()`/`start()`. Backwards timestamps are ignored without
+mutation at both seams (Clock state and manual queue untouched; the scheduler renders nothing and
+keeps its render-delta origin). Consumed time and delivered ticks are not rolled back when a
+frame fails (the failed frame's ticks already count in `tickCount`). Presentation deltas stay
+real, unscaled, and unclamped — `deltaSeconds`, `uFrameDelta`, and `iTimeDelta` — with the first
+rendered frame at zero, documented as the intentional contract on `FrameInfo` and the frame
+environment. `Fps` now measures `frames * 1000 / elapsed` over non-overlapping 500 ms windows of
+rendered frames (first frame included), shows `- fps` before any frame and `0 fps` from the first
+frame until a window completes, drops to `0 fps` after `max(1000, 4 * updateIntervalMs)` ms
+without a frame with per-frame re-arm and a fresh window on recovery, and resets completely on
+Engine identity change. `updateIntervalMs` throttles only React display updates (the first frame
+and the first completed window display immediately, never compared against absolute RAF time
+zero) and must be finite and strictly positive or the component throws a React configuration
+error before subscribing. The `smoothing` prop and its EMA are removed directly; no in-repo
+consumer passed either prop, so only the Fps test harness migrated.
 
-- [ ] Real throttling timing observed at least once. Date: — GPU: — Captures: —
+**E1.** The #19 matrix block is covered in `Clock.test.ts` (manual priority and remainder while
+running, overflow fraction preservation, delivered `tickCount`, backwards no-mutation, non-finite
+rejection running and paused), `FrameScheduler.test.ts` (non-finite timestamp as a `frame`
+`GlazeFault` before mutation with polling halted, backwards timestamp ignored with the delta
+origin unmoved, no rollback of consumed time/ticks on frame failure), `Engine.test.ts` (non-finite
+timestamp reported once as a `frame` fault through `onError`, recovery via `invalidate()`), and
+`Fps.test.tsx` (dash → `0 fps` → windowed rates, display throttling independent of the measurement
+window, idle zero with re-arm and fresh-window recovery, Engine-change reset, invalid-interval
+configuration errors). No shaders changed, so no new E3 claim is made.
+
+**E2 (2026-12-13).** The absence ledger gains the W4 identifiers `smoothing?:` (the removed prop
+declaration) and `smoothFps` (the removed EMA helper), deliberately scoped instead of the bare
+word `smoothing`, which appears legitimately in unrelated packages (mol-demo pattern tests).
+Workspace `vp check --fix` green (633 files) and `vp test` green (72 files, 478 tests) on
+2026-12-13.
+
+**Gate met (2026-12-13).** E1 #19 matrix block, E2 absence, full workspace green, and the
+throttling-timing E4 check above.
+
+**E4 checklist (automated, `e2e/fpsThrottling.e2e.ts`).**
+
+- [x] Real throttling timing observed at least once: the default scenario clock is resumed in a
+      real browser and the rendered `Fps` readout is sampled — it reaches a positive windowed
+      rate and displayed changes stay throttled (default 250 ms interval, 100 ms polling, 200 ms
+      tolerance). Real hidden-tab RAF timing remains bounded claim 4. Date: 2026-12-13 GPU:
+      SwiftShader (headless Chromium, software WebGL2) Captures:
+      `e2e/artifacts/fps-throttling.png`
 
 ## W5 — Pipeline validation, uniforms, and canvas-matched resources
 

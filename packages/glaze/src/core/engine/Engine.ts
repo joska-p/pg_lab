@@ -97,6 +97,10 @@ function syncCanvasDrawingBuffer(canvas: HTMLCanvasElement): boolean {
     return true;
 }
 
+/**
+ * `uFrameDelta` is the real, unscaled, unclamped presentation delta (#19, intentional): an idle or
+ * hidden-tab gap is reported honestly and shaders own any domain-specific clamping.
+ */
 function createFrameEnvironment(context: FrameContext): Record<string, UniformValue> {
     const environment: Record<string, UniformValue> = {
         uResolution: [context.width, context.height],
@@ -196,6 +200,9 @@ export class Engine {
             scheduler = new FrameScheduler({
                 clock,
                 onFrame: (frame) => this.renderFrame(frame),
+                // Scheduling faults (non-finite RAF timestamps) enter the same frame-fault
+                // episode as render failures (#19/#23).
+                onFault: (fault) => this.enterFault(fault.phase, fault, true),
             });
             this.scheduler = scheduler;
             cleanups.push(() => scheduler?.dispose());

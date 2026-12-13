@@ -6,6 +6,7 @@ import { createMockWebGl2, installAnimationFrames } from '../../tests/webgl2Mock
 import { Uniforms } from '../pipeline/Uniforms.ts';
 import type { UniformValue } from '../pipeline/Uniforms.ts';
 import { Pointer } from '../pointer/Pointer.ts';
+import { Clock } from '../time/Clock.ts';
 import type { FrameInfo } from '../time/types.ts';
 import { View } from '../view/View.ts';
 import { Engine } from './Engine.ts';
@@ -572,6 +573,33 @@ describe('Engine fault contract (#23)', () => {
         frames.runNext(16);
         expect(listener).toHaveBeenCalledTimes(1);
         expect(listener.mock.calls[0]?.[0].frameIndex).toBe(0);
+        engine.dispose();
+    });
+
+    it('reports a non-finite frame timestamp as a frame fault before mutation and recovers via invalidate', () => {
+        const frames = installAnimationFrames();
+        const onError = vi.fn<(error: Error) => void>();
+        const clock = new Clock({ tickIntervalSeconds: 0.1 });
+        const { engine } = createTestEngine({ clock, onError });
+        const listener = vi.fn<(frame: FrameInfo) => void>();
+        engine.subscribeFrame(listener);
+        engine.start();
+        frames.runNext(0);
+        clock.step(2);
+
+        frames.runNext(Number.NaN);
+        expect(onError).toHaveBeenCalledTimes(1);
+        expect(onError.mock.calls[0]?.[0]).toMatchObject({ phase: 'frame' });
+        expect(listener).toHaveBeenCalledTimes(1);
+        expect(frames.pendingCallbackCount).toBe(0);
+        expect(clock.tickCount).toBe(0);
+        expect(clock.elapsedSeconds).toBe(0);
+        expect(clock.hasPendingSteps).toBe(true);
+
+        engine.invalidate();
+        frames.runNext(100);
+        expect(listener).toHaveBeenCalledTimes(2);
+        expect(listener.mock.calls[1]?.[0]).toMatchObject({ ticksDue: 3, frameIndex: 1 });
         engine.dispose();
     });
 

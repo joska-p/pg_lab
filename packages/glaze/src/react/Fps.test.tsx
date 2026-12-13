@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 
 import { act, cleanup, render, screen } from '@testing-library/react';
+import { Component } from 'react';
+import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import type { PipelineDescription } from '../core/pipeline/types.ts';
@@ -11,25 +13,47 @@ import { GlazeProvider } from './GlazeProvider.tsx';
 
 const EMPTY_PIPELINE: PipelineDescription = { passes: [] };
 
-function Harness({ showCanvas }: { showCanvas: boolean }) {
+class ErrorBoundary extends Component<{ children: ReactNode }, { message: string | null }> {
+    state = { message: null };
+
+    static getDerivedStateFromError(error: unknown) {
+        return { message: error instanceof Error ? error.message : String(error) };
+    }
+
+    render() {
+        return this.state.message ? <output>{this.state.message}</output> : this.props.children;
+    }
+}
+
+function Harness({
+    showCanvas,
+    updateIntervalMs = 250,
+}: {
+    showCanvas: boolean;
+    updateIntervalMs?: number;
+}) {
     return (
         <GlazeProvider>
             {showCanvas ? <GlazeCanvas pipeline={EMPTY_PIPELINE} /> : null}
-            <Fps updateIntervalMs={250} smoothing={1} />
+            <Fps updateIntervalMs={updateIntervalMs} />
         </GlazeProvider>
     );
 }
 
-function renderHarness() {
+function renderHarness(updateIntervalMs?: number) {
     vi.stubGlobal('devicePixelRatio', 1);
     const frames = installAnimationFrames();
     const mock = createMockWebGl2();
     installCanvas(mock.gl);
-    return { frames, mock, ...render(<Harness showCanvas={true} />) };
+    return {
+        frames,
+        mock,
+        ...render(<Harness showCanvas={true} updateIntervalMs={updateIntervalMs} />),
+    };
 }
 
 function runFrame(
-    frames: ReturnType<typeof installAnimationFrames>,
+    frames: { runNext: (timestampMilliseconds: number) => void },
     timestampMilliseconds: number,
 ) {
     act(() => {
@@ -45,52 +69,115 @@ afterEach(() => {
 });
 
 describe('Fps', () => {
-    it('renders nothing until the engine has produced a measurable frame', () => {
+    it('shows a dash before the first frame and 0 fps from the first frame until a window completes', () => {
         const { frames, container } = renderHarness();
 
-        expect(container.textContent).toBe('');
-        runFrame(frames, 1_000);
-        expect(container.textContent).toBe('');
+        expect(container.textContent).toBe('- fps');
+        // A first RAF timestamp below the update interval still displays immediately:
+        // throttling never compares against absolute RAF time zero (#19).
+        runFrame(frames, 16);
+        expect(container.textContent).toBe('0 fps');
 
-        runFrame(frames, 1_010);
-        expect(screen.getByText('100 fps')).toBeTruthy();
+        runFrame(frames, 100);
+        runFrame(frames, 400);
+        expect(container.textContent).toBe('0 fps');
+
+        // Window [16, 516): frames at 16, 100, 400 -> 3 * 1000 / 500 = 6 fps.
+        runFrame(frames, 516);
+        expect(container.textContent).toBe('6 fps');
     });
 
-    it('throttles display updates to its interval', () => {
-        const { frames, container } = renderHarness();
+    it('measures non-overlapping 500 ms windows and throttles display independently', () => {
+        const { frames, container } = renderHarness(600);
 
         runFrame(frames, 1_000);
-        runFrame(frames, 1_010);
-        expect(container.textContent).toBe('100 fps');
+        expect(container.textContent).toBe('0 fps');
+        for (const ts of [1_100, 1_200, 1_300, 1_400]) {
+            runFrame(frames, ts);
+        }
+        // First completed window: 5 frames in [1000, 1500) -> 10 fps, displayed
+        // immediately even though only 500 ms passed since the 0 fps display.
+        runFrame(frames, 1_500);
+        expect(container.textContent).toBe('10 fps');
 
-        runFrame(frames, 1_060);
-        expect(container.textContent).toBe('100 fps');
+        // Second window [1500, 2000) has 2 frames -> 4 fps, but the 600 ms
+        // display throttle suppresses it (only 500 ms since the last display).
+        runFrame(frames, 1_600);
+        runFrame(frames, 2_000);
+        expect(container.textContent).toBe('10 fps');
 
-        runFrame(frames, 1_260);
-        expect(container.textContent).toBe('5 fps');
+        // Third window [2000, 2500) has 4 frames -> 8 fps; 1000 ms since the
+        // last display, so the throttle lets it through.
+        for (const ts of [2_100, 2_200, 2_300]) {
+            runFrame(frames, ts);
+        }
+        runFrame(frames, 2_500);
+        expect(container.textContent).toBe('8 fps');
     });
 
-    it('falls back to zero after an idle period', () => {
+    it('drops to 0 fps after the idle timeout, re-armed by every frame, and recovers with a fresh window', () => {
         vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
         const { frames, container } = renderHarness();
 
         runFrame(frames, 1_000);
-        runFrame(frames, 1_010);
-        expect(container.textContent).toBe('100 fps');
-
+        runFrame(frames, 1_100);
         act(() => {
-            void vi.advanceTimersByTime(1_000);
+            void vi.advanceTimersByTime(600);
         });
+        expect(container.textContent).toBe('0 fps');
+
+        // This frame completes the first window (2 frames over 700 ms -> 3 fps)
+        // and re-arms the 1000 ms idle timeout.
+        runFrame(frames, 1_700);
+        expect(container.textContent).toBe('3 fps');
+        act(() => {
+            void vi.advanceTimersByTime(999);
+        });
+        expect(container.textContent).toBe('3 fps');
+        act(() => {
+            void vi.advanceTimersByTime(1);
+        });
+        expect(container.textContent).toBe('0 fps');
+
+        // Recovery starts a fresh window: frames at 3000 and 3100 complete at
+        // 3600 -> 2 * 1000 / 600 = 3 fps.
+        runFrame(frames, 3_000);
+        expect(container.textContent).toBe('0 fps');
+        runFrame(frames, 3_100);
+        runFrame(frames, 3_600);
+        expect(container.textContent).toBe('3 fps');
+    });
+
+    it('shows a dash again when the canvas engine disappears and resets for a new engine', () => {
+        const { frames, container, rerender } = renderHarness();
+
+        runFrame(frames, 1_000);
+        runFrame(frames, 1_100);
+        runFrame(frames, 1_500);
+        expect(container.textContent).toBe('4 fps');
+
+        rerender(<Harness showCanvas={false} />);
+        expect(container.textContent).toBe('- fps');
+
+        rerender(<Harness showCanvas={true} />);
+        expect(container.textContent).toBe('- fps');
+        runFrame(frames, 2_000);
         expect(container.textContent).toBe('0 fps');
     });
 
-    it('clears the stale readout when the canvas engine disappears', () => {
-        const { frames, container, rerender } = renderHarness();
-        runFrame(frames, 1_000);
-        runFrame(frames, 1_010);
-        expect(container.textContent).toBe('100 fps');
-
-        rerender(<Harness showCanvas={false} />);
-        expect(container.textContent).toBe('');
+    it('throws a configuration error for invalid updateIntervalMs before subscribing', () => {
+        for (const updateIntervalMs of [0, -1, Number.NaN, Number.POSITIVE_INFINITY]) {
+            render(
+                <ErrorBoundary>
+                    <GlazeProvider>
+                        <Fps updateIntervalMs={updateIntervalMs} />
+                    </GlazeProvider>
+                </ErrorBoundary>,
+            );
+            expect(
+                screen.getByText(/updateIntervalMs must be finite and strictly positive/),
+            ).toBeTruthy();
+            cleanup();
+        }
     });
 });
