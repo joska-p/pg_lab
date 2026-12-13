@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 
 import { Engine } from '../core/engine/Engine.ts';
-import { GlazeFault, toError } from '../core/errors.ts';
+import { GlazeFault, flattenErrors, toError } from '../core/errors.ts';
 import { useEngineStore, useGlazeControllers } from './hooks.ts';
 import type { GlazeCanvasProps } from './types.ts';
 
@@ -60,7 +60,16 @@ export function GlazeCanvas(props: GlazeCanvasProps) {
             return;
         }
 
-        engineStore.publish(engine);
+        try {
+            engineStore.publish(engine);
+        } catch (error) {
+            const fault = new GlazeFault('setup', toError(error), flattenErrors(error));
+            if (onErrorRef.current) {
+                onErrorRef.current(fault);
+            } else {
+                throw fault;
+            }
+        }
 
         const resizeObserver = new ResizeObserver(() => {
             engine.resize();
@@ -70,9 +79,26 @@ export function GlazeCanvas(props: GlazeCanvasProps) {
         engine.start();
 
         return () => {
-            engineStore.clear();
-            resizeObserver.disconnect();
-            engine.dispose();
+            let pending: unknown;
+            try {
+                engineStore.clear();
+            } catch (error) {
+                pending = error;
+            }
+            try {
+                resizeObserver.disconnect();
+                engine.dispose();
+            } catch (error) {
+                pending ??= error;
+            }
+            if (pending !== undefined) {
+                const fault = new GlazeFault('setup', toError(pending), flattenErrors(pending));
+                if (onErrorRef.current) {
+                    onErrorRef.current(fault);
+                } else {
+                    throw fault;
+                }
+            }
         };
     }, [pipeline, uniforms, clock, view, pointer, engineStore, onErrorRef, frameUniformsRef]);
 

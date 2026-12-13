@@ -260,7 +260,7 @@ export class Engine {
         } finally {
             this.reportingFault = false;
         }
-        fault.contained = true;
+        fault.markContained();
         if (propagateContained) {
             // Frame faults rethrow so the scheduler can withhold frameIndex advancement;
             // the scheduler swallows contained faults.

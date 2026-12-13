@@ -1,3 +1,5 @@
+import { ListenerRegistry } from '../listeners.ts';
+
 /** Options used to build a {@link Clock}. */
 export interface ClockOptions {
     tickIntervalSeconds?: number;
@@ -13,8 +15,6 @@ export interface ClockStep {
 }
 
 export type ClockChangeListener = () => void;
-
-import { ListenerRegistry } from '../listeners.ts';
 
 /**
  * Plafond de sécurité limitant le nombre de ticks exécutés sur une seule frame afin d'éviter la

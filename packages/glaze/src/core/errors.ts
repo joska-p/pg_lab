@@ -5,6 +5,8 @@ export function toError(value: unknown): Error {
     return value instanceof Error ? value : new Error(String(value));
 }
 
+const containedFaults = new WeakSet<GlazeFault>();
+
 /**
  * A contained canvas-owned failure: normalized to an `Error`, annotated with the phase of the
  * failing operation, and retaining the original cause plus any aggregated listener or cleanup
@@ -16,7 +18,13 @@ export class GlazeFault extends Error {
     /** Underlying failures: the original error first, then aggregated listener/cleanup ones. */
     readonly errors: readonly Error[];
     /** Set once the fault has been reported to a handler: it must not escape the RAF callback. */
-    contained = false;
+    get contained(): boolean {
+        return containedFaults.has(this);
+    }
+
+    markContained(): void {
+        containedFaults.add(this);
+    }
 
     constructor(phase: GlazeFaultPhase, cause: unknown, extraErrors: readonly Error[] = []) {
         const errors = [toError(cause), ...extraErrors];
