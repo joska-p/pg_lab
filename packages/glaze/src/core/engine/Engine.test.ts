@@ -3,6 +3,7 @@
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import { createMockWebGl2, installAnimationFrames } from '../../tests/webgl2Mock.ts';
+import type { GlazeFault } from '../errors.ts';
 import { Uniforms } from '../pipeline/Uniforms.ts';
 import type { UniformValue } from '../pipeline/Uniforms.ts';
 import { Pointer } from '../pointer/Pointer.ts';
@@ -19,13 +20,14 @@ const FRAME_SHADER = `
     uniform float uTime;
     uniform float uFrameDelta;
     uniform int uFrame;
-    uniform vec2 uViewCenter;
-    uniform float uViewZoom;
+    uniform float uExperiment;
+`;
+const VIEW_UNIFORMS = 'uniform vec2 uViewCenter; uniform float uViewZoom;';
+const POINTER_UNIFORMS = `
     uniform vec2 uPointerPosition;
     uniform vec2 uPointerPreviousPosition;
     uniform int uPointerPressed;
     uniform int uPointerPresent;
-    uniform float uExperiment;
 `;
 
 interface TestRect {
@@ -69,17 +71,22 @@ function dispatchPointer(
 }
 
 function createTestEngine(options: Partial<Omit<EngineOptions, 'canvas'>> = {}) {
+    const fragmentShader = `${FRAME_SHADER} ${options.view ? VIEW_UNIFORMS : ''} ${
+        options.pointer ? POINTER_UNIFORMS : ''
+    }`;
     const mock = createMockWebGl2();
     const rect: TestRect = { width: 200, height: 100, left: 0, top: 0 };
     const canvas = createCanvas(mock.gl, rect);
+    Object.assign(mock.gl, {
+        drawingBufferWidth: rect.width * (globalThis.devicePixelRatio || 1),
+        drawingBufferHeight: rect.height * (globalThis.devicePixelRatio || 1),
+    });
     const engine = new Engine({
         canvas,
         pipeline: {
-            passes: [
-                { id: 'draw', cadence: 'frame', fragmentShader: FRAME_SHADER, target: 'screen' },
-            ],
+            passes: [{ id: 'draw', cadence: 'frame', fragmentShader, target: 'screen' }],
         },
-        uniforms: new Uniforms(),
+        uniforms: new Uniforms({ uValue: 0, uExperiment: 0 }),
         clock: null,
         view: null,
         pointer: null,
@@ -426,6 +433,57 @@ describe('Engine', () => {
             withoutPointer.engine.bindViewControls({ enableZoom: false, panButton: 0 }),
         ).not.toThrow();
         withoutPointer.engine.dispose();
+    });
+
+    it('rejects a frameUniforms built-in override during preflight before any draw', () => {
+        const frames = installAnimationFrames();
+        const onError = vi.fn<(fault: GlazeFault) => void>();
+        const { engine, mock } = createTestEngine({
+            frameUniforms: () => ({ uTime: 99 }),
+            onError,
+        });
+
+        engine.start();
+        frames.runNext(0);
+
+        expect(onError).toHaveBeenCalledWith(
+            expect.objectContaining({
+                phase: 'frame',
+                cause: expect.objectContaining({
+                    message: expect.stringMatching(/reserved built-in "uTime"/),
+                }),
+            }),
+        );
+        expect(mock.draws).toHaveLength(0);
+        engine.dispose();
+    });
+
+    it('resizes canvas-matched resources with the drawing buffer', () => {
+        const { canvas, engine, mock, rect } = createTestEngine({
+            pipeline: {
+                resources: [{ id: 'main', canvasMatched: true, wrap: 'clamp' }],
+                passes: [],
+            },
+        });
+        expect(mock.textureUploads.map((upload) => [upload.width, upload.height])).toEqual([
+            [200, 100],
+            [200, 100],
+        ]);
+
+        rect.width = 300;
+        rect.height = 150;
+        Object.assign(mock.gl, { drawingBufferWidth: 300, drawingBufferHeight: 150 });
+        engine.resize();
+
+        expect(canvas.width).toBe(300);
+        expect(canvas.height).toBe(150);
+        expect(
+            mock.textureUploads.slice(-2).map((upload) => [upload.width, upload.height]),
+        ).toEqual([
+            [300, 150],
+            [300, 150],
+        ]);
+        engine.dispose();
     });
 
     it('resizes the drawing buffer from the CSS rectangle and device pixel ratio', () => {

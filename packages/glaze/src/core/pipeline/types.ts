@@ -4,13 +4,43 @@ export type PassCadence = 'init' | 'tick' | 'frame';
 
 export type ResourceWrap = 'repeat' | 'clamp';
 
-/** Description déclarative d'une ressource GPU, sans état ni référence WebGL. */
-export interface ResourceDescription {
+/**
+ * Sampling filter for a resource, applied to minification and magnification. `nearest` is the
+ * default; mipmapping is out of scope. RG32F data resources stay nearest-only and reject `linear`.
+ */
+export type ResourceFilter = 'nearest' | 'linear';
+
+export type ResourceFormat = 'rgba8' | 'rg32f';
+
+interface ResourceDescriptionBase {
     readonly id: string;
+    readonly wrap: ResourceWrap;
+    readonly filter?: ResourceFilter;
+}
+
+/** Fixed-size resource. `rg32f` is CPU-uploaded, sampler-readable only, never a pass target. */
+export interface FixedResourceDescription extends ResourceDescriptionBase {
+    readonly canvasMatched?: false;
     readonly width: number;
     readonly height: number;
-    readonly wrap: ResourceWrap;
+    readonly format?: ResourceFormat;
 }
+
+/**
+ * Resource whose size follows the canvas drawing buffer: sized from
+ * `drawingBufferWidth`/`drawingBufferHeight` at construction and reallocated on
+ * `PipelineRuntime.resizeCanvasMatchedResources` (called by `Engine.resize()`). RGBA8 only; content
+ * is not preserved across a resize.
+ */
+export interface CanvasMatchedResourceDescription extends ResourceDescriptionBase {
+    readonly canvasMatched: true;
+    readonly width?: never;
+    readonly height?: never;
+    readonly format?: 'rgba8';
+}
+
+/** Declarative GPU resource description, without state or WebGL reference. One declaration. */
+export type ResourceDescription = FixedResourceDescription | CanvasMatchedResourceDescription;
 
 /** Liaison d'une passe vers une ressource lue dans un uniform de type sampler. */
 export interface PassRead {
@@ -46,18 +76,4 @@ export interface PipelineRuntimeOptions {
     description: PipelineDescription;
     uniforms?: Uniforms;
     onInvalidate?: () => void;
-}
-
-export type ResourceFormat = 'rgba8' | 'rg32f';
-
-export interface ResourceDescription {
-    readonly id: string;
-    readonly width: number;
-    readonly height: number;
-    readonly wrap: ResourceWrap;
-    /**
-     * 'rg32f' : texture de données écrite depuis le CPU (PipelineRuntime.uploadResource), jamais
-     * ciblée par une passe. Défaut : 'rgba8'.
-     */
-    readonly format?: ResourceFormat;
 }

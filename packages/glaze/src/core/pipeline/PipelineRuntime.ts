@@ -26,6 +26,72 @@ void main() {
 interface ActiveUniform {
     readonly location: WebGLUniformLocation;
     readonly glType: number;
+    readonly arity: 1 | 2 | 3 | 4;
+    readonly integer: boolean;
+    readonly sampler: boolean;
+}
+
+const BUILT_IN_UNIFORM_NAMES: Record<string, true> = {
+    uResolution: true,
+    uTargetResolution: true,
+    uTime: true,
+    uFrameDelta: true,
+    uFrame: true,
+    uViewCenter: true,
+    uViewZoom: true,
+    uPointerPosition: true,
+    uPointerPreviousPosition: true,
+    uPointerPressed: true,
+    uPointerPresent: true,
+    iResolution: true,
+    iTime: true,
+    iTimeDelta: true,
+    iFrameRate: true,
+    iFrame: true,
+    iDate: true,
+};
+
+function assertUniformValue(
+    passId: string,
+    name: string,
+    arity: 1 | 2 | 3 | 4,
+    value: UniformValue,
+): void {
+    const actualArity = typeof value === 'number' ? 1 : Array.isArray(value) ? value.length : 0; // bad pattern. putting () wont fix it.
+    if (actualArity !== arity) {
+        throw new Error(
+            `Uniform "${name}" in pass "${passId}" has arity ${arity}, but received ${actualArity || 'an unsupported value'}.`,
+        );
+    }
+    const components = typeof value === 'number' ? [value] : value;
+    for (const component of components) {
+        if (typeof component !== 'number' || !Number.isFinite(component)) {
+            throw new Error(
+                `Uniform "${name}" in pass "${passId}" requires finite numeric components.`,
+            );
+        }
+    }
+}
+
+function assertInitialUniformValues(
+    passes: readonly CompiledPass[],
+    uniforms: Uniforms,
+    samplerNames: ReadonlySet<string>,
+): void {
+    for (const [name, value] of uniforms.entries()) {
+        if (BUILT_IN_UNIFORM_NAMES[name] === true) {
+            throw new Error(`Uniform "${name}" is a reserved built-in and cannot be stored.`);
+        }
+        if (samplerNames.has(name)) {
+            throw new Error(`Uniform "${name}" is a pass sampler and cannot be stored.`);
+        }
+        for (const pass of passes) {
+            const active = pass.program.activeUniforms.get(name);
+            if (active && !active.sampler) {
+                assertUniformValue(pass.program.passId, name, active.arity, value);
+            }
+        }
+    }
 }
 
 interface SamplerBinding {
@@ -55,19 +121,99 @@ function passReadsTarget(pass: Pick<PassDescription, 'reads' | 'target'>): boole
     return (pass.reads ?? []).some((read) => read.resource === targetResource);
 }
 
+const RESOURCE_FORMATS: Record<string, true> = { rgba8: true, rg32f: true };
+const RESOURCE_FILTERS: Record<string, true> = { nearest: true, linear: true };
+const RESOURCE_WRAPS: Record<string, true> = { repeat: true, clamp: true };
+
 function assertValidResource(resource: ResourceDescription): void {
     if (resource.id.length === 0) {
         throw new Error('A resource must have a non-empty id.');
     }
 
+    const format = resource.format ?? 'rgba8';
+    if (RESOURCE_FORMATS[format] !== true) {
+        throw new Error(`Resource "${resource.id}" has an unknown format: "${String(format)}".`);
+    }
+    if (resource.filter !== undefined && RESOURCE_FILTERS[resource.filter] !== true) {
+        throw new Error(
+            `Resource "${resource.id}" has an unknown filter: "${String(resource.filter)}".`,
+        );
+    }
+    if (RESOURCE_WRAPS[resource.wrap] !== true) {
+        throw new Error(
+            `Resource "${resource.id}" has an unknown wrap: "${String(resource.wrap)}".`,
+        );
+    }
+    if (format === 'rg32f' && resource.filter === 'linear') {
+        throw new Error(
+            `Resource "${resource.id}" is RG32F and stays nearest-only; linear filtering is rejected.`,
+        );
+    }
+
+    if ('canvasMatched' in resource && resource.canvasMatched === true) {
+        const sized = resource as { readonly width?: unknown; readonly height?: unknown };
+        if (sized.width !== undefined || sized.height !== undefined) {
+            throw new Error(
+                `Resource "${resource.id}" is canvas-matched and must not declare width/height.`,
+            );
+        }
+        if (format !== 'rgba8') {
+            throw new Error(
+                `Resource "${resource.id}" is canvas-matched and must be RGBA8, not "${format}".`,
+            );
+        }
+        return;
+    }
+
+    const fixed = resource as {
+        readonly width?: unknown;
+        readonly height?: unknown;
+    };
     if (
-        !Number.isInteger(resource.width) ||
-        resource.width <= 0 ||
-        !Number.isInteger(resource.height) ||
-        resource.height <= 0
+        typeof fixed.width !== 'number' ||
+        !Number.isInteger(fixed.width) ||
+        fixed.width <= 0 ||
+        typeof fixed.height !== 'number' ||
+        !Number.isInteger(fixed.height) ||
+        fixed.height <= 0
     ) {
         throw new Error(`Resource "${resource.id}" must have positive integer width and height.`);
     }
+}
+
+/** Resource with concrete texel dimensions, canvas-matched sizes taken from the drawing buffer. */
+interface ResolvedResourceDescription {
+    readonly id: string;
+    readonly width: number;
+    readonly height: number;
+    readonly wrap: ResourceWrap;
+    readonly filter: 'nearest' | 'linear';
+    readonly format: 'rgba8' | 'rg32f';
+    readonly canvasMatched: boolean;
+}
+
+function resolveResourceDescription(
+    gl: WebGL2RenderingContext,
+    resource: ResourceDescription,
+): ResolvedResourceDescription {
+    const base = {
+        id: resource.id,
+        wrap: resource.wrap,
+        filter: resource.filter ?? ('nearest' as const),
+        format: resource.format ?? 'rgba8',
+    };
+    if ('canvasMatched' in resource && resource.canvasMatched === true) {
+        const width = gl.drawingBufferWidth;
+        const height = gl.drawingBufferHeight;
+        if (!Number.isInteger(width) || width <= 0 || !Number.isInteger(height) || height <= 0) {
+            throw new Error(
+                `Canvas-matched resource "${resource.id}" requires a positive drawing buffer, got ${width}x${height}.`,
+            );
+        }
+        return { ...base, width, height, canvasMatched: true };
+    }
+    const fixed = resource;
+    return { ...base, width: fixed.width, height: fixed.height, canvasMatched: false };
 }
 
 function collectResourceIds(resources: readonly ResourceDescription[]): Set<string> {
@@ -148,6 +294,12 @@ function assertValidPipelineDescription(description: PipelineDescription): void 
         assertValidTarget(pass, resourceIds);
         assertValidReads(pass, resourceIds);
 
+        if (pass.target !== 'screen' && dataIds.has(pass.target.resource)) {
+            throw new Error(
+                `Pass "${pass.id}" cannot target data resource "${pass.target.resource}".`,
+            );
+        }
+
         if (pass.blend !== undefined) {
             if (passReadsTarget(pass)) {
                 throw new Error(
@@ -159,11 +311,6 @@ function assertValidPipelineDescription(description: PipelineDescription): void 
                     `Pass "${pass.id}" cannot use blend "${pass.blend}" with cadence "init".`,
                 );
             }
-            if (pass.target !== 'screen' && dataIds.has(pass.target.resource)) {
-                throw new Error(
-                    `Pass "${pass.id}" cannot target data resource "${pass.target.resource}".`,
-                );
-            }
         }
     }
 }
@@ -172,7 +319,10 @@ function resolveWrapMode(gl: WebGL2RenderingContext, wrap: ResourceWrap): number
     return wrap === 'repeat' ? gl.REPEAT : gl.CLAMP_TO_EDGE;
 }
 
-function createTexture(gl: WebGL2RenderingContext, description: ResourceDescription): WebGLTexture {
+function createTexture(
+    gl: WebGL2RenderingContext,
+    description: ResolvedResourceDescription,
+): WebGLTexture {
     const texture = gl.createTexture();
     if (!texture) {
         throw new Error(`Failed to create texture for resource "${description.id}".`);
@@ -190,8 +340,9 @@ function createTexture(gl: WebGL2RenderingContext, description: ResourceDescript
         gl.UNSIGNED_BYTE,
         null,
     );
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    const filterMode = description.filter === 'linear' ? gl.LINEAR : gl.NEAREST;
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filterMode);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filterMode);
 
     const wrapMode = resolveWrapMode(gl, description.wrap);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrapMode);
@@ -229,7 +380,7 @@ function destroyResourceTexture(gl: WebGL2RenderingContext, resource: ResourceTe
 
 function createResourceTexture(
     gl: WebGL2RenderingContext,
-    description: ResourceDescription,
+    description: ResolvedResourceDescription,
 ): ResourceTexture {
     const texture = createTexture(gl, description);
     try {
@@ -245,7 +396,7 @@ function createResourceTexture(
 
 function createTexturePair(
     gl: WebGL2RenderingContext,
-    description: ResourceDescription,
+    description: ResolvedResourceDescription,
 ): { readonly front: ResourceTexture; readonly back: ResourceTexture } {
     const front = createResourceTexture(gl, description);
     try {
@@ -261,13 +412,17 @@ function createTexturePair(
  * from `front` and write to `back` when feeding back into the same resource.
  */
 class CompiledResource {
-    readonly width: number;
-    readonly height: number;
+    width: number;
+    height: number;
+    readonly canvasMatched: boolean;
+    private readonly description: ResolvedResourceDescription;
     private readonly gl: WebGL2RenderingContext;
     private front: ResourceTexture;
     private back: ResourceTexture;
 
-    constructor(gl: WebGL2RenderingContext, description: ResourceDescription) {
+    constructor(gl: WebGL2RenderingContext, description: ResolvedResourceDescription) {
+        this.description = description;
+        this.canvasMatched = description.canvasMatched;
         this.gl = gl;
         this.width = description.width;
         this.height = description.height;
@@ -291,6 +446,18 @@ class CompiledResource {
         this.back = previousFront;
     }
 
+    /** Allocates the replacement pair before destroying the old one; content is not preserved. */
+    resize(width: number, height: number): void {
+        const nextDescription = { ...this.description, width, height };
+        const pair = createTexturePair(this.gl, nextDescription);
+        destroyResourceTexture(this.gl, this.front);
+        destroyResourceTexture(this.gl, this.back);
+        this.front = pair.front;
+        this.back = pair.back;
+        this.width = width;
+        this.height = height;
+    }
+
     dispose(): void {
         destroyResourceTexture(this.gl, this.front);
         destroyResourceTexture(this.gl, this.back);
@@ -302,7 +469,7 @@ class CompiledDataResource {
     private readonly gl: WebGL2RenderingContext;
     private readonly texture: WebGLTexture;
 
-    constructor(gl: WebGL2RenderingContext, description: ResourceDescription) {
+    constructor(gl: WebGL2RenderingContext, description: ResolvedResourceDescription) {
         this.gl = gl;
         const texture = gl.createTexture();
         if (!texture) {
@@ -398,9 +565,63 @@ function linkProgram(
     return program;
 }
 
+interface UniformShape {
+    readonly arity: 1 | 2 | 3 | 4;
+    readonly integer: boolean;
+    readonly sampler: boolean;
+}
+
+function uniformShapeForType(gl: WebGL2RenderingContext, glType: number): UniformShape | undefined {
+    switch (glType) {
+        case gl.FLOAT: {
+            return { arity: 1, integer: false, sampler: false };
+        }
+        case gl.FLOAT_VEC2: {
+            return { arity: 2, integer: false, sampler: false };
+        }
+        case gl.FLOAT_VEC3: {
+            return { arity: 3, integer: false, sampler: false };
+        }
+        case gl.FLOAT_VEC4: {
+            return { arity: 4, integer: false, sampler: false };
+        }
+        case gl.INT: {
+            return { arity: 1, integer: true, sampler: false };
+        }
+        case gl.INT_VEC2: {
+            return { arity: 2, integer: true, sampler: false };
+        }
+        case gl.INT_VEC3: {
+            return { arity: 3, integer: true, sampler: false };
+        }
+        case gl.INT_VEC4: {
+            return { arity: 4, integer: true, sampler: false };
+        }
+        case gl.BOOL: {
+            return { arity: 1, integer: true, sampler: false };
+        }
+        case gl.BOOL_VEC2: {
+            return { arity: 2, integer: true, sampler: false };
+        }
+        case gl.BOOL_VEC3: {
+            return { arity: 3, integer: true, sampler: false };
+        }
+        case gl.BOOL_VEC4: {
+            return { arity: 4, integer: true, sampler: false };
+        }
+        case gl.SAMPLER_2D: {
+            return { arity: 1, integer: true, sampler: true };
+        }
+        default: {
+            return undefined;
+        }
+    }
+}
+
 function collectActiveUniforms(
     gl: WebGL2RenderingContext,
     program: WebGLProgram,
+    passId: string,
 ): Map<string, ActiveUniform> {
     const activeUniforms = new Map<string, ActiveUniform>();
     const countValue = gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS);
@@ -411,6 +632,13 @@ function collectActiveUniforms(
         if (!info) {
             continue;
         }
+        const isArray = info.size !== 1 || info.name.endsWith('[0]');
+        const shape = isArray ? undefined : uniformShapeForType(gl, info.type);
+        if (!shape) {
+            throw new Error(
+                `Pass "${passId}" has unsupported active uniform "${info.name}" (type 0x${info.type.toString(16)}, size ${info.size}).`,
+            );
+        }
         const location = gl.getUniformLocation(program, info.name);
         if (!location) {
             continue;
@@ -418,20 +646,11 @@ function collectActiveUniforms(
         activeUniforms.set(info.name, {
             location,
             glType: info.type,
+            ...shape,
         });
     }
 
     return activeUniforms;
-}
-
-function isIntegerGlType(gl: WebGL2RenderingContext, glType: number): boolean {
-    return (
-        glType === gl.INT ||
-        glType === gl.INT_VEC2 ||
-        glType === gl.INT_VEC3 ||
-        glType === gl.INT_VEC4 ||
-        glType === gl.BOOL
-    );
 }
 
 function uploadUniformValue(
@@ -439,8 +658,7 @@ function uploadUniformValue(
     uniform: ActiveUniform,
     value: UniformValue,
 ): void {
-    const { location, glType } = uniform;
-    const isInteger = isIntegerGlType(gl, glType);
+    const { location, integer: isInteger } = uniform;
 
     if (typeof value === 'number') {
         if (isInteger) {
@@ -491,11 +709,13 @@ function uploadUniformValue(
 }
 
 class CompiledPassProgram {
+    readonly passId: string;
+    readonly activeUniforms: Map<string, ActiveUniform>;
     private readonly gl: WebGL2RenderingContext;
     private readonly program: WebGLProgram;
-    private readonly activeUniforms: Map<string, ActiveUniform>;
 
     constructor(gl: WebGL2RenderingContext, passId: string, fragmentShaderSource: string) {
+        this.passId = passId;
         this.gl = gl;
 
         const vertexShader = compileShader(gl, gl.VERTEX_SHADER, FULLSCREEN_VERTEX_SHADER, passId);
@@ -511,26 +731,23 @@ class CompiledPassProgram {
             }
         }
 
-        this.activeUniforms = collectActiveUniforms(gl, this.program);
+        try {
+            this.activeUniforms = collectActiveUniforms(gl, this.program, passId);
+        } catch (error) {
+            gl.deleteProgram(this.program);
+            throw error;
+        }
     }
 
     draw(
-        uniforms: Uniforms,
-        environment: Record<string, UniformValue>,
+        values: ReadonlyMap<string, UniformValue>,
         samplerBindings: readonly SamplerBinding[],
     ): void {
         this.gl.useProgram(this.program);
 
-        for (const [name, value] of uniforms.entries()) {
+        for (const [name, value] of values) {
             const target = this.activeUniforms.get(name);
-            if (target) {
-                uploadUniformValue(this.gl, target, value);
-            }
-        }
-
-        for (const [name, value] of Object.entries(environment)) {
-            const target = this.activeUniforms.get(name);
-            if (target) {
+            if (target && !target.sampler) {
                 uploadUniformValue(this.gl, target, value);
             }
         }
@@ -547,6 +764,27 @@ class CompiledPassProgram {
 
     dispose(): void {
         this.gl.deleteProgram(this.program);
+    }
+}
+
+function assertExactSamplerReads(pass: PassDescription, program: CompiledPassProgram): void {
+    const reads = pass.reads ?? [];
+    const readNames = new Set<string>();
+    for (const read of reads) {
+        const active = program.activeUniforms.get(read.uniform);
+        if (!active || !active.sampler) {
+            throw new Error(
+                `Pass "${pass.id}" read "${read.uniform}" is not an active sampler2D uniform.`,
+            );
+        }
+        readNames.add(read.uniform);
+    }
+    for (const [name, active] of program.activeUniforms) {
+        if (active.sampler && !readNames.has(name)) {
+            throw new Error(
+                `Pass "${pass.id}" active sampler2D "${name}" must occur exactly once in reads.`,
+            );
+        }
     }
 }
 
@@ -607,32 +845,33 @@ export class PipelineRuntime {
         this.onInvalidate?.();
     }
 
-    render(ticksDue: number, environment: Record<string, UniformValue> = {}): void {
+    render(
+        ticksDue: number,
+        environment: Record<string, UniformValue> = {},
+        frameUniformNames: Iterable<string> = [],
+    ): void {
         if (this.disposed) {
             return;
         }
-
-        for (const name of Object.keys(environment)) {
-            if (this.uniforms.get(name) !== undefined) {
-                throw new Error(
-                    `Uniform "${name}" is both in the Uniforms store and in the frame environment. ` +
-                        'Frame values must come from frameUniforms, not from Uniforms.',
-                );
-            }
+        if (!Number.isFinite(ticksDue) || !Number.isInteger(ticksDue) || ticksDue < 0) {
+            throw new Error(
+                `PipelineRuntime.render requires a finite nonnegative integer ticksDue, got ${String(ticksDue)}.`,
+            );
         }
 
         this.gl.bindVertexArray(this.vertexArray);
-
-        if (this.needsInit) {
-            this.executeInitPasses(environment);
-            this.needsInit = false;
+        try {
+            const values = this.preflight(environment, frameUniformNames);
+            if (this.needsInit) {
+                this.executeInitPasses(values);
+                this.needsInit = false;
+            }
+            this.executeFrameAndTickPasses(ticksDue, values);
+        } finally {
+            this.gl.bindVertexArray(null);
+            this.gl.bindFramebuffer(this.gl.FRAMEBUFFER, null);
+            this.gl.disable(this.gl.BLEND);
         }
-
-        this.executeFrameAndTickPasses(ticksDue, environment);
-
-        this.gl.bindVertexArray(null);
-        this.gl.bindFramebuffer(this.gl.FRAMEBUFFER, null);
-        this.gl.disable(this.gl.BLEND);
     }
 
     dispose(): void {
@@ -657,6 +896,16 @@ export class PipelineRuntime {
         if (this.disposed) {
             return;
         }
+        if (!Number.isInteger(width) || width <= 0 || !Number.isInteger(height) || height <= 0) {
+            throw new Error(
+                `uploadResource("${id}") requires positive integer dimensions, got ${width}x${height}.`,
+            );
+        }
+        if (!(data instanceof Float32Array) || data.length !== width * height * 2) {
+            throw new Error(
+                `uploadResource("${id}") requires a Float32Array of exactly width * height * 2 (${width * height * 2}) floats.`,
+            );
+        }
         const resource = this.resources.get(id);
         if (!(resource instanceof CompiledDataResource)) {
             throw new Error(`Resource "${id}" is not a data resource.`);
@@ -665,13 +914,114 @@ export class PipelineRuntime {
         this.onInvalidate?.();
     }
 
+    /** Reallocates canvas-matched resources from the current drawing buffer. */
+    resizeCanvasMatchedResources(): boolean {
+        if (this.disposed) {
+            return false;
+        }
+        const width = this.gl.drawingBufferWidth;
+        const height = this.gl.drawingBufferHeight;
+        if (!Number.isInteger(width) || width <= 0 || !Number.isInteger(height) || height <= 0) {
+            throw new Error(
+                `Canvas-matched resources require a positive drawing buffer, got ${width}x${height}.`,
+            );
+        }
+        let changed = false;
+        for (const resource of this.resources.values()) {
+            if (
+                resource instanceof CompiledResource &&
+                resource.canvasMatched &&
+                (resource.width !== width || resource.height !== height)
+            ) {
+                resource.resize(width, height);
+                changed = true;
+            }
+        }
+        if (changed) {
+            this.needsInit = true;
+            this.onInvalidate?.();
+        }
+        return changed;
+    }
+
+    private preflight(
+        environment: Record<string, UniformValue>,
+        frameUniformNames: Iterable<string>,
+    ): Map<CompiledPass, ReadonlyMap<string, UniformValue>> {
+        for (const name of frameUniformNames) {
+            if (BUILT_IN_UNIFORM_NAMES[name] === true) {
+                throw new Error(`frameUniforms cannot override reserved built-in "${name}".`);
+            }
+        }
+
+        const samplerNames = new Set<string>();
+        for (const pass of this.passes) {
+            for (const binding of pass.samplerBindings) {
+                samplerNames.add(binding.uniform);
+            }
+        }
+        assertInitialUniformValues(this.passes, this.uniforms, samplerNames);
+
+        for (const name of Object.keys(environment)) {
+            if (name === 'uTargetResolution') {
+                throw new Error('Uniform "uTargetResolution" is supplied per pass by the runtime.');
+            }
+            if (this.uniforms.get(name) !== undefined) {
+                throw new Error(
+                    `Uniform "${name}" is both in the Uniforms store and in the frame environment. ` +
+                        'Frame values must come from frameUniforms, not from Uniforms.',
+                );
+            }
+            if (samplerNames.has(name)) {
+                throw new Error(`Uniform "${name}" is a pass sampler and cannot be supplied.`);
+            }
+        }
+
+        const valuesByPass = new Map<CompiledPass, ReadonlyMap<string, UniformValue>>();
+        for (const pass of this.passes) {
+            const values = new Map<string, UniformValue>();
+            for (const [name, active] of pass.program.activeUniforms) {
+                if (active.sampler) {
+                    continue;
+                }
+                let value: UniformValue;
+                if (name === 'uTargetResolution') {
+                    value = this.targetResolution(pass.target);
+                } else {
+                    const supplied = Object.hasOwn(environment, name)
+                        ? environment[name]
+                        : this.uniforms.get(name);
+                    if (supplied === undefined) {
+                        throw new Error(
+                            `Active uniform "${name}" in pass "${pass.program.passId}" receives no value.`,
+                        );
+                    }
+                    value = supplied;
+                }
+                assertUniformValue(pass.program.passId, name, active.arity, value);
+                values.set(name, value);
+            }
+            valuesByPass.set(pass, values);
+        }
+        return valuesByPass;
+    }
+
+    private targetResolution(target: PassTarget): readonly [number, number] {
+        if (target === 'screen') {
+            return [this.gl.drawingBufferWidth, this.gl.drawingBufferHeight];
+        }
+        const resource = this.requireResource(target.resource);
+        return [resource.width, resource.height];
+    }
+
     private compileResources(resources: readonly ResourceDescription[]): void {
         for (const resource of resources) {
+            const resolved = resolveResourceDescription(this.gl, resource);
             this.resources.set(
                 resource.id,
-                resource.format === 'rg32f'
-                    ? new CompiledDataResource(this.gl, resource)
-                    : new CompiledResource(this.gl, resource),
+                resolved.format === 'rg32f'
+                    ? new CompiledDataResource(this.gl, resolved)
+                    : new CompiledResource(this.gl, resolved),
             );
         }
     }
@@ -691,47 +1041,65 @@ export class PipelineRuntime {
                 );
             }
 
+            const program = new CompiledPassProgram(this.gl, pass.id, pass.fragmentShader);
+            try {
+                assertExactSamplerReads(pass, program);
+            } catch (error) {
+                program.dispose();
+                throw error;
+            }
             this.passes.push({
                 cadence: pass.cadence,
-                program: new CompiledPassProgram(this.gl, pass.id, pass.fragmentShader),
+                program,
                 reads,
                 target: pass.target,
                 blend: pass.blend,
                 samplerBindings: reads.map((read, unit) => ({ uniform: read.uniform, unit })),
             });
         }
+        const samplerNames = new Set(
+            passes.flatMap((pass) => (pass.reads ?? []).map((read) => read.uniform)),
+        );
+        assertInitialUniformValues(this.passes, this.uniforms, samplerNames);
     }
 
-    private executeInitPasses(environment: Record<string, UniformValue>): void {
+    private executeInitPasses(values: Map<CompiledPass, ReadonlyMap<string, UniformValue>>): void {
         for (const pass of this.passes) {
             if (pass.cadence === 'init') {
-                this.executePass(pass, environment);
+                this.executePass(pass, values);
             }
         }
     }
 
     private executeFrameAndTickPasses(
         ticksDue: number,
-        environment: Record<string, UniformValue>,
+        values: Map<CompiledPass, ReadonlyMap<string, UniformValue>>,
     ): void {
         for (const pass of this.passes) {
             if (pass.cadence === 'frame') {
-                this.executePass(pass, environment);
+                this.executePass(pass, values);
             } else if (pass.cadence === 'tick') {
                 for (let tick = 0; tick < ticksDue; tick += 1) {
-                    this.executePass(pass, environment);
+                    this.executePass(pass, values);
                 }
             }
         }
     }
 
-    private executePass(pass: CompiledPass, environment: Record<string, UniformValue>): void {
+    private executePass(
+        pass: CompiledPass,
+        values: Map<CompiledPass, ReadonlyMap<string, UniformValue>>,
+    ): void {
         const feedback = passReadsTarget(pass);
 
         this.bindTarget(pass.target, feedback);
         this.bindReadTextures(pass.reads);
         this.applyBlendState(pass.blend);
-        pass.program.draw(this.uniforms, environment, pass.samplerBindings);
+        const passValues = values.get(pass);
+        if (!passValues) {
+            throw new Error(`Missing preflight values for pass "${pass.program.passId}".`);
+        }
+        pass.program.draw(passValues, pass.samplerBindings);
         this.swapFeedback(pass.target, feedback);
     }
 

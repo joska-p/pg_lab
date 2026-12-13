@@ -43,7 +43,9 @@ decision, reviewed and finalized in W8.
   `bindViewControls` view parameter) and **W4** (the removed `Fps` prop
   declaration `smoothing?:`, its usages `smoothing=`/`smoothing:`, and its EMA
   helper `smoothFps`, scoped because the bare word appears legitimately in
-  unrelated packages); the scanner itself is covered by fixture tests.
+  unrelated packages); and **W5** (`...this.frameUniforms?.(context)`, the legacy
+  built-in spread override, and `export interface ResourceDescription`, the former
+  duplicated declaration); the scanner itself is covered by fixture tests.
 - **Public exports:** `src/tests/publicExports.test.ts` asserts the public
   surface and the absence of deleted entry points.
 - **Boundaries:** `vpr lint:boundaries` remains the cross-package guard.
@@ -328,15 +330,53 @@ display-throttling E4 check above.
 **Gate.** E1 #25 matrix block; E2 absence (override mode, duplicate
 `ResourceDescription`); E3 touched shaders; E4 pixels/GPU block.
 
-**E4 checklist (automated).**
+**Delivered (2026-12-13).** `uTargetResolution` is supplied per pass beside canvas-only
+`uResolution`; all built-ins and pass sampler names are reserved against the store and
+`frameUniforms`, with the former callback override mode removed directly. Construction validates
+resource dimensions, IDs, formats, wrap/filtering, targets, shader compile/link, active uniform
+shapes, exact sampler/read correspondence, and initial store names/values. Active arrays
+(including size one), matrices, unsigned values, unsupported samplers, and RG32F pass targets are
+rejected with pass/name diagnostics. A whole-frame preflight validates dynamic collisions,
+missing values, arity, and finiteness before any draw. RGBA8 supports nearest/linear filtering
+(nearest remains the default); RG32F stays nearest-only and upload-only. `uploadResource`
+validates positive integer dimensions and exact RG payload length before mutation; direct
+`render(ticksDue)` rejects negative, fractional, and non-finite counts; VAO, default framebuffer,
+and blend cleanup runs on success and failure. The duplicate `ResourceDescription` interface is
+consolidated into one fixed/canvas-matched union. Canvas-matched RGBA8 resources follow the
+drawing buffer on `Engine.resize()`, re-arm initialization passes, and invalidate without
+preserving contents. Fracture already uploads its computed RG32F orbit with positive dimensions
+and an exact `width * height * 2` payload, so its consumer migration requires no source change;
+workspace typechecking covers it.
 
-- [ ] Evolving ping-pong pixels by readback; straight-alpha blend output.
-      Date: — GPU: — Captures: —
-- [ ] Framebuffer completeness; per-pass viewport with `uTargetResolution`;
-      honored wrap/filter (nearest vs linear in readback); RG32F reads.
-      Date: — GPU: — Captures: —
-- [ ] Disposal without residual GL errors; real compile/link logs in
-      construction errors. Date: — GPU: — Captures: —
+**E1.** The #25 matrix block is covered in `PipelineRuntime.behavior.test.ts` (all construction
+rejections, store reservations and initial values, dynamic preflight without partial draws,
+per-pass resolution, direct tick counts, guaranteed cleanup, filtering, uploads, and
+canvas-matched reallocation), `Engine.test.ts` (callback override faults and canvas-matched
+`Engine.resize()`), and `PipelineRuntime.test.ts` (existing blend/cadence behavior under the new
+validation). The mock seam now exposes array, matrix, unsigned, boolean-vector, and unsupported
+sampler declarations. No production shader changed; the E4 shaders below are compiled and linked
+by the real WebGL2 driver, so no additional E3 claim is made.
+
+**E2 (2026-12-13).** The absence ledger gains `...this.frameUniforms?.(context)` (the legacy
+spread override) and `export interface ResourceDescription` (the duplicated declaration shape).
+The public README and `GlazeCanvas.frameUniforms` contract document the new reservation and
+canvas-matched behavior. `vp check --fix` is green (634 files); workspace `vp test` is green
+(72 files, 508 tests); typechecking covers all consumers including fracture.
+
+**E4 checklist (automated, `e2e/pipelineContracts.e2e.ts`).**
+
+- [x] Evolving ping-pong pixels by readback (64 then 128 red); straight-alpha blend output
+      (128/0/128). Date: 2026-12-13 GPU: SwiftShader (headless Chromium, software WebGL2)
+      Captures: programmatic readback, no screenshot.
+- [x] Real framebuffer completeness during construction; per-pass viewport with
+      `uTargetResolution` (offscreen 2×1 and canvas 4×2 readback); honored repeat/clamp wrap and
+      nearest/linear filtering (nearest 0, linear 128, repeat 255); RG32F reads (64/128).
+      Date: 2026-12-13 GPU: SwiftShader Captures: programmatic readback, no screenshot.
+- [x] Disposal without residual GL errors; real compile and link logs in construction errors.
+      Four browser tests passed on 2026-12-13. GPU: SwiftShader Captures: —
+
+**Gate met (2026-12-13).** E1 #25 matrix block, E2 absence/typecheck, full workspace green, and
+the four E4 pixels/GPU checks above.
 
 ## W6 — Shadertoy wrapper surface and randomart
 

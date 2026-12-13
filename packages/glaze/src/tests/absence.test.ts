@@ -29,6 +29,8 @@ const REMOVED_IDENTIFIERS = [
     { identifier: 'smoothing=', wave: 'W4' },
     { identifier: 'smoothing:', wave: 'W4' },
     { identifier: 'smoothFps', wave: 'W4' },
+    { identifier: '...this.frameUniforms?.(context)', wave: 'W5' },
+    { identifier: 'export interface ResourceDescription', wave: 'W5' },
     // W2 also removes the CameraControls view prop and bindViewControls view parameter.
     // W5: the built-in override mode; the duplicate ResourceDescription.
     // W6: createShadertoyAdapter, ShadertoyAdapter, ShadertoyAdapterOptions,

@@ -82,6 +82,7 @@ interface MockShader {
 interface MockActiveUniform {
     readonly name: string;
     readonly type: number;
+    readonly size: number;
 }
 
 interface MockProgram {
@@ -158,6 +159,7 @@ export function createMockWebGl2(options: MockWebGlOptions = {}): MockWebGl2 {
         TEXTURE_WRAP_S: 0x2802,
         TEXTURE_WRAP_T: 0x2803,
         NEAREST: 0x2600,
+        LINEAR: 0x2601,
         REPEAT: 0x2901,
         CLAMP_TO_EDGE: 0x812f,
         RGBA8: 0x8058,
@@ -174,6 +176,15 @@ export function createMockWebGl2(options: MockWebGlOptions = {}): MockWebGl2 {
         INT_VEC3: 0x8b54,
         INT_VEC4: 0x8b55,
         BOOL: 0x8b56,
+        BOOL_VEC2: 0x8b57,
+        BOOL_VEC3: 0x8b58,
+        BOOL_VEC4: 0x8b59,
+        FLOAT_MAT2: 0x8b5a,
+        FLOAT_MAT3: 0x8b5b,
+        FLOAT_MAT4: 0x8b5c,
+        SAMPLER_CUBE: 0x8b60,
+        UNSIGNED_INT: 0x1405,
+        UNKNOWN_TYPE: 0xffff,
         SAMPLER_2D: 0x8b5e,
         FRAMEBUFFER: 0x8d40,
         COLOR_ATTACHMENT0: 0x8ce0,
@@ -214,6 +225,30 @@ export function createMockWebGl2(options: MockWebGlOptions = {}): MockWebGl2 {
             case 'bool': {
                 return constants.BOOL;
             }
+            case 'bvec2': {
+                return constants.BOOL_VEC2;
+            }
+            case 'bvec3': {
+                return constants.BOOL_VEC3;
+            }
+            case 'bvec4': {
+                return constants.BOOL_VEC4;
+            }
+            case 'mat2': {
+                return constants.FLOAT_MAT2;
+            }
+            case 'mat3': {
+                return constants.FLOAT_MAT3;
+            }
+            case 'mat4': {
+                return constants.FLOAT_MAT4;
+            }
+            case 'uint': {
+                return constants.UNSIGNED_INT;
+            }
+            case 'samplerCube': {
+                return constants.SAMPLER_CUBE;
+            }
             case 'sampler2D': {
                 return constants.SAMPLER_2D;
             }
@@ -225,15 +260,23 @@ export function createMockWebGl2(options: MockWebGlOptions = {}): MockWebGl2 {
 
     function collectUniforms(fragmentSource: string): MockActiveUniform[] {
         const uniforms: MockActiveUniform[] = [];
-        const declaration = /uniform\s+(float|vec[234]|int|ivec[234]|bool|sampler2D)\s+(\w+)\s*;/g;
+        const declaration = /uniform\s+(\w+)\s+(\w+)\s*(?:\[\s*(\d+)\s*\])?\s*;/g;
         for (const match of fragmentSource.matchAll(declaration)) {
             const glslType = match[1];
             const name = match[2];
+            const isArray = match[3] !== undefined;
+            const arraySize = match[3] ? Number(match[3]) : 1;
             const type = glslType ? uniformTypeFor(glslType) : null;
-            if (!name || type === null) {
+            if (!name || !glslType) {
                 continue;
             }
-            uniforms.push({ name, type });
+            const activeName = isArray ? `${name}[0]` : name;
+            if (type === null) {
+                // Unknown declared GLSL types still reach construction as an unsupported type.
+                uniforms.push({ name: activeName, type: constants.UNKNOWN_TYPE, size: arraySize });
+                continue;
+            }
+            uniforms.push({ name: activeName, type, size: arraySize });
         }
         return uniforms;
     }

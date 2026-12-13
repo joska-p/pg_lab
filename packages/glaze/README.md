@@ -55,6 +55,24 @@ monitoring (the drawing buffer is re-evaluated when rounded physical dimensions 
 geometry observation, and context-loss detection; React keeps only the CSS `ResizeObserver`
 bridge to `engine.resize()`.
 
+## Pipeline contracts
+
+`uResolution` is the canvas drawing-buffer size. `uTargetResolution` is supplied independently to
+each pass: the drawing-buffer size for a screen pass, or the target resource's texel dimensions
+for an offscreen pass. Built-ins and pass sampler names are reserved: neither the `Uniforms` store
+nor `frameUniforms` may override them. Construction rejects invalid descriptions, unsupported
+active uniform shapes (arrays, matrices, unsigned values, and non-`sampler2D` samplers), inexact
+sampler/read declarations, and RG32F pass targets. Every active non-sampler uniform must receive
+a finite scalar or vector value of the declared arity; a whole-frame preflight checks this before
+the first draw.
+
+Resources are fixed-size (`width`/`height`) or canvas-matched (`canvasMatched: true`). A
+canvas-matched RGBA8 resource follows the drawing buffer on `engine.resize()`; its contents are
+not preserved and initialization passes are re-armed. RGBA8 supports `filter: 'nearest' |
+'linear'` (default `nearest`); RG32F is CPU-uploaded, sampler-readable, nearest-only, and never a
+pass target. `uploadResource` accepts positive integer dimensions and exactly `width * height *
+2` floats.
+
 ## Development
 
 Run the package checks from the repository root:

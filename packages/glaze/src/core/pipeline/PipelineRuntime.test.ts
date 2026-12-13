@@ -26,6 +26,7 @@ function createMockGl(): { gl: WebGL2RenderingContext; events: GlEvent[] } {
         TEXTURE_WRAP_S: 0x2802,
         TEXTURE_WRAP_T: 0x2803,
         NEAREST: 0x2600,
+        LINEAR: 0x2601,
         REPEAT: 0x2901,
         CLAMP_TO_EDGE: 0x812f,
         RGBA8: 0x8058,

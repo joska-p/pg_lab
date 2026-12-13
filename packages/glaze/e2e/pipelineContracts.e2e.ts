@@ -1,0 +1,295 @@
+import { expect, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
+
+import type { PipelineRuntime } from '../src/core/pipeline/PipelineRuntime.ts';
+
+type PipelineRuntimeConstructor = typeof PipelineRuntime;
+
+declare global {
+    interface Window {
+        glazeE4PipelineRuntime: PipelineRuntimeConstructor;
+        glazeE4Gl: WebGL2RenderingContext;
+    }
+}
+
+const RUNTIME_MODULE = '/src/core/pipeline/PipelineRuntime.ts';
+
+async function createContext(page: Page, width = 4, height = 2) {
+    await page.goto('/');
+    await page.evaluate(
+        async ({ modulePath, width, height }) => {
+            // Browser test boundary: Vite must load the source module inside the evaluated page;
+            // a Node-side static import cannot inject its class into the browser realm.
+            const { PipelineRuntime } = await import(/* @vite-ignore */ modulePath);
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const gl = canvas.getContext('webgl2', { preserveDrawingBuffer: true });
+            if (!gl) {
+                throw new Error('WebGL2 is unavailable.');
+            }
+            window.glazeE4PipelineRuntime = PipelineRuntime;
+            window.glazeE4Gl = gl;
+        },
+        { modulePath: RUNTIME_MODULE, width, height },
+    );
+}
+
+const HEADER = `#version 300 es
+precision highp float;
+precision highp sampler2D;
+out vec4 fragColor;
+`;
+
+test.describe('W5 pipeline pixels and GPU evidence', () => {
+    test('reads back evolving ping-pong pixels and straight-alpha blend output', async ({
+        page,
+    }) => {
+        await createContext(page, 1, 1);
+        const pixels = await page.evaluate(async (HEADER) => {
+            const { glazeE4PipelineRuntime: PipelineRuntime, glazeE4Gl: gl } = window;
+            const runtime = new PipelineRuntime({
+                gl,
+                description: {
+                    resources: [{ id: 'state', width: 1, height: 1, wrap: 'clamp' }],
+                    passes: [
+                        {
+                            id: 'init',
+                            cadence: 'init',
+                            target: { resource: 'state' },
+                            fragmentShader: `${HEADER} void main() { fragColor = vec4(0.0); }`,
+                        },
+                        {
+                            id: 'tick',
+                            cadence: 'tick',
+                            target: { resource: 'state' },
+                            reads: [{ uniform: 'uState', resource: 'state' }],
+                            fragmentShader: `${HEADER}
+                                uniform sampler2D uState;
+                                void main() {
+                                    float r = texelFetch(uState, ivec2(0), 0).r;
+                                    fragColor = vec4(r + 0.25, 0.0, 0.0, 1.0);
+                                }`,
+                        },
+                        {
+                            id: 'display',
+                            cadence: 'frame',
+                            target: 'screen',
+                            reads: [{ uniform: 'uState', resource: 'state' }],
+                            fragmentShader: `${HEADER}
+                                uniform sampler2D uState;
+                                void main() { fragColor = texelFetch(uState, ivec2(0), 0); }`,
+                        },
+                    ],
+                },
+            });
+            const pixel = new Uint8Array(4);
+            runtime.render(1);
+            gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+            const first = [...pixel];
+            runtime.render(1);
+            gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+            const second = [...pixel];
+            runtime.dispose();
+
+            const blend = new PipelineRuntime({
+                gl,
+                description: {
+                    passes: [
+                        {
+                            id: 'base',
+                            cadence: 'frame',
+                            target: 'screen',
+                            fragmentShader: `${HEADER} void main() { fragColor = vec4(1.0, 0.0, 0.0, 1.0); }`,
+                        },
+                        {
+                            id: 'overlay',
+                            cadence: 'frame',
+                            target: 'screen',
+                            blend: 'alpha',
+                            fragmentShader: `${HEADER} void main() { fragColor = vec4(0.0, 0.0, 1.0, 0.5); }`,
+                        },
+                    ],
+                },
+            });
+            blend.render(0);
+            gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+            const blended = [...pixel];
+            blend.dispose();
+            return { first, second, blended };
+        }, HEADER);
+
+        expect(pixels.first).toEqual([64, 0, 0, 255]);
+        expect(pixels.second).toEqual([128, 0, 0, 255]);
+        expect(pixels.blended).toEqual([128, 0, 128, 255]);
+    });
+
+    test('honors per-pass uTargetResolution, viewport, wrap and nearest/linear filtering', async ({
+        page,
+    }) => {
+        await createContext(page);
+        const result = await page.evaluate(async (HEADER) => {
+            const { glazeE4PipelineRuntime: PipelineRuntime, glazeE4Gl: gl } = window;
+            const runtime = new PipelineRuntime({
+                gl,
+                description: {
+                    resources: [{ id: 'small', width: 2, height: 1, wrap: 'clamp' }],
+                    passes: [
+                        {
+                            id: 'offscreen',
+                            cadence: 'frame',
+                            target: { resource: 'small' },
+                            fragmentShader: `${HEADER}
+                                uniform vec2 uTargetResolution;
+                                void main() {
+                                    fragColor = vec4(uTargetResolution.x / 4.0, 0.0, 0.0, 1.0);
+                                }`,
+                        },
+                        {
+                            id: 'screen',
+                            cadence: 'frame',
+                            target: 'screen',
+                            reads: [{ uniform: 'uSmall', resource: 'small' }],
+                            fragmentShader: `${HEADER}
+                                uniform sampler2D uSmall;
+                                uniform vec2 uTargetResolution;
+                                void main() {
+                                    float r = texelFetch(uSmall, ivec2(0), 0).r;
+                                    fragColor = vec4(r, uTargetResolution.y / 4.0, 0.0, 1.0);
+                                }`,
+                        },
+                    ],
+                },
+            });
+            runtime.render(0);
+            const pixels = new Uint8Array(gl.drawingBufferWidth * gl.drawingBufferHeight * 4);
+            gl.readPixels(0, 0, 4, 2, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+            runtime.dispose();
+
+            const sampling = new PipelineRuntime({
+                gl,
+                description: {
+                    resources: [
+                        { id: 'nearest', width: 2, height: 1, wrap: 'repeat' },
+                        { id: 'linear', width: 2, height: 1, wrap: 'clamp', filter: 'linear' },
+                    ],
+                    passes: [
+                        ...(['nearest', 'linear'] as const).map((id) => ({
+                            id: `init-${id}`,
+                            cadence: 'init' as const,
+                            target: { resource: id },
+                            fragmentShader: `${HEADER}
+                                void main() { fragColor = vec4(gl_FragCoord.x < 1.0 ? 1.0 : 0.0, 0.0, 0.0, 1.0); }`,
+                        })),
+                        {
+                            id: 'filter',
+                            cadence: 'frame',
+                            target: 'screen',
+                            reads: [
+                                { uniform: 'uNearest', resource: 'nearest' },
+                                { uniform: 'uLinear', resource: 'linear' },
+                            ],
+                            fragmentShader: `${HEADER}
+                                uniform sampler2D uNearest;
+                                uniform sampler2D uLinear;
+                                void main() {
+                                    fragColor = vec4(
+                                        texture(uNearest, vec2(0.5)).r,
+                                        texture(uLinear, vec2(0.5)).r,
+                                        texture(uNearest, vec2(1.25, 0.5)).r,
+                                        1.0
+                                    );
+                                }`,
+                        },
+                    ],
+                },
+            });
+            sampling.render(0);
+            const sample = new Uint8Array(4);
+            gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, sample);
+            sampling.dispose();
+            return {
+                targetPixels: [...pixels],
+                sampled: [...sample],
+                error: gl.getError(),
+            };
+        }, HEADER);
+
+        expect([...result.targetPixels]).toEqual(Array(8).fill([128, 128, 0, 255]).flat());
+        expect(result.sampled).toEqual([0, 128, 255, 255]);
+        expect(result.error).toBe(0);
+    });
+
+    test('reads RG32F uploads and disposes without residual GL errors', async ({ page }) => {
+        await createContext(page, 1, 1);
+        const result = await page.evaluate(async (HEADER) => {
+            const { glazeE4PipelineRuntime: PipelineRuntime, glazeE4Gl: gl } = window;
+            const runtime = new PipelineRuntime({
+                gl,
+                description: {
+                    resources: [
+                        { id: 'data', width: 1, height: 1, wrap: 'clamp', format: 'rg32f' },
+                    ],
+                    passes: [
+                        {
+                            id: 'display',
+                            cadence: 'frame',
+                            target: 'screen',
+                            reads: [{ uniform: 'uData', resource: 'data' }],
+                            fragmentShader: `${HEADER}
+                                uniform sampler2D uData;
+                                void main() {
+                                    vec2 data = texelFetch(uData, ivec2(0), 0).rg;
+                                    fragColor = vec4(data, 0.0, 1.0);
+                                }`,
+                        },
+                    ],
+                },
+            });
+            runtime.uploadResource('data', new Float32Array([0.25, 0.5]), 1, 1);
+            runtime.render(0);
+            const pixel = new Uint8Array(4);
+            gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+            runtime.dispose();
+            return { pixel: [...pixel], error: gl.getError() };
+        }, HEADER);
+
+        expect(result.pixel).toEqual([64, 128, 0, 255]);
+        expect(result.error).toBe(0);
+    });
+
+    test('includes real compile and link logs in construction errors', async ({ page }) => {
+        await createContext(page, 1, 1);
+        const result = await page.evaluate(async (HEADER) => {
+            const { glazeE4PipelineRuntime: PipelineRuntime, glazeE4Gl: gl } = window;
+            function failure(fragmentShader: string): string {
+                try {
+                    const runtime = new PipelineRuntime({
+                        gl,
+                        description: {
+                            passes: [
+                                {
+                                    id: 'broken',
+                                    cadence: 'frame',
+                                    target: 'screen',
+                                    fragmentShader,
+                                },
+                            ],
+                        },
+                    });
+                    runtime.dispose();
+                    return '';
+                } catch (error) {
+                    return error instanceof Error ? error.message : String(error);
+                }
+            }
+            return {
+                compile: failure(`${HEADER} this is not valid GLSL;`),
+                link: failure(`${HEADER} in vec4 vMissing; void main() { fragColor = vMissing; }`),
+            };
+        }, HEADER);
+
+        expect(result.compile).toMatch(/Shader compilation failed \(broken\): .+/);
+        expect(result.link).toMatch(/Program linking failed \(broken\): .+/);
+    });
+});

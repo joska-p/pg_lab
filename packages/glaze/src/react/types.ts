@@ -48,7 +48,9 @@ export interface GlazeCanvasProps {
     readonly pipeline: PipelineDescription;
     /**
      * Computes experiment-specific frame uniforms from the current context. Called once per
-     * rendered frame, before the render; its result is merged over the standard environment.
+     * rendered frame, before the render. Reserved built-ins (`uResolution`, `uTargetResolution`,
+     * time/frame, View, Pointer, and adapter-provided `i*` names) cannot be overridden; attempts
+     * fail the frame preflight before any draw.
      */
     readonly frameUniforms?: (context: FrameContext) => Record<string, UniformValue>;
     /**

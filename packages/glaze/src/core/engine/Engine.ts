@@ -270,9 +270,10 @@ export class Engine {
             const rectChanged = !sameRect(this.lastRect, rect);
             this.lastRect = rect;
             const bufferChanged = syncCanvasDrawingBuffer(this.canvas);
+            const resourcesChanged = this.runtime.resizeCanvasMatchedResources();
             // A geometry change also reprojects the stored client-coordinate pointer history,
             // so it invalidates even when the drawing-buffer size is unchanged.
-            if (rectChanged || bufferChanged) {
+            if (rectChanged || bufferChanged || resourcesChanged) {
                 this.scheduler.invalidate();
             }
         } catch (error) {
@@ -648,12 +649,13 @@ export class Engine {
     private renderFrame(frame: FrameInfo): void {
         try {
             const context = this.buildFrameContext(frame);
+            const frameValues = this.frameUniforms?.(context) ?? {};
             const environment = {
                 ...createFrameEnvironment(context),
-                ...this.frameUniforms?.(context),
+                ...frameValues,
             };
 
-            this.runtime.render(frame.ticksDue, environment);
+            this.runtime.render(frame.ticksDue, environment, Object.keys(frameValues));
             // Pointer history advances only after successful pipeline rendering (#23).
             this.pointer?.endFrame();
 

@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import type { Engine } from '../core/engine/Engine.ts';
 import type { EngineStore } from '../core/engine/EngineStore.ts';
+import type { GlazeFault } from '../core/errors.ts';
 import type { PipelineDescription } from '../core/pipeline/types.ts';
 import { Uniforms } from '../core/pipeline/Uniforms.ts';
 import { Pointer } from '../core/pointer/Pointer.ts';
@@ -267,9 +268,14 @@ describe('GlazeCanvas', () => {
         installCanvas(mock.gl);
         let publishedEngine: Engine | null = null;
         const captureEngine = (engine: Engine | null) => (publishedEngine = engine);
+        const onError = vi.fn<(fault: GlazeFault) => void>();
         const canvas = (frameUniforms?: () => { uRevision: number }) => (
             <GlazeProvider clock={clock}>
-                <GlazeCanvas pipeline={REVISION_PIPELINE} frameUniforms={frameUniforms} />
+                <GlazeCanvas
+                    pipeline={REVISION_PIPELINE}
+                    frameUniforms={frameUniforms}
+                    onError={onError}
+                />
                 <EngineReadout onEngine={captureEngine} />
             </GlazeProvider>
         );
@@ -292,6 +298,14 @@ describe('GlazeCanvas', () => {
         expect(frames.pendingCallbackCount).toBe(1);
         frames.runNext(32);
         expect(mock.uniformUploads.some((upload) => upload.name === 'uRevision')).toBe(false);
+        expect(onError).toHaveBeenCalledWith(
+            expect.objectContaining({
+                phase: 'frame',
+                cause: expect.objectContaining({
+                    message: expect.stringMatching(/uRevision.*receives no value/),
+                }),
+            }),
+        );
     });
 
     it('publishes a transient null and resets presentation history while retaining controllers', () => {

@@ -91,6 +91,89 @@ describe('PipelineRuntime description validation', () => {
             error: /reads an unknown resource/,
         },
         {
+            name: 'pass targeting an RG32F resource without blending',
+            description: {
+                resources: [{ id: 'samples', width: 1, height: 1, wrap: 'clamp', format: 'rg32f' }],
+                passes: [
+                    {
+                        id: 'draw',
+                        cadence: 'frame',
+                        fragmentShader: '',
+                        target: { resource: 'samples' },
+                    },
+                ],
+            },
+            error: /cannot target data resource/,
+        },
+        {
+            name: 'RG32F resource with linear filtering',
+            description: {
+                resources: [
+                    {
+                        id: 'samples',
+                        width: 1,
+                        height: 1,
+                        wrap: 'clamp',
+                        format: 'rg32f',
+                        filter: 'linear',
+                    },
+                ],
+                passes: [],
+            },
+            error: /RG32F.*nearest|nearest.*RG32F/,
+        },
+        {
+            name: 'canvas-matched RG32F resource',
+            description: {
+                resources: [{ id: 'data', canvasMatched: true, wrap: 'clamp', format: 'rg32f' }],
+                passes: [],
+            } as unknown as PipelineDescription,
+            error: /canvas-matched.*RGBA8|RGBA8.*canvas-matched/,
+        },
+        {
+            name: 'canvas-matched resource with explicit dimensions',
+            description: {
+                resources: [
+                    // @ts-expect-error width/height are not part of the canvas-matched shape
+                    { id: 'main', canvasMatched: true, width: 4, height: 4, wrap: 'clamp' },
+                ],
+                passes: [],
+            },
+            error: /canvas-matched/,
+        },
+        {
+            name: 'fixed resource without dimensions',
+            description: {
+                resources: [{ id: 'state', wrap: 'clamp' }],
+                passes: [],
+            } as unknown as PipelineDescription,
+            error: /positive integer width and height/,
+        },
+        {
+            name: 'unknown resource format',
+            description: {
+                resources: [{ id: 'state', width: 1, height: 1, wrap: 'clamp', format: 'rgba16f' }],
+                passes: [],
+            } as unknown as PipelineDescription,
+            error: /unknown format/,
+        },
+        {
+            name: 'unknown resource filter',
+            description: {
+                resources: [{ id: 'state', width: 1, height: 1, wrap: 'clamp', filter: 'cubic' }],
+                passes: [],
+            } as unknown as PipelineDescription,
+            error: /unknown filter/,
+        },
+        {
+            name: 'unknown resource wrap',
+            description: {
+                resources: [{ id: 'state', width: 1, height: 1, wrap: 'mirror' }],
+                passes: [],
+            } as unknown as PipelineDescription,
+            error: /unknown wrap/,
+        },
+        {
             name: 'duplicate sampler uniform',
             description: {
                 resources: [{ id: 'state', width: 1, height: 1, wrap: 'clamp' }],
@@ -109,11 +192,213 @@ describe('PipelineRuntime description validation', () => {
             },
             error: /multiple reads for uniform/,
         },
+        {
+            name: 'read whose sampler uniform is inactive',
+            description: {
+                resources: [{ id: 'state', width: 1, height: 1, wrap: 'clamp' }],
+                passes: [
+                    {
+                        id: 'draw',
+                        cadence: 'frame',
+                        fragmentShader: '',
+                        reads: [{ uniform: 'uState', resource: 'state' }],
+                        target: 'screen',
+                    },
+                ],
+            },
+            error: /inactive|no active sampler2D|not an active/,
+        },
+        {
+            name: 'read bound to a non-sampler uniform',
+            description: {
+                resources: [{ id: 'state', width: 1, height: 1, wrap: 'clamp' }],
+                passes: [
+                    {
+                        id: 'draw',
+                        cadence: 'frame',
+                        fragmentShader: 'uniform float uState;',
+                        reads: [{ uniform: 'uState', resource: 'state' }],
+                        target: 'screen',
+                    },
+                ],
+            },
+            error: /sampler2D/,
+        },
+        {
+            name: 'active sampler missing from reads',
+            description: {
+                resources: [{ id: 'state', width: 1, height: 1, wrap: 'clamp' }],
+                passes: [
+                    {
+                        id: 'draw',
+                        cadence: 'frame',
+                        fragmentShader: 'uniform sampler2D uState;',
+                        target: 'screen',
+                    },
+                ],
+            },
+            error: /reads/,
+        },
+        {
+            name: 'active matrix uniform',
+            description: {
+                passes: [
+                    {
+                        id: 'draw',
+                        cadence: 'frame',
+                        fragmentShader: 'uniform mat3 uTransform;',
+                        target: 'screen',
+                    },
+                ],
+            },
+            error: /unsupported active uniform "uTransform"/,
+        },
+        {
+            name: 'active uniform array',
+            description: {
+                passes: [
+                    {
+                        id: 'draw',
+                        cadence: 'frame',
+                        fragmentShader: 'uniform float uWeights[3];',
+                        target: 'screen',
+                    },
+                ],
+            },
+            error: /unsupported|array/,
+        },
+        {
+            name: 'active single-element uniform array',
+            description: {
+                passes: [
+                    {
+                        id: 'draw',
+                        cadence: 'frame',
+                        fragmentShader: 'uniform float uWeights[1];',
+                        target: 'screen',
+                    },
+                ],
+            },
+            error: /unsupported|array/,
+        },
+        {
+            name: 'active unsigned uniform',
+            description: {
+                passes: [
+                    {
+                        id: 'draw',
+                        cadence: 'frame',
+                        fragmentShader: 'uniform uint uMask;',
+                        target: 'screen',
+                    },
+                ],
+            },
+            error: /unsupported|unsigned/,
+        },
+        {
+            name: 'active unsupported sampler type',
+            description: {
+                passes: [
+                    {
+                        id: 'draw',
+                        cadence: 'frame',
+                        fragmentShader: 'uniform samplerCube uEnv;',
+                        target: 'screen',
+                    },
+                ],
+            },
+            error: /unsupported|sampler/,
+        },
     ];
 
     it.each(invalidCases)('rejects $name', ({ description, error }) => {
         const { gl } = createMockWebGl2();
         expect(() => new PipelineRuntime({ gl, description })).toThrow(error);
+    });
+
+    it('rejects reserved built-in names and sampler collisions in the initial store', () => {
+        const cases = ['uResolution', 'uTargetResolution', 'uTime', 'uFrame', 'iTime'];
+        for (const name of cases) {
+            const { gl } = createMockWebGl2();
+            expect(
+                () =>
+                    new PipelineRuntime({
+                        gl,
+                        description: {
+                            passes: [
+                                {
+                                    id: 'draw',
+                                    cadence: 'frame',
+                                    fragmentShader: `uniform float ${name};`,
+                                    target: 'screen',
+                                },
+                            ],
+                        },
+                        uniforms: new Uniforms({ [name]: 1 }),
+                    }),
+            ).toThrow(/reserved/);
+        }
+
+        const { gl } = createMockWebGl2();
+        expect(
+            () =>
+                new PipelineRuntime({
+                    gl,
+                    description: {
+                        resources: [{ id: 'state', width: 1, height: 1, wrap: 'clamp' }],
+                        passes: [
+                            {
+                                id: 'draw',
+                                cadence: 'frame',
+                                fragmentShader: 'uniform sampler2D uState;',
+                                reads: [{ uniform: 'uState', resource: 'state' }],
+                                target: 'screen',
+                            },
+                        ],
+                    },
+                    uniforms: new Uniforms({ uState: 0 }),
+                }),
+        ).toThrow(/sampler/);
+    });
+
+    it('rejects initial store values with wrong arity or non-finite components', () => {
+        const { gl } = createMockWebGl2();
+        expect(
+            () =>
+                new PipelineRuntime({
+                    gl,
+                    description: {
+                        passes: [
+                            {
+                                id: 'draw',
+                                cadence: 'frame',
+                                fragmentShader: 'uniform vec3 uColor;',
+                                target: 'screen',
+                            },
+                        ],
+                    },
+                    uniforms: new Uniforms({ uColor: [1, 2] }),
+                }),
+        ).toThrow(/arity|width|components/);
+
+        const { gl: other } = createMockWebGl2();
+        expect(
+            () =>
+                new PipelineRuntime({
+                    gl: other,
+                    description: {
+                        passes: [
+                            {
+                                id: 'draw',
+                                cadence: 'frame',
+                                fragmentShader: 'uniform float uScale;',
+                                target: 'screen',
+                            },
+                        ],
+                    },
+                    uniforms: new Uniforms({ uScale: Number.NaN }),
+                }),
+        ).toThrow(/finite/);
     });
 
     it('rejects passes that exceed the available texture units', () => {
@@ -259,18 +544,148 @@ describe('PipelineRuntime execution', () => {
     });
 
     it('rejects frame environment values duplicated in the uniforms store', () => {
-        const uniforms = new Uniforms({ uTime: 1 });
+        const uniforms = new Uniforms({ uCustom: 1 });
         const mock = createMockWebGl2();
         const runtime = new PipelineRuntime({
             gl: mock.gl,
             uniforms,
             description: {
-                passes: [{ id: 'draw', cadence: 'frame', fragmentShader: '', target: 'screen' }],
+                passes: [
+                    {
+                        id: 'draw',
+                        cadence: 'frame',
+                        fragmentShader: 'uniform float uCustom;',
+                        target: 'screen',
+                    },
+                ],
             },
         });
 
-        expect(() => runtime.render(0, { uTime: 2 })).toThrow(/both in the Uniforms store/);
+        expect(() => runtime.render(0, { uCustom: 2 })).toThrow(/both in the Uniforms store/);
         expect(mock.draws).toHaveLength(0);
+        runtime.dispose();
+    });
+
+    it('preflights every pass before the first draw and rejects missing or invalid values', () => {
+        const { gl, draws } = createMockWebGl2();
+        const runtime = new PipelineRuntime({
+            gl,
+            description: {
+                passes: [
+                    { id: 'first', cadence: 'frame', fragmentShader: '', target: 'screen' },
+                    {
+                        id: 'second',
+                        cadence: 'frame',
+                        fragmentShader: 'uniform vec2 uMissing;',
+                        target: 'screen',
+                    },
+                ],
+            },
+        });
+
+        expect(() => runtime.render(0)).toThrow(/uMissing.*receives no value/);
+        expect(draws).toHaveLength(0);
+
+        expect(() => runtime.render(0, { uMissing: 1 })).toThrow(/arity 2/);
+        expect(() => runtime.render(0, { uMissing: [1, Infinity] })).toThrow(/finite/);
+        expect(draws).toHaveLength(0);
+
+        runtime.render(0, { uMissing: [1, 2] });
+        expect(draws).toHaveLength(2);
+        runtime.dispose();
+    });
+
+    it('rejects reserved frameUniforms overrides and sampler environment collisions', () => {
+        const { gl, draws } = createMockWebGl2();
+        const runtime = new PipelineRuntime({
+            gl,
+            description: {
+                resources: [{ id: 'state', width: 1, height: 1, wrap: 'clamp' }],
+                passes: [
+                    {
+                        id: 'draw',
+                        cadence: 'frame',
+                        fragmentShader: 'uniform sampler2D uState; uniform float uTime;',
+                        reads: [{ uniform: 'uState', resource: 'state' }],
+                        target: 'screen',
+                    },
+                ],
+            },
+        });
+
+        expect(() => runtime.render(0, { uTime: 3 }, ['uTime'])).toThrow(/reserved built-in/);
+        expect(() => runtime.render(0, { uTime: 3, uState: 0 })).toThrow(/pass sampler/);
+        expect(() => runtime.render(0, { uTime: 3, uTargetResolution: [1, 1] })).toThrow(
+            /supplied per pass/,
+        );
+        expect(draws).toHaveLength(0);
+        runtime.dispose();
+    });
+
+    it('supplies uTargetResolution independently for screen and resource passes', () => {
+        const mock = createMockWebGl2();
+        const runtime = new PipelineRuntime({
+            gl: mock.gl,
+            description: {
+                resources: [{ id: 'small', width: 4, height: 2, wrap: 'clamp' }],
+                passes: [
+                    {
+                        id: 'offscreen',
+                        cadence: 'frame',
+                        fragmentShader: 'uniform vec2 uTargetResolution;',
+                        target: { resource: 'small' },
+                    },
+                    {
+                        id: 'screen',
+                        cadence: 'frame',
+                        fragmentShader: 'uniform vec2 uTargetResolution;',
+                        target: 'screen',
+                    },
+                ],
+            },
+        });
+
+        runtime.render(0);
+        expect(mock.uniformUploads).toEqual([
+            { name: 'uTargetResolution', values: [4, 2] },
+            { name: 'uTargetResolution', values: [100, 100] },
+        ]);
+        runtime.dispose();
+    });
+
+    it('rejects invalid direct tick counts before drawing', () => {
+        const { runtime, draws } = createRuntime({
+            passes: [{ id: 'draw', cadence: 'tick', fragmentShader: '', target: 'screen' }],
+        });
+        for (const ticksDue of [-1, 0.5, Number.NaN, Infinity]) {
+            expect(() => runtime.render(ticksDue)).toThrow(/finite nonnegative integer/);
+        }
+        expect(draws).toHaveLength(0);
+        runtime.dispose();
+        expect(() => runtime.render(Number.NaN)).not.toThrow();
+    });
+
+    it('restores VAO, framebuffer and blend state when drawing fails', () => {
+        const mock = createMockWebGl2();
+        const runtime = new PipelineRuntime({
+            gl: mock.gl,
+            description: {
+                passes: [{ id: 'draw', cadence: 'frame', fragmentShader: '', target: 'screen' }],
+            },
+        });
+        mock.faults.onNextCall('drawArrays', new Error('draw failed'));
+
+        expect(() => runtime.render(0)).toThrow('draw failed');
+        const methods = mock.calls.map((call) => call.method);
+        const failedDraw = methods.lastIndexOf('drawArrays');
+        expect(methods.slice(failedDraw + 1)).toEqual([
+            'bindVertexArray',
+            'bindFramebuffer',
+            'disable',
+        ]);
+        expect(mock.calls.at(-3)?.args).toEqual([null]);
+        expect(mock.calls.at(-2)?.args).toEqual([mock.gl.FRAMEBUFFER, null]);
+        expect(mock.calls.at(-1)?.args).toEqual([mock.gl.BLEND]);
         runtime.dispose();
     });
 
@@ -323,9 +738,103 @@ describe('PipelineRuntime resources and lifecycle', () => {
             data,
         });
         expect(() => runtime.uploadResource('samples', new Float32Array(2), 2, 1)).toThrow(
-            /Data length/,
+            /exactly width \* height \* 2/,
         );
 
+        runtime.dispose();
+    });
+
+    it('rejects invalid upload dimensions before any texture mutation', () => {
+        const { runtime, textureUploads } = createRuntime({
+            resources: [{ id: 'samples', width: 1, height: 1, wrap: 'clamp', format: 'rg32f' }],
+            passes: [],
+        });
+        const initialUploads = textureUploads.length;
+        for (const [width, height] of [
+            [0, 1],
+            [-1, 1],
+            [1.5, 1],
+            [Number.NaN, 1],
+        ] as const) {
+            expect(() =>
+                runtime.uploadResource('samples', new Float32Array(2), width, height),
+            ).toThrow(/positive integer dimensions/);
+        }
+        expect(textureUploads).toHaveLength(initialUploads);
+        runtime.dispose();
+    });
+
+    it('applies nearest filtering by default and linear filtering to RGBA8 resources', () => {
+        const mock = createMockWebGl2();
+        const runtime = new PipelineRuntime({
+            gl: mock.gl,
+            description: {
+                resources: [
+                    { id: 'nearest', width: 1, height: 1, wrap: 'clamp' },
+                    { id: 'linear', width: 1, height: 1, wrap: 'clamp', filter: 'linear' },
+                ],
+                passes: [],
+            },
+        });
+        const filters = mock.calls
+            .filter(
+                (call) =>
+                    call.method === 'texParameteri' && call.args[1] === mock.gl.TEXTURE_MIN_FILTER,
+            )
+            .map((call) => call.args[2]);
+        expect(filters).toEqual([mock.gl.NEAREST, mock.gl.NEAREST, mock.gl.LINEAR, mock.gl.LINEAR]);
+        runtime.dispose();
+    });
+
+    it('reallocates canvas-matched resources to the drawing buffer and re-arms init passes', () => {
+        const mock = createMockWebGl2();
+        const onInvalidate = vi.fn<() => void>();
+        const runtime = new PipelineRuntime({
+            gl: mock.gl,
+            onInvalidate,
+            description: {
+                resources: [{ id: 'main', canvasMatched: true, wrap: 'clamp' }],
+                passes: [
+                    {
+                        id: 'seed',
+                        cadence: 'init',
+                        fragmentShader: '',
+                        target: { resource: 'main' },
+                    },
+                    {
+                        id: 'draw',
+                        cadence: 'frame',
+                        fragmentShader: 'uniform vec2 uTargetResolution;',
+                        target: { resource: 'main' },
+                    },
+                ],
+            },
+        });
+        expect(mock.textureUploads.map((upload) => [upload.width, upload.height])).toEqual([
+            [100, 100],
+            [100, 100],
+        ]);
+
+        expect(runtime.resizeCanvasMatchedResources()).toBe(false);
+        Object.assign(mock.gl, { drawingBufferWidth: 160, drawingBufferHeight: 90 });
+        expect(runtime.resizeCanvasMatchedResources()).toBe(true);
+        expect(onInvalidate).toHaveBeenCalledTimes(1);
+        expect(
+            mock.textureUploads.slice(-2).map((upload) => [upload.width, upload.height]),
+        ).toEqual([
+            [160, 90],
+            [160, 90],
+        ]);
+
+        runtime.render(0);
+        expect(mock.draws.map((draw) => draw.shader)).toEqual([
+            '',
+            'uniform vec2 uTargetResolution;',
+        ]);
+        expect(mock.uniformUploads.at(-1)).toEqual({
+            name: 'uTargetResolution',
+            values: [160, 90],
+        });
         runtime.dispose();
     });
 
