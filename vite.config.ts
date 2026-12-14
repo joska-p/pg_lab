@@ -595,6 +595,13 @@ const baseLint = {
         // The formatter does not insert this blank line (both hits
         // survived `fmt`), so lint owns the import/code separation.
         'import/newline-after-import': 'error',
+
+        // All 6 hits are type-only re-exports, and 4 of the 6 names are
+        // also used locally in the same file (e.g. `Step` in pixel
+        // `process-image.ts`); a direct `export … from` would duplicate
+        // the declaration for those. Types are erased, so there is no
+        // runtime import-then-export round trip to remove.
+        'unicorn/prefer-export-from': 'off',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
