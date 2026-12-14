@@ -37,13 +37,14 @@ export function useTheme() {
     const [theme, setTheme] = useState<Theme>(readStoredTheme);
 
     useEffect(() => {
-        window.onstorage = (event) => {
+        const handleStorage = (event: StorageEvent) => {
             if (event.key === 'theme') {
                 setTheme(readStoredTheme());
             }
         };
+        window.addEventListener('storage', handleStorage);
         return () => {
-            window.onstorage = null;
+            window.removeEventListener('storage', handleStorage);
         };
     }, []);
 

@@ -17,7 +17,7 @@ const stageProps = {
             return;
         }
         const reader = new FileReader();
-        reader.onload = (evt) => {
+        reader.addEventListener('load', (evt) => {
             const text = evt.target?.result;
             if (typeof text !== 'string') {
                 console.error('mol-demo: failed to read .mol file: empty result');
@@ -28,7 +28,7 @@ const stageProps = {
             } catch (err) {
                 console.error('mol-demo: failed to parse .mol file:', err);
             }
-        };
+        });
         reader.readAsText(file);
     },
 } satisfies StageProps;

@@ -90,6 +90,11 @@ const baseLint = {
 
         'unicorn/prefer-classlist-toggle': 'error',
         'unicorn/prefer-dom-node-dataset': 'error',
+
+        // `on*` assignment silently clobbers other handlers (globals in
+        // particular) and cannot be scoped or registered `once`.
+        'unicorn/prefer-add-event-listener': 'error',
+
         'unicorn/prefer-dom-node-text-content': 'error',
         'unicorn/prefer-keyboard-event-key': 'error',
         'unicorn/prefer-negative-index': 'error',
@@ -159,6 +164,10 @@ const baseLint = {
         'typescript/no-unnecessary-type-arguments': 'error',
         'typescript/no-unnecessary-type-assertion': 'error',
         'typescript/no-non-null-asserted-nullish-coalescing': 'error',
+
+        // A structurally compatible literal is not an instance: it skips the
+        // constructor and fails `instanceof`.
+        'typescript/no-unsafe-class-instance-assignment': 'error',
 
         // ─────────────────────────────────────────────
         // TypeScript — explicitness
@@ -312,10 +321,12 @@ export default defineConfig({
                 },
             },
             {
-                // Tests need assertion.
-                files: ['**/*.test.ts'],
+                // Tests need assertion, and identity-only doubles (`{} as Engine`)
+                // are the honest way to test a store that only compares references.
+                files: ['**/*.test.ts', '**/*.test.tsx'],
                 rules: {
                     'typescript/no-unsafe-type-assertion': 'off',
+                    'typescript/no-unsafe-class-instance-assignment': 'off',
                 },
             },
             {
