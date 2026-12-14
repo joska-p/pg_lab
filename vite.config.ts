@@ -769,6 +769,11 @@ const baseLint = {
         // a file's tests is deliberate; inlining would duplicate the
         // contract in every test.
         'vitest/no-hooks': 'off',
+
+        // File-scoped `afterEach` above the describes serves several
+        // blocks at once; a wrapper `describe` would add nesting for
+        // nothing.
+        'vitest/require-top-level-describe': 'off',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
