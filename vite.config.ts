@@ -755,6 +755,11 @@ const baseLint = {
         // Same reasoning as `prefer-to-be-truthy` above: `toBe(false)`
         // keeps the assertion exact for typed boolean state.
         'vitest/prefer-to-be-falsy': 'off',
+
+        // Titles open with the PascalCase name of the unit under test
+        // (`PipelineRuntime`, `EngineStore`); rewording ~45 titles to
+        // dodge their own subject buys nothing.
+        'vitest/prefer-lowercase-title': 'off',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
