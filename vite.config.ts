@@ -257,6 +257,10 @@ const baseLint = {
         // only `Error` objects escape the fault boundary.
         'typescript/only-throw-error': 'error',
 
+        // Deprecated APIs are fixed at their call sites rather than carried
+        // as known-bad surface area.
+        'typescript/no-deprecated': 'error',
+
         // Concise arrow callbacks are the prevailing idiom for events, cleanup
         // and tests; braces would add noise without changing their void contracts.
         'typescript/no-confusing-void-expression': 'off',
