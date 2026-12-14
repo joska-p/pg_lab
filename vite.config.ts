@@ -1010,6 +1010,11 @@ const reactLint = {
         // component files); this rule forbids JSX anywhere else.
         // useLevaControls.tsx had no JSX, so it was renamed to .ts.
         'react/jsx-filename-extension': ['error', { extensions: ['.tsx'] }],
+
+        // three.js/R3F props on custom JSX elements (receiveShadow, args,
+        // castShadow, …) are not typos on HTML attributes; @react-three/fiber
+        // types them, so this rule has nothing to verify here.
+        'react/no-unknown-property': 'off',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
