@@ -28,7 +28,7 @@ function useSliderState(
     cssVar: string,
     defaultValue: number,
     debounceMs = 150,
-): { value: number; onChange: (value: number) => void } {
+): { value: number; handleValueChange: (value: number) => void } {
     const mosaicRef = useMosaicRef();
     const [value, setValue] = useState(defaultValue);
     const debounceRef = useRef<ReturnType<typeof setTimeout>>(null);
@@ -42,7 +42,7 @@ function useSliderState(
         [],
     );
 
-    const onChange = (newValue: number) => {
+    const handleValueChange = (newValue: number) => {
         setValue(newValue);
         mosaicRef.current?.style.setProperty(cssVar, `${String(newValue)}px`);
 
@@ -53,7 +53,7 @@ function useSliderState(
         debounceRef.current = setTimeout(regenerateTiles, debounceMs);
     };
 
-    return { value, onChange };
+    return { value, handleValueChange };
 }
 
 const spin = stylex.keyframes({
@@ -154,7 +154,7 @@ export function Controls() {
                     max={256}
                     step={2}
                     value={tileSize.value}
-                    onValueChange={tileSize.onChange}
+                    onValueChange={tileSize.handleValueChange}
                 />
                 <Slider
                     label="Gap"
@@ -162,7 +162,7 @@ export function Controls() {
                     max={64}
                     step={2}
                     value={gapSize.value}
-                    onValueChange={gapSize.onChange}
+                    onValueChange={gapSize.handleValueChange}
                 />
             </ControlSection>
 

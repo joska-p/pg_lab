@@ -844,6 +844,12 @@ const reactLint = {
         // canonical error-boundary shape). The two test doubles keep
         // a field initializer — see the test override below.
         'react/state-in-constructor': 'error',
+
+        // Handler values carry the `handle` prefix and handler props
+        // the `on` prefix (conventions): `useSliderState` returned its
+        // callback as `onChange`, which failed as a value for
+        // `onValueChange` at both sliders. It is now `handleValueChange`.
+        'react/jsx-handler-names': 'error',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
