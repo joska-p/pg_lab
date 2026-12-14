@@ -783,6 +783,11 @@ const baseLint = {
         // `toHaveLength` states what is measured and prints both
         // lengths on failure; the 8 sites converted.
         'vitest/prefer-to-have-length': 'error',
+
+        // All 7 hits are module top-level code in workers, build scripts
+        // and app entries — not test setup; the rule reads any top-level
+        // statement as a hook candidate.
+        'vitest/require-hook': 'off',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
