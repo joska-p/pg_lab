@@ -253,6 +253,10 @@ const baseLint = {
         // callbacks and PromiseOrSync hooks omit it.
         'typescript/require-await': 'error',
 
+        // Caught values are normalized through `toError` before rethrow, so
+        // only `Error` objects escape the fault boundary.
+        'typescript/only-throw-error': 'error',
+
         // Concise arrow callbacks are the prevailing idiom for events, cleanup
         // and tests; braces would add noise without changing their void contracts.
         'typescript/no-confusing-void-expression': 'off',

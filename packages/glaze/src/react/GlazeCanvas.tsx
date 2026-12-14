@@ -30,7 +30,7 @@ function reportContextLoss(
                 'Context-loss reporting and cleanup failed.',
             );
         }
-        throw pending;
+        throw toError(pending);
     }
     if (cleanupErrors.length > 0) {
         throw new AggregateError(cleanupErrors, 'Context-loss cleanup failed.');
