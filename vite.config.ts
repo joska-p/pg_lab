@@ -244,6 +244,10 @@ const baseLint = {
         // forbidding it would churn ~240 sites without preventing bugs.
         'oxc/no-optional-chaining': 'off',
 
+        // Object rest/spread is used throughout (immutable nested updates);
+        // forbidding it would churn ~140 sites without preventing bugs.
+        'oxc/no-rest-spread-properties': 'off',
+
         'typescript/no-explicit-any': 'error',
         'typescript/no-require-imports': 'error',
 
