@@ -39,7 +39,7 @@ export interface CanvasMatchedResourceDescription extends ResourceDescriptionBas
     readonly format?: 'rgba8';
 }
 
-/** Declarative GPU resource description, without state or WebGL reference. One declaration. */
+/** Declarative GPU resource description, without state or WebGL reference. */
 export type ResourceDescription = FixedResourceDescription | CanvasMatchedResourceDescription;
 
 /** Liaison d'une passe vers une ressource lue dans un uniform de type sampler. */

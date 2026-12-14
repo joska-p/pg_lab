@@ -7,6 +7,8 @@ import type {
     PipelineDescription,
     PipelineRuntimeOptions,
     ResourceDescription,
+    ResourceFilter,
+    ResourceFormat,
     ResourceWrap,
 } from './types.ts';
 import type { UniformValue } from './Uniforms.ts';
@@ -23,15 +25,18 @@ void main() {
 }
 `;
 
-interface ActiveUniform {
-    readonly location: WebGLUniformLocation;
-    readonly glType: number;
+interface UniformShape {
     readonly arity: 1 | 2 | 3 | 4;
-    readonly integer: boolean;
-    readonly sampler: boolean;
+    readonly isInteger: boolean;
+    readonly isSampler: boolean;
 }
 
-const BUILT_IN_UNIFORM_NAMES: Record<string, true> = {
+interface ActiveUniform extends UniformShape {
+    readonly location: WebGLUniformLocation;
+    readonly glType: number;
+}
+
+const ENGINE_BUILT_IN_UNIFORM_NAMES: Record<string, true> = {
     uResolution: true,
     uTargetResolution: true,
     uTime: true,
@@ -43,6 +48,9 @@ const BUILT_IN_UNIFORM_NAMES: Record<string, true> = {
     uPointerPreviousPosition: true,
     uPointerPressed: true,
     uPointerPresent: true,
+};
+
+const ADAPTER_BUILT_IN_UNIFORM_NAMES: Record<string, true> = {
     iResolution: true,
     iTime: true,
     iTimeDelta: true,
@@ -51,13 +59,23 @@ const BUILT_IN_UNIFORM_NAMES: Record<string, true> = {
     iDate: true,
 };
 
+function getArity(value: UniformValue): number {
+    if (typeof value === 'number') {
+        return 1;
+    }
+    if (Array.isArray(value)) {
+        return value.length;
+    }
+    return 0;
+}
+
 function assertUniformValue(
     passId: string,
     name: string,
     arity: 1 | 2 | 3 | 4,
     value: UniformValue,
 ): void {
-    const actualArity = typeof value === 'number' ? 1 : Array.isArray(value) ? value.length : 0; // bad pattern. putting () wont fix it.
+    const actualArity = getArity(value);
     if (actualArity !== arity) {
         throw new Error(
             `Uniform "${name}" in pass "${passId}" has arity ${arity}, but received ${actualArity || 'an unsupported value'}.`,
@@ -73,13 +91,16 @@ function assertUniformValue(
     }
 }
 
-function assertInitialUniformValues(
+function assertStoreUniformValues(
     passes: readonly CompiledPass[],
     uniforms: Uniforms,
     samplerNames: ReadonlySet<string>,
 ): void {
     for (const [name, value] of uniforms.entries()) {
-        if (BUILT_IN_UNIFORM_NAMES[name] === true) {
+        if (
+            ENGINE_BUILT_IN_UNIFORM_NAMES[name] === true ||
+            ADAPTER_BUILT_IN_UNIFORM_NAMES[name] === true
+        ) {
             throw new Error(`Uniform "${name}" is a reserved built-in and cannot be stored.`);
         }
         if (samplerNames.has(name)) {
@@ -87,7 +108,7 @@ function assertInitialUniformValues(
         }
         for (const pass of passes) {
             const active = pass.program.activeUniforms.get(name);
-            if (active && !active.sampler) {
+            if (active && !active.isSampler) {
                 assertUniformValue(pass.program.passId, name, active.arity, value);
             }
         }
@@ -151,8 +172,7 @@ function assertValidResource(resource: ResourceDescription): void {
     }
 
     if ('canvasMatched' in resource && resource.canvasMatched === true) {
-        const sized = resource as { readonly width?: unknown; readonly height?: unknown };
-        if (sized.width !== undefined || sized.height !== undefined) {
+        if ('width' in resource || 'height' in resource) {
             throw new Error(
                 `Resource "${resource.id}" is canvas-matched and must not declare width/height.`,
             );
@@ -165,17 +185,13 @@ function assertValidResource(resource: ResourceDescription): void {
         return;
     }
 
-    const fixed = resource as {
-        readonly width?: unknown;
-        readonly height?: unknown;
-    };
     if (
-        typeof fixed.width !== 'number' ||
-        !Number.isInteger(fixed.width) ||
-        fixed.width <= 0 ||
-        typeof fixed.height !== 'number' ||
-        !Number.isInteger(fixed.height) ||
-        fixed.height <= 0
+        typeof resource.width !== 'number' ||
+        !Number.isInteger(resource.width) ||
+        resource.width <= 0 ||
+        typeof resource.height !== 'number' ||
+        !Number.isInteger(resource.height) ||
+        resource.height <= 0
     ) {
         throw new Error(`Resource "${resource.id}" must have positive integer width and height.`);
     }
@@ -187,8 +203,8 @@ interface ResolvedResourceDescription {
     readonly width: number;
     readonly height: number;
     readonly wrap: ResourceWrap;
-    readonly filter: 'nearest' | 'linear';
-    readonly format: 'rgba8' | 'rg32f';
+    readonly filter: ResourceFilter;
+    readonly format: ResourceFormat;
     readonly canvasMatched: boolean;
 }
 
@@ -196,7 +212,7 @@ function resolveResourceDescription(
     gl: WebGL2RenderingContext,
     resource: ResourceDescription,
 ): ResolvedResourceDescription {
-    const base = {
+    const shared = {
         id: resource.id,
         wrap: resource.wrap,
         filter: resource.filter ?? ('nearest' as const),
@@ -210,10 +226,9 @@ function resolveResourceDescription(
                 `Canvas-matched resource "${resource.id}" requires a positive drawing buffer, got ${width}x${height}.`,
             );
         }
-        return { ...base, width, height, canvasMatched: true };
+        return { ...shared, width, height, canvasMatched: true };
     }
-    const fixed = resource;
-    return { ...base, width: fixed.width, height: fixed.height, canvasMatched: false };
+    return { ...shared, width: resource.width, height: resource.height, canvasMatched: false };
 }
 
 function collectResourceIds(resources: readonly ResourceDescription[]): Set<string> {
@@ -565,52 +580,46 @@ function linkProgram(
     return program;
 }
 
-interface UniformShape {
-    readonly arity: 1 | 2 | 3 | 4;
-    readonly integer: boolean;
-    readonly sampler: boolean;
-}
-
-function uniformShapeForType(gl: WebGL2RenderingContext, glType: number): UniformShape | undefined {
+function uniformShapeOfType(gl: WebGL2RenderingContext, glType: number): UniformShape | undefined {
     switch (glType) {
         case gl.FLOAT: {
-            return { arity: 1, integer: false, sampler: false };
+            return { arity: 1, isInteger: false, isSampler: false };
         }
         case gl.FLOAT_VEC2: {
-            return { arity: 2, integer: false, sampler: false };
+            return { arity: 2, isInteger: false, isSampler: false };
         }
         case gl.FLOAT_VEC3: {
-            return { arity: 3, integer: false, sampler: false };
+            return { arity: 3, isInteger: false, isSampler: false };
         }
         case gl.FLOAT_VEC4: {
-            return { arity: 4, integer: false, sampler: false };
+            return { arity: 4, isInteger: false, isSampler: false };
         }
         case gl.INT: {
-            return { arity: 1, integer: true, sampler: false };
+            return { arity: 1, isInteger: true, isSampler: false };
         }
         case gl.INT_VEC2: {
-            return { arity: 2, integer: true, sampler: false };
+            return { arity: 2, isInteger: true, isSampler: false };
         }
         case gl.INT_VEC3: {
-            return { arity: 3, integer: true, sampler: false };
+            return { arity: 3, isInteger: true, isSampler: false };
         }
         case gl.INT_VEC4: {
-            return { arity: 4, integer: true, sampler: false };
+            return { arity: 4, isInteger: true, isSampler: false };
         }
         case gl.BOOL: {
-            return { arity: 1, integer: true, sampler: false };
+            return { arity: 1, isInteger: true, isSampler: false };
         }
         case gl.BOOL_VEC2: {
-            return { arity: 2, integer: true, sampler: false };
+            return { arity: 2, isInteger: true, isSampler: false };
         }
         case gl.BOOL_VEC3: {
-            return { arity: 3, integer: true, sampler: false };
+            return { arity: 3, isInteger: true, isSampler: false };
         }
         case gl.BOOL_VEC4: {
-            return { arity: 4, integer: true, sampler: false };
+            return { arity: 4, isInteger: true, isSampler: false };
         }
         case gl.SAMPLER_2D: {
-            return { arity: 1, integer: true, sampler: true };
+            return { arity: 1, isInteger: true, isSampler: true };
         }
         default: {
             return undefined;
@@ -633,7 +642,7 @@ function collectActiveUniforms(
             continue;
         }
         const isArray = info.size !== 1 || info.name.endsWith('[0]');
-        const shape = isArray ? undefined : uniformShapeForType(gl, info.type);
+        const shape = isArray ? undefined : uniformShapeOfType(gl, info.type);
         if (!shape) {
             throw new Error(
                 `Pass "${passId}" has unsupported active uniform "${info.name}" (type 0x${info.type.toString(16)}, size ${info.size}).`,
@@ -658,7 +667,7 @@ function uploadUniformValue(
     uniform: ActiveUniform,
     value: UniformValue,
 ): void {
-    const { location, integer: isInteger } = uniform;
+    const { location, isInteger } = uniform;
 
     if (typeof value === 'number') {
         if (isInteger) {
@@ -747,7 +756,7 @@ class CompiledPassProgram {
 
         for (const [name, value] of values) {
             const target = this.activeUniforms.get(name);
-            if (target && !target.sampler) {
+            if (target && !target.isSampler) {
                 uploadUniformValue(this.gl, target, value);
             }
         }
@@ -772,7 +781,7 @@ function assertExactSamplerReads(pass: PassDescription, program: CompiledPassPro
     const readNames = new Set<string>();
     for (const read of reads) {
         const active = program.activeUniforms.get(read.uniform);
-        if (!active || !active.sampler) {
+        if (!active || !active.isSampler) {
             throw new Error(
                 `Pass "${pass.id}" read "${read.uniform}" is not an active sampler2D uniform.`,
             );
@@ -780,7 +789,7 @@ function assertExactSamplerReads(pass: PassDescription, program: CompiledPassPro
         readNames.add(read.uniform);
     }
     for (const [name, active] of program.activeUniforms) {
-        if (active.sampler && !readNames.has(name)) {
+        if (active.isSampler && !readNames.has(name)) {
             throw new Error(
                 `Pass "${pass.id}" active sampler2D "${name}" must occur exactly once in reads.`,
             );
@@ -859,18 +868,43 @@ export class PipelineRuntime {
             );
         }
 
-        this.gl.bindVertexArray(this.vertexArray);
+        let renderError: Error | null = null;
         try {
+            this.gl.bindVertexArray(this.vertexArray);
             const values = this.preflight(environment, frameUniformNames);
             if (this.needsInit) {
                 this.executeInitPasses(values);
                 this.needsInit = false;
             }
             this.executeFrameAndTickPasses(ticksDue, values);
-        } finally {
-            this.gl.bindVertexArray(null);
-            this.gl.bindFramebuffer(this.gl.FRAMEBUFFER, null);
-            this.gl.disable(this.gl.BLEND);
+        } catch (error) {
+            renderError = error instanceof Error ? error : new Error(String(error));
+        }
+
+        const cleanupErrors: Error[] = [];
+        const cleanupSteps = [
+            () => this.gl.bindVertexArray(null),
+            () => this.gl.bindFramebuffer(this.gl.FRAMEBUFFER, null),
+            () => this.gl.disable(this.gl.BLEND),
+        ];
+        for (const cleanup of cleanupSteps) {
+            try {
+                cleanup();
+            } catch (error) {
+                cleanupErrors.push(error instanceof Error ? error : new Error(String(error)));
+            }
+        }
+        if (renderError && cleanupErrors.length > 0) {
+            throw new AggregateError(
+                [renderError, ...cleanupErrors],
+                'PipelineRuntime rendering and cleanup failed.',
+            );
+        }
+        if (renderError) {
+            throw renderError;
+        }
+        if (cleanupErrors.length > 0) {
+            throw new AggregateError(cleanupErrors, 'PipelineRuntime cleanup failed.');
         }
     }
 
@@ -921,12 +955,25 @@ export class PipelineRuntime {
         }
         const width = this.gl.drawingBufferWidth;
         const height = this.gl.drawingBufferHeight;
+        let needsResize = false;
+        for (const resource of this.resources.values()) {
+            if (
+                resource instanceof CompiledResource &&
+                resource.canvasMatched &&
+                (resource.width !== width || resource.height !== height)
+            ) {
+                needsResize = true;
+                break;
+            }
+        }
+        if (!needsResize) {
+            return false;
+        }
         if (!Number.isInteger(width) || width <= 0 || !Number.isInteger(height) || height <= 0) {
             throw new Error(
                 `Canvas-matched resources require a positive drawing buffer, got ${width}x${height}.`,
             );
         }
-        let changed = false;
         for (const resource of this.resources.values()) {
             if (
                 resource instanceof CompiledResource &&
@@ -934,14 +981,11 @@ export class PipelineRuntime {
                 (resource.width !== width || resource.height !== height)
             ) {
                 resource.resize(width, height);
-                changed = true;
             }
         }
-        if (changed) {
-            this.needsInit = true;
-            this.onInvalidate?.();
-        }
-        return changed;
+        this.needsInit = true;
+        this.onInvalidate?.();
+        return true;
     }
 
     private preflight(
@@ -949,19 +993,31 @@ export class PipelineRuntime {
         frameUniformNames: Iterable<string>,
     ): Map<CompiledPass, ReadonlyMap<string, UniformValue>> {
         for (const name of frameUniformNames) {
-            if (BUILT_IN_UNIFORM_NAMES[name] === true) {
+            // The adapter supplies its i* built-ins through this same callback. Engine never
+            // supplies i* values, so they are provided here rather than overridden; u* names
+            // collide with Engine/Pipeline built-ins and remain forbidden.
+            if (ENGINE_BUILT_IN_UNIFORM_NAMES[name] === true) {
                 throw new Error(`frameUniforms cannot override reserved built-in "${name}".`);
             }
         }
 
-        const samplerNames = new Set<string>();
-        for (const pass of this.passes) {
-            for (const binding of pass.samplerBindings) {
-                samplerNames.add(binding.uniform);
-            }
-        }
-        assertInitialUniformValues(this.passes, this.uniforms, samplerNames);
+        const samplerNames = new Set(
+            this.passes.flatMap((pass) => pass.samplerBindings.map((binding) => binding.uniform)),
+        );
+        assertStoreUniformValues(this.passes, this.uniforms, samplerNames);
+        this.assertEnvironmentCollisions(environment, samplerNames);
 
+        const valuesByPass = new Map<CompiledPass, ReadonlyMap<string, UniformValue>>();
+        for (const pass of this.passes) {
+            valuesByPass.set(pass, this.resolvePassValues(pass, environment));
+        }
+        return valuesByPass;
+    }
+
+    private assertEnvironmentCollisions(
+        environment: Record<string, UniformValue>,
+        samplerNames: ReadonlySet<string>,
+    ): void {
         for (const name of Object.keys(environment)) {
             if (name === 'uTargetResolution') {
                 throw new Error('Uniform "uTargetResolution" is supplied per pass by the runtime.');
@@ -976,37 +1032,38 @@ export class PipelineRuntime {
                 throw new Error(`Uniform "${name}" is a pass sampler and cannot be supplied.`);
             }
         }
-
-        const valuesByPass = new Map<CompiledPass, ReadonlyMap<string, UniformValue>>();
-        for (const pass of this.passes) {
-            const values = new Map<string, UniformValue>();
-            for (const [name, active] of pass.program.activeUniforms) {
-                if (active.sampler) {
-                    continue;
-                }
-                let value: UniformValue;
-                if (name === 'uTargetResolution') {
-                    value = this.targetResolution(pass.target);
-                } else {
-                    const supplied = Object.hasOwn(environment, name)
-                        ? environment[name]
-                        : this.uniforms.get(name);
-                    if (supplied === undefined) {
-                        throw new Error(
-                            `Active uniform "${name}" in pass "${pass.program.passId}" receives no value.`,
-                        );
-                    }
-                    value = supplied;
-                }
-                assertUniformValue(pass.program.passId, name, active.arity, value);
-                values.set(name, value);
-            }
-            valuesByPass.set(pass, values);
-        }
-        return valuesByPass;
     }
 
-    private targetResolution(target: PassTarget): readonly [number, number] {
+    private resolvePassValues(
+        pass: CompiledPass,
+        environment: Record<string, UniformValue>,
+    ): ReadonlyMap<string, UniformValue> {
+        const values = new Map<string, UniformValue>();
+        for (const [name, active] of pass.program.activeUniforms) {
+            if (active.isSampler) {
+                continue;
+            }
+            let value: UniformValue;
+            if (name === 'uTargetResolution') {
+                value = this.resolutionOfTarget(pass.target);
+            } else {
+                const supplied = Object.hasOwn(environment, name)
+                    ? environment[name]
+                    : this.uniforms.get(name);
+                if (supplied === undefined) {
+                    throw new Error(
+                        `Active uniform "${name}" in pass "${pass.program.passId}" receives no value.`,
+                    );
+                }
+                value = supplied;
+            }
+            assertUniformValue(pass.program.passId, name, active.arity, value);
+            values.set(name, value);
+        }
+        return values;
+    }
+
+    private resolutionOfTarget(target: PassTarget): readonly [number, number] {
         if (target === 'screen') {
             return [this.gl.drawingBufferWidth, this.gl.drawingBufferHeight];
         }
@@ -1060,7 +1117,7 @@ export class PipelineRuntime {
         const samplerNames = new Set(
             passes.flatMap((pass) => (pass.reads ?? []).map((read) => read.uniform)),
         );
-        assertInitialUniformValues(this.passes, this.uniforms, samplerNames);
+        assertStoreUniformValues(this.passes, this.uniforms, samplerNames);
     }
 
     private executeInitPasses(values: Map<CompiledPass, ReadonlyMap<string, UniformValue>>): void {

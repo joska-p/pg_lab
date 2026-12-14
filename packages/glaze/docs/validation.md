@@ -361,21 +361,30 @@ by the real WebGL2 driver, so no additional E3 claim is made.
 spread override) and `export interface ResourceDescription` (the duplicated declaration shape).
 The public README and `GlazeCanvas.frameUniforms` contract document the new reservation and
 canvas-matched behavior. `vp check --fix` is green (634 files); workspace `vp test` is green
-(72 files, 508 tests); typechecking covers all consumers including fracture.
+(72 files, 512 tests); `vpr lint:boundaries` is green (679 modules, 1820 dependencies);
+typechecking covers all consumers including fracture.
+
+**Review fixes (2026-12-14).** Adapter-provided `i*` values pass through `frameUniforms` as
+providers (not overrides) while remaining reserved against the store; Engine/Pipeline `u*`
+overrides still fail preflight. Render cleanup now attempts VAO, framebuffer, and blend
+restoration even when the initial VAO bind fails, and aggregates render/cleanup failures. The
+per-pass viewport E4 check reads the far offscreen texel, so an undersized viewport cannot pass.
+Fixed-only pipelines skip canvas-matched buffer validation on resize.
 
 **E4 checklist (automated, `e2e/pipelineContracts.e2e.ts`).**
 
 - [x] Evolving ping-pong pixels by readback (64 then 128 red); straight-alpha blend output
       (128/0/128). Date: 2026-12-13 GPU: SwiftShader (headless Chromium, software WebGL2)
-      Captures: programmatic readback, no screenshot.
+      Captures: programmatic readback, no screenshot. Final run: 2026-12-14.
 - [x] Real framebuffer completeness during construction; per-pass viewport with
       `uTargetResolution` (offscreen 2×1 and canvas 4×2 readback); honored repeat/clamp wrap and
       nearest/linear filtering (nearest 0, linear 128, repeat 255); RG32F reads (64/128).
-      Date: 2026-12-13 GPU: SwiftShader Captures: programmatic readback, no screenshot.
+      Date: 2026-12-14 GPU: SwiftShader Captures: programmatic readback, no screenshot. The
+      viewport assertion reads the far texel of the 2×1 offscreen target.
 - [x] Disposal without residual GL errors; real compile and link logs in construction errors.
-      Four browser tests passed on 2026-12-13. GPU: SwiftShader Captures: —
+      Four browser tests passed on 2026-12-14. GPU: SwiftShader Captures: —
 
-**Gate met (2026-12-13).** E1 #25 matrix block, E2 absence/typecheck, full workspace green, and
+**Gate met (2026-12-14).** E1 #25 matrix block, E2 absence/typecheck, full workspace green, and
 the four E4 pixels/GPU checks above.
 
 ## W6 — Shadertoy wrapper surface and randomart

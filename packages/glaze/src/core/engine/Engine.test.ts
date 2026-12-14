@@ -458,6 +458,29 @@ describe('Engine', () => {
         engine.dispose();
     });
 
+    it('allows adapter-provided i* built-ins through frameUniforms', () => {
+        const frames = installAnimationFrames();
+        const { engine, mock } = createTestEngine({
+            pipeline: {
+                passes: [
+                    {
+                        id: 'adapter',
+                        cadence: 'frame',
+                        fragmentShader: 'uniform float iTime;',
+                        target: 'screen',
+                    },
+                ],
+            },
+            frameUniforms: () => ({ iTime: 3 }),
+        });
+
+        engine.start();
+        frames.runNext(0);
+
+        expect(mock.uniformUploads).toEqual([{ name: 'iTime', values: [3] }]);
+        engine.dispose();
+    });
+
     it('resizes canvas-matched resources with the drawing buffer', () => {
         const { canvas, engine, mock, rect } = createTestEngine({
             pipeline: {

@@ -9,6 +9,7 @@ The glossary defines the vocabulary specific to Glaze used in code, comments and
 | **Engine store**          | Observable slot that publishes the current engine from the canvas to the controls.            |
 | **Render gate**           | The "render only when necessary" behaviour, carried by the frame scheduler.                   |
 | **Wrap**                  | Border behaviour of a resource: `repeat` (torus) or `clamp` (repeat the edge).                |
+| **Filter**                | Sampling rule when reading a resource at or between texels: `nearest` or `linear`.            |
 | **Blit**                  | Copy or draw a texture to a target, usually with a full-screen quad.                          |
 | **Ping-pong**             | Two alternating textures: read one, write the other.                                          |
 | **Front / back buffer**   | The two textures of a ping-pong resource.                                                     |

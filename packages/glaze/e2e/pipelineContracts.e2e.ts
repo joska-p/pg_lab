@@ -97,7 +97,7 @@ test.describe('W5 pipeline pixels and GPU evidence', () => {
                 description: {
                     passes: [
                         {
-                            id: 'base',
+                            id: 'background',
                             cadence: 'frame',
                             target: 'screen',
                             fragmentShader: `${HEADER} void main() { fragColor = vec4(1.0, 0.0, 0.0, 1.0); }`,
@@ -142,7 +142,14 @@ test.describe('W5 pipeline pixels and GPU evidence', () => {
                             fragmentShader: `${HEADER}
                                 uniform vec2 uTargetResolution;
                                 void main() {
-                                    fragColor = vec4(uTargetResolution.x / 4.0, 0.0, 0.0, 1.0);
+                                    // Readback samples the far texel: a smaller viewport leaves
+                                    // it unwritten and fails the assertion below.
+                                    fragColor = vec4(
+                                        gl_FragCoord.x > 1.0 ? uTargetResolution.x / 4.0 : 0.0,
+                                        0.0,
+                                        0.0,
+                                        1.0
+                                    );
                                 }`,
                         },
                         {
@@ -154,7 +161,7 @@ test.describe('W5 pipeline pixels and GPU evidence', () => {
                                 uniform sampler2D uSmall;
                                 uniform vec2 uTargetResolution;
                                 void main() {
-                                    float r = texelFetch(uSmall, ivec2(0), 0).r;
+                                    float r = texelFetch(uSmall, ivec2(1, 0), 0).r;
                                     fragColor = vec4(r, uTargetResolution.y / 4.0, 0.0, 1.0);
                                 }`,
                         },
@@ -228,25 +235,25 @@ test.describe('W5 pipeline pixels and GPU evidence', () => {
                 gl,
                 description: {
                     resources: [
-                        { id: 'data', width: 1, height: 1, wrap: 'clamp', format: 'rg32f' },
+                        { id: 'samples', width: 1, height: 1, wrap: 'clamp', format: 'rg32f' },
                     ],
                     passes: [
                         {
                             id: 'display',
                             cadence: 'frame',
                             target: 'screen',
-                            reads: [{ uniform: 'uData', resource: 'data' }],
+                            reads: [{ uniform: 'uSamples', resource: 'samples' }],
                             fragmentShader: `${HEADER}
-                                uniform sampler2D uData;
+                                uniform sampler2D uSamples;
                                 void main() {
-                                    vec2 data = texelFetch(uData, ivec2(0), 0).rg;
-                                    fragColor = vec4(data, 0.0, 1.0);
+                                    vec2 texel = texelFetch(uSamples, ivec2(0), 0).rg;
+                                    fragColor = vec4(texel, 0.0, 1.0);
                                 }`,
                         },
                     ],
                 },
             });
-            runtime.uploadResource('data', new Float32Array([0.25, 0.5]), 1, 1);
+            runtime.uploadResource('samples', new Float32Array([0.25, 0.5]), 1, 1);
             runtime.render(0);
             const pixel = new Uint8Array(4);
             gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
@@ -262,7 +269,7 @@ test.describe('W5 pipeline pixels and GPU evidence', () => {
         await createContext(page, 1, 1);
         const result = await page.evaluate(async (HEADER) => {
             const { glazeE4PipelineRuntime: PipelineRuntime, glazeE4Gl: gl } = window;
-            function failure(fragmentShader: string): string {
+            function readConstructionError(fragmentShader: string): string {
                 try {
                     const runtime = new PipelineRuntime({
                         gl,
@@ -284,8 +291,10 @@ test.describe('W5 pipeline pixels and GPU evidence', () => {
                 }
             }
             return {
-                compile: failure(`${HEADER} this is not valid GLSL;`),
-                link: failure(`${HEADER} in vec4 vMissing; void main() { fragColor = vMissing; }`),
+                compile: readConstructionError(`${HEADER} this is not valid GLSL;`),
+                link: readConstructionError(
+                    `${HEADER} in vec4 vMissing; void main() { fragColor = vMissing; }`,
+                ),
             };
         }, HEADER);
 

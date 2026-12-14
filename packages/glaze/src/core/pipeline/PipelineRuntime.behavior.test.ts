@@ -11,6 +11,12 @@ function createRuntime(description: PipelineDescription, maxTextureUnits?: numbe
     return { ...mock, runtime };
 }
 
+function invalidPipelineDescription(description: unknown): PipelineDescription {
+    // Boundary cast: malformed JavaScript inputs intentionally bypass TypeScript to test runtime
+    // construction validation.
+    return description as PipelineDescription;
+}
+
 describe('PipelineRuntime description validation', () => {
     const invalidCases: Array<{
         name: string;
@@ -124,10 +130,10 @@ describe('PipelineRuntime description validation', () => {
         },
         {
             name: 'canvas-matched RG32F resource',
-            description: {
-                resources: [{ id: 'data', canvasMatched: true, wrap: 'clamp', format: 'rg32f' }],
+            description: invalidPipelineDescription({
+                resources: [{ id: 'samples', canvasMatched: true, wrap: 'clamp', format: 'rg32f' }],
                 passes: [],
-            } as unknown as PipelineDescription,
+            }),
             error: /canvas-matched.*RGBA8|RGBA8.*canvas-matched/,
         },
         {
@@ -143,34 +149,34 @@ describe('PipelineRuntime description validation', () => {
         },
         {
             name: 'fixed resource without dimensions',
-            description: {
+            description: invalidPipelineDescription({
                 resources: [{ id: 'state', wrap: 'clamp' }],
                 passes: [],
-            } as unknown as PipelineDescription,
+            }),
             error: /positive integer width and height/,
         },
         {
             name: 'unknown resource format',
-            description: {
+            description: invalidPipelineDescription({
                 resources: [{ id: 'state', width: 1, height: 1, wrap: 'clamp', format: 'rgba16f' }],
                 passes: [],
-            } as unknown as PipelineDescription,
+            }),
             error: /unknown format/,
         },
         {
             name: 'unknown resource filter',
-            description: {
+            description: invalidPipelineDescription({
                 resources: [{ id: 'state', width: 1, height: 1, wrap: 'clamp', filter: 'cubic' }],
                 passes: [],
-            } as unknown as PipelineDescription,
+            }),
             error: /unknown filter/,
         },
         {
             name: 'unknown resource wrap',
-            description: {
+            description: invalidPipelineDescription({
                 resources: [{ id: 'state', width: 1, height: 1, wrap: 'mirror' }],
                 passes: [],
-            } as unknown as PipelineDescription,
+            }),
             error: /unknown wrap/,
         },
         {
@@ -622,6 +628,27 @@ describe('PipelineRuntime execution', () => {
         runtime.dispose();
     });
 
+    it('accepts adapter-provided i* built-ins while keeping them reserved against the store', () => {
+        const mock = createMockWebGl2();
+        const runtime = new PipelineRuntime({
+            gl: mock.gl,
+            description: {
+                passes: [
+                    {
+                        id: 'adapter',
+                        cadence: 'frame',
+                        fragmentShader: 'uniform float iTime;',
+                        target: 'screen',
+                    },
+                ],
+            },
+        });
+
+        runtime.render(0, { iTime: 2.5 }, ['iTime']);
+        expect(mock.uniformUploads).toEqual([{ name: 'iTime', values: [2.5] }]);
+        runtime.dispose();
+    });
+
     it('supplies uTargetResolution independently for screen and resource passes', () => {
         const mock = createMockWebGl2();
         const runtime = new PipelineRuntime({
@@ -686,6 +713,37 @@ describe('PipelineRuntime execution', () => {
         expect(mock.calls.at(-3)?.args).toEqual([null]);
         expect(mock.calls.at(-2)?.args).toEqual([mock.gl.FRAMEBUFFER, null]);
         expect(mock.calls.at(-1)?.args).toEqual([mock.gl.BLEND]);
+        runtime.dispose();
+    });
+
+    it('attempts every cleanup step and aggregates cleanup failures with the render failure', () => {
+        const mock = createMockWebGl2();
+        const runtime = new PipelineRuntime({
+            gl: mock.gl,
+            description: {
+                passes: [{ id: 'draw', cadence: 'frame', fragmentShader: '', target: 'screen' }],
+            },
+        });
+        mock.faults.onEveryCall('bindVertexArray', new Error('VAO binding failed'));
+
+        let thrown: unknown;
+        try {
+            runtime.render(0);
+        } catch (error) {
+            thrown = error;
+        }
+        if (!(thrown instanceof AggregateError)) {
+            throw new Error('Expected an AggregateError from rendering and cleanup.');
+        }
+        expect(thrown.errors).toHaveLength(2);
+        expect(mock.calls.map((call) => call.method).slice(-4)).toEqual([
+            'bindVertexArray',
+            'bindVertexArray',
+            'bindFramebuffer',
+            'disable',
+        ]);
+        expect(mock.draws).toHaveLength(0);
+        mock.faults.clear();
         runtime.dispose();
     });
 
@@ -783,6 +841,22 @@ describe('PipelineRuntime resources and lifecycle', () => {
             )
             .map((call) => call.args[2]);
         expect(filters).toEqual([mock.gl.NEAREST, mock.gl.NEAREST, mock.gl.LINEAR, mock.gl.LINEAR]);
+        runtime.dispose();
+    });
+
+    it('leaves fixed resources alone when no canvas-matched resource needs resizing', () => {
+        const mock = createMockWebGl2();
+        const runtime = new PipelineRuntime({
+            gl: mock.gl,
+            description: {
+                resources: [{ id: 'fixed', width: 1, height: 1, wrap: 'clamp' }],
+                passes: [],
+            },
+        });
+        Object.assign(mock.gl, { drawingBufferWidth: 0, drawingBufferHeight: 0 });
+
+        expect(runtime.resizeCanvasMatchedResources()).toBe(false);
+        expect(mock.textureUploads).toHaveLength(2);
         runtime.dispose();
     });
 

@@ -163,6 +163,9 @@ An offscreen texture or framebuffer, with or without feedback.
 A **Resource** whose size follows the canvas drawing buffer across resizes.
 _Avoid_: screen-sized resource, canvas-sized target
 
+**Resource filter**:
+The sampling rule used when reading a **Resource** at or between texels: `nearest` or `linear`.
+
 **Pipeline**:
 A graph of passes described as data.
 
