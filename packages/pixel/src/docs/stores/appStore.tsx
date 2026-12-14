@@ -7,14 +7,14 @@ import type { EndpointId } from '../data/pipeline-docs-data';
 
 type theme = 'light' | 'dark' | 'system';
 
-interface appStore {
+interface AppStoreState {
     theme: theme;
     activeEndPointId: EndpointId;
     sourceData: ImageData | null;
     paramValues: Record<string, number>;
 }
 
-const appStore = create<appStore>(() => ({
+const appStore = create<AppStoreState>(() => ({
     theme: 'dark',
     activeEndPointId: { kind: 'overview' },
     sourceData: null,

@@ -285,6 +285,11 @@ const baseLint = {
         // Conflicts with `promise/always-return` (error above), which requires
         // an explicit return on every `.then` path, terminal ones included.
         'eslint/no-useless-return': 'off',
+
+        // The one hit was a type and a value sharing a name (`appStore`);
+        // declaration merging is legal TS but obscures which namespace a
+        // reference resolves to. The state interface is now `AppStoreState`.
+        'eslint/no-redeclare': 'error',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
