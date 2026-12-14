@@ -401,6 +401,10 @@ const baseLint = {
         // forbidding bitwise operators would obfuscate the hash math.
         'eslint/no-bitwise': 'off',
 
+        // Empty functions are deliberate no-op callbacks and mock methods
+        // (WebGL2 mock, renderer stubs); requiring a body would add noise.
+        'eslint/no-empty-function': 'off',
+
         // Complements `typescript/require-await`, which misses async
         // functions that merely `return` a promise. Those wrappers (e2e
         // harness over `page.evaluate`) drop `async` instead of adding an
