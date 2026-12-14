@@ -90,7 +90,7 @@ function setWorkflowSteps(steps: WorkflowStep[]) {
 async function executeWorkflow() {
     const { imageSource, workflow } = manipulatorStore.getState();
 
-    if (!workflow.length || !imageSource?.imageData) {
+    if (workflow.length === 0 || !imageSource?.imageData) {
         return;
     }
 

@@ -452,6 +452,10 @@ const baseLint = {
         // with `Array.from({ length })`, which `no-new-array` also prefers
         // over `new Array(n)`.
         'unicorn/new-for-builtins': 'error',
+
+        // `!array.length` hides the empty test; `length === 0` states it
+        // (the `strict-boolean-expressions` off above covers the rest).
+        'unicorn/explicit-length-check': 'error',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
