@@ -208,6 +208,10 @@ const baseLint = {
         // `.then(resolve, reject)` masks errors thrown by resolve; `.then().catch()` is explicit.
         'promise/prefer-catch': 'error',
 
+        // Sync I/O is legitimate in scripts, tests, and config files; per-subtree overrides
+        // handle Node/tooling paths instead of banning it everywhere.
+        'node/no-sync': 'off',
+
         // Prefer the canonical const assertion syntax.
         'typescript/prefer-as-const': 'error',
 
