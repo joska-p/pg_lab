@@ -900,6 +900,10 @@ const baseLint = {
         // blocks keeps cases delimited; the one missing site
         // (Clock.test.ts) fixed.
         'vitest/padding-around-test-blocks': 'error',
+
+        // Tests rely on the project default timeout; asserting a per-test
+        // timeout on ~440 sites duplicates it without catching regressions.
+        'vitest/require-test-timeout': 'off',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
