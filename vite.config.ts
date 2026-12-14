@@ -237,6 +237,12 @@ const baseLint = {
         'oxc/no-const-enum': 'error',
         'typescript/no-explicit-any': 'error',
         'typescript/no-require-imports': 'error',
+
+        // `.cjs` configs aren't linted (the `**/*.cjs` override leaves them
+        // to Node), and `no-require-imports: 'error'` already bans `require`
+        // in TS sources; `no-var-requires` is redundant here.
+        'typescript/no-var-requires': 'off',
+
         'typescript/no-import-type-side-effects': 'error',
 
         'typescript/no-inferrable-types': 'error',
