@@ -477,6 +477,16 @@ const baseLint = {
         // was a skill-template comment naming a regex root, reworded.
         // A real placeholder must be a template literal or it is a bug.
         'eslint/no-template-curly-in-string': 'error',
+
+        // Member access keeps the source visible (`const gl = this.gl`,
+        // `const x = rotation.x`) and greppable; the rule cannot tell a
+        // multi-field declaration worth grouping from a singleton, and
+        // its autofix splits `x/y/z/w` into four one-field statements.
+        // Array reads also stay indexed: `const [, , bond]` hides the
+        // slot, and index access pairs with the explicit-undefined
+        // handling `noUncheckedIndexedAccess` requires. Grouped
+        // destructuring is already used where it pays.
+        'eslint/prefer-destructuring': 'off',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
