@@ -831,6 +831,13 @@ const reactLint = {
         // (`enablePan`, `showCanvas`); writing `={true}` restates it.
         // All 28 hits were that literal and now omit the value.
         'react/jsx-boolean-value': 'error',
+
+        // All 23 hits are value-only `const [liveObject] = useState(...)`:
+        // lazy singletons (Clock, Uniforms, View, EngineStore, pools)
+        // created once and mutated in place, per the live-objects
+        // convention. The setter is intentionally unused — naming a
+        // pair would bind a dead `setX` at every site.
+        'react/hook-use-state': 'off',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
