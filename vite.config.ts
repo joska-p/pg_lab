@@ -300,6 +300,11 @@ const reactLint = {
         // color swatches, scatter dots) whose order never changes; an index
         // key is stable and correct here.
         'react/no-array-index-key': 'off',
+
+        // A `new Vector3()`/`new Quaternion()` default prop is a fresh object
+        // per call; hoisting it to a module constant would share one mutable
+        // instance across every component — worse than the warning targets.
+        'react/no-object-type-as-default-prop': 'off',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
