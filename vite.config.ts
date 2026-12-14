@@ -391,6 +391,11 @@ const baseLint = {
         // unit `Number()` rejects, and `Number('')` is `0` where a missing
         // mol coordinate must stay `NaN` for the finite guard to reject it.
         'unicorn/prefer-number-coercion': 'off',
+
+        // The hash functions iterate UTF-16 code units on purpose:
+        // `codePointAt` changes their output for astral characters (and can
+        // return `undefined`), so the seed-derived results would shift.
+        'unicorn/prefer-code-point': 'off',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
