@@ -774,6 +774,11 @@ const baseLint = {
         // blocks at once; a wrapper `describe` would add nesting for
         // nothing.
         'vitest/require-top-level-describe': 'off',
+
+        // Misfires on element-presence checks
+        // (`expect(getByText(...)).toBeTruthy()`), where `toBe(true)` is
+        // wrong; it also contradicts the two offs above.
+        'vitest/prefer-strict-boolean-matchers': 'off',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
