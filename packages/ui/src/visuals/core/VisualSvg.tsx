@@ -230,7 +230,7 @@ export function VisualSvg({
                         x2={round(line.x2)}
                         y2={round(line.y2)}
                         stroke="currentColor"
-                        strokeWidth={line.strokeWidth != null ? round(line.strokeWidth) : 0.4}
+                        strokeWidth={line.strokeWidth !== undefined ? round(line.strokeWidth) : 0.4}
                         opacity={line.opacity}
                         className={anim?.className}
                         style={{ ...anim?.style, ...line.style }}
@@ -248,11 +248,11 @@ export function VisualSvg({
                         ry={round(el.ry)}
                         fill="none"
                         stroke="currentColor"
-                        strokeWidth={el.strokeWidth != null ? round(el.strokeWidth) : 0.6}
+                        strokeWidth={el.strokeWidth !== undefined ? round(el.strokeWidth) : 0.6}
                         strokeDasharray={el.strokeDasharray}
                         opacity={el.opacity}
                         transform={
-                            el.rotate != null
+                            el.rotate !== undefined
                                 ? `rotate(${round(el.rotate)} ${round(el.cx)} ${round(el.cy)})`
                                 : undefined
                         }
@@ -270,7 +270,7 @@ export function VisualSvg({
                         fill={path.fill ?? 'none'}
                         fillOpacity={path.fillOpacity}
                         stroke={path.stroke ?? 'currentColor'}
-                        strokeWidth={path.strokeWidth != null ? round(path.strokeWidth) : 0.6}
+                        strokeWidth={path.strokeWidth !== undefined ? round(path.strokeWidth) : 0.6}
                         strokeOpacity={path.strokeOpacity}
                         strokeLinecap={path.strokeLinecap ?? 'round'}
                         strokeLinejoin={path.strokeLinejoin ?? 'round'}

@@ -290,6 +290,11 @@ const baseLint = {
         // declaration merging is legal TS but obscures which namespace a
         // reference resolves to. The state interface is now `AppStoreState`.
         'eslint/no-redeclare': 'error',
+
+        // Loose `!= null` hides whether missing means `null` or `undefined`;
+        // these props are optional (`?:`), so `!== undefined` is exact
+        // (`panel`, a `ReactNode`, checks both).
+        'eslint/eqeqeq': 'error',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 

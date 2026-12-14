@@ -228,7 +228,7 @@ export function ExperimentLayout({
                 <ErrorBoundary showStack={import.meta.env.DEV}>{children}</ErrorBoundary>
             </section>
 
-            {panel != null && (
+            {panel !== undefined && panel !== null && (
                 <div
                     ref={panelRef}
                     {...stylex.props(surface, styles.panel, collapsed && styles.panelCollapsed)}
