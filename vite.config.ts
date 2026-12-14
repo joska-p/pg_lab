@@ -487,6 +487,12 @@ const baseLint = {
         // handling `noUncheckedIndexedAccess` requires. Grouped
         // destructuring is already used where it pays.
         'eslint/prefer-destructuring': 'off',
+
+        // Literals here are data, not disguised constants: the ML dataset
+        // carries ~640 feature values and color/WebGL tests pin matrices
+        // and channel values as fixtures. Naming every literal would
+        // scatter datasets into constant registries that say less.
+        'eslint/no-magic-numbers': 'off',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
