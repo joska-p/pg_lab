@@ -205,6 +205,9 @@ const baseLint = {
         // e2e harness); forcing it away adds indirection without benefit.
         'promise/avoid-new': 'off',
 
+        // `.then(resolve, reject)` masks errors thrown by resolve; `.then().catch()` is explicit.
+        'promise/prefer-catch': 'error',
+
         // Prefer the canonical const assertion syntax.
         'typescript/prefer-as-const': 'error',
 

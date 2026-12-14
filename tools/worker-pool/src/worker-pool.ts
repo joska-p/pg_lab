@@ -122,6 +122,6 @@ export class WorkerPool<TTask, TResult> {
             return;
         }
 
-        this.dispatch(entry, job.task).then(job.resolve, job.reject);
+        this.dispatch(entry, job.task).then(job.resolve).catch(job.reject);
     }
 }
