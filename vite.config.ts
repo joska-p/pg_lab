@@ -526,6 +526,12 @@ const baseLint = {
         // are legitimately long, and conventions bound functions by one
         // level of abstraction, not by a statement threshold.
         'eslint/max-statements': 'off',
+
+        // The older French comments in this config must stay
+        // untranslated, and lowercase formula/label/unit comments are
+        // deliberate in code. Capitalizing ~334 comments would translate
+        // prose for a lint rule; content is policed by conventions (why).
+        'eslint/capitalized-comments': 'off',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
