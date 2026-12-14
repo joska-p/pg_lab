@@ -19,6 +19,10 @@ const baseLint = {
         // Shadowing hides an outer binding and invites stale reads.
         'eslint/no-shadow': 'error',
 
+        // A `.then` callback that returns nothing silently feeds `undefined`
+        // to the next link. Return explicitly, even when the chain is terminal.
+        'promise/always-return': 'error',
+
         // ─────────────────────────────────────────────
         // Modules / architecture
         // ─────────────────────────────────────────────

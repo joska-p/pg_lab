@@ -78,20 +78,24 @@ function TryItOut({ sourceData, manip, paramValues, onParamChange }: TryItOutPro
             }
         }
 
-        processImageInWorker({
-            sourceImageData: sourceData,
-            steps: [{ id: manip.id, options }],
-        })
-            .then((snapshots) => {
+        async function run(data: ImageData) {
+            try {
+                const snapshots = await processImageInWorker({
+                    sourceImageData: data,
+                    steps: [{ id: manip.id, options }],
+                });
+
                 if (!cancelled && snapshots[0]) {
                     setResult(snapshots[0]);
                 }
-            })
-            .catch((cause: unknown) => {
+            } catch (cause) {
                 if (!cancelled) {
                     setError(String(cause));
                 }
-            });
+            }
+        }
+
+        void run(sourceData);
 
         return () => {
             cancelled = true;

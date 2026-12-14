@@ -24,11 +24,15 @@ function Scene() {
     useEffect(() => {
         let cancelled = false;
 
-        void loadDemoImage(CANVAS_SIZE).then((image) => {
+        async function run() {
+            const image = await loadDemoImage(CANVAS_SIZE);
+
             if (!cancelled && image) {
                 setSourceData(image);
             }
-        });
+        }
+
+        void run();
 
         return () => {
             cancelled = true;

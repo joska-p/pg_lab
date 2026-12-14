@@ -13,13 +13,19 @@ export function usePixel(sourceImageData: ImageData | null, steps: readonly Step
 
         let cancelled = false;
 
-        processImageInWorker({ sourceImageData, steps })
-            .then((pipelineResult) => {
+        async function run(data: ImageData) {
+            try {
+                const pipelineResult = await processImageInWorker({ sourceImageData: data, steps });
+
                 if (!cancelled) {
                     setResult(pipelineResult);
                 }
-            })
-            .catch(console.error);
+            } catch (cause) {
+                console.error(cause);
+            }
+        }
+
+        void run(sourceImageData);
 
         return () => {
             cancelled = true;
