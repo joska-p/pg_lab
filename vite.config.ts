@@ -184,6 +184,9 @@ const baseLint = {
         // Enforce T[] array syntax over Array<T>.
         'typescript/array-type': ['error', { default: 'array' }],
 
+        // Prefer RegExp#exec() over String#match() when no capturing groups are needed.
+        'typescript/prefer-regexp-exec': 'error',
+
         // Prefer function types for callable type declarations.
         'typescript/prefer-function-type': 'error',
 

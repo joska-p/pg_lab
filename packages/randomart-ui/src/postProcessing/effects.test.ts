@@ -13,7 +13,7 @@ describe('post-processing shader uniforms', () => {
             if (!/\buResolution\b/u.test(effect.fragmentShader)) {
                 return;
             }
-            const declaration = effect.fragmentShader.match(/uniform\s+\w+\s+uResolution\s*;/u);
+            const declaration = /uniform\s+\w+\s+uResolution\s*;/u.exec(effect.fragmentShader);
             expect(declaration?.[0]).toMatch(/\bvec2\b/u);
         });
     }

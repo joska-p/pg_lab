@@ -21,7 +21,7 @@ test('real Fps readout reaches a positive rate with throttled display changes', 
     await page.getByRole('button', { name: /Reprendre|Resume/u }).click();
 
     const readFpsText = () =>
-        page.evaluate(() => document.body.textContent.match(/- fps|\d+ fps/u)?.[0] ?? null);
+        page.evaluate(() => /- fps|\d+ fps/u.exec(document.body.textContent)?.[0] ?? null);
 
     const changes: { at: number; text: string }[] = [];
     const deadline = Date.now() + 15_000;
