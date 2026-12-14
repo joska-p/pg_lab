@@ -305,6 +305,11 @@ const reactLint = {
         // per call; hoisting it to a module constant would share one mutable
         // instance across every component — worse than the warning targets.
         'react/no-object-type-as-default-prop': 'off',
+
+        // Context values are already stable (`useState` + a module-level
+        // object); React Compiler memoizes the value prop, so this rule is
+        // redundant.
+        'react/jsx-no-constructed-context-values': 'off',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
