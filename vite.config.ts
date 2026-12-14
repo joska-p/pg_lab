@@ -582,8 +582,8 @@ const baseLint = {
 
         // 85 of the 91 hits are `import * as stylex` — StyleX exposes a
         // namespaced, compiler-facing API (`stylex.create`, …); the rest
-        // are the `three` and `fast-check` namespaces. Namespace imports
-        // stay allowed at those library boundaries.
+        // are the `three` and `fast-check` namespaces. This rule cannot
+        // allowlist source modules, so namespaces stay allowed, period.
         'import/no-namespace': 'off',
 
         // Browser packages must not import Node builtins; the 15 hits are
@@ -597,10 +597,10 @@ const baseLint = {
         'import/newline-after-import': 'error',
 
         // All 6 hits are type-only re-exports, and 4 of the 6 names are
-        // also used locally in the same file (e.g. `Step` in pixel
-        // `process-image.ts`); a direct `export … from` would duplicate
-        // the declaration for those. Types are erased, so there is no
-        // runtime import-then-export round trip to remove.
+        // also used locally (e.g. `Step` in pixel `process-image.ts`);
+        // those would need the name stated twice — an import for local
+        // use plus a separate `export … from`. Types are erased, so
+        // there is no runtime import-then-export round trip to remove.
         'unicorn/prefer-export-from': 'off',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
@@ -833,6 +833,7 @@ export default defineConfig({
                     // JSON.parse returns `any`; this config only reads package exports.
                     'typescript/no-unsafe-assignment': 'off',
                     'typescript/no-require-imports': 'off',
+                    // A `.cjs` config runs in Node and reads package files.
                     'import/no-nodejs-modules': 'off',
                 },
             },
