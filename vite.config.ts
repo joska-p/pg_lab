@@ -300,6 +300,11 @@ const baseLint = {
         // bury it in the `else`. Single owner: `unicorn/no-negated-condition`
         // is the duplicate, triaged in #40.
         'eslint/no-negated-condition': 'error',
+
+        // A closure created inside a loop and invoked later can read a stale
+        // loop variable. The one hit mutated an outer flag from a predicate;
+        // the loop became `.every` with the flag local to each channel.
+        'eslint/no-loop-func': 'error',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 

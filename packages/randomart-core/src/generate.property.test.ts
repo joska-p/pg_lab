@@ -41,8 +41,8 @@ function eachNode(node: Node, visit: (node: Node) => void): void {
 }
 
 function allValuesInRange(expression: Expression): boolean {
-    let ok = true;
-    for (const channel of [expression.r, expression.g, expression.b]) {
+    return [expression.r, expression.g, expression.b].every((channel) => {
+        let ok = true;
         eachNode(channel, (node) => {
             const spec = getOp(node.op).params;
             if (spec === undefined) {
@@ -55,8 +55,8 @@ function allValuesInRange(expression: Expression): boolean {
                 }
             }
         });
-    }
-    return ok;
+        return ok;
+    });
 }
 
 function evaluateChannelsInRange(expression: Expression): boolean {
