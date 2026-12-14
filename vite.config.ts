@@ -520,6 +520,12 @@ const baseLint = {
         // banning it forces `let` + statement or helper extraction.
         // Nesting is already capped by `unicorn/no-nested-ternary`.
         'eslint/no-ternary': 'off',
+
+        // Statement count is not complexity (same reasoning as the
+        // `max-lines` offs above): orchestrators and e2e/test contracts
+        // are legitimately long, and conventions bound functions by one
+        // level of abstraction, not by a statement threshold.
+        'eslint/max-statements': 'off',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
