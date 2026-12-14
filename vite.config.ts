@@ -721,6 +721,10 @@ const baseLint = {
         // Subsumed by `padding-around-all` (same 521 sites): padding
         // stays owned at test-block level only, one decision for the trio.
         'vitest/padding-around-expect-groups': 'off',
+
+        // Would prepend ~444 ceremonial `expect.assertions(n)` calls;
+        // test bodies already fail loudly when their assertions do not run.
+        'vitest/prefer-expect-assertions': 'off',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
