@@ -61,7 +61,9 @@ function collectTargets(value, into) {
  * @returns {unknown}
  */
 function exportsOf(value) {
-    return typeof value === 'object' && value !== null && 'exports' in value ? value.exports : {};
+    return typeof value === 'object' && value !== null && 'exports' in value
+        ? (value.exports ?? {})
+        : {};
 }
 
 function publicPatterns() {
@@ -76,7 +78,7 @@ function publicPatterns() {
             continue;
         }
         const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
-        for (const target of collectTargets(exportsOf(manifest) ?? {}, [])) {
+        for (const target of collectTargets(exportsOf(manifest), [])) {
             patterns.push(targetToPattern(entry.name, target));
         }
     }

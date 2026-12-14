@@ -241,8 +241,17 @@ const baseLint = {
         // WebGL parameters and worker messages enter as `unknown` at their
         // boundaries and are narrowed before use; any assignment would skip that.
         'typescript/no-unsafe-assignment': 'error',
+
+        // Functions return only narrowed boundary values, never raw `any`
+        // results from WebGL, workers or browser evaluation.
         'typescript/no-unsafe-return': 'error',
+
+        // Member access happens only after `unknown` narrowing, e.g. reading
+        // `exports` from a parsed package manifest.
         'typescript/no-unsafe-member-access': 'error',
+
+        // Arguments are guard-checked at extraction sites before they reach
+        // typed parameters such as pointer-capture ids.
         'typescript/no-unsafe-argument': 'error',
 
         // `??` preserves valid `0`; explicit checks stay where `0` itself is
@@ -488,10 +497,9 @@ export default defineConfig({
                 files: ['**/e2e/**', '**/*.e2e.ts'],
                 rules: {
                     'eslint/no-shadow': 'off',
-                    // Playwright evaluate / Reflect.get cross the browser boundary
-                    // as `any`; values are runtime-checked immediately after.
+                    // Playwright evaluate results from dynamically imported
+                    // modules are `any`; test-only values are checked after.
                     'typescript/no-unsafe-assignment': 'off',
-                    'typescript/no-unsafe-return': 'off',
                 },
             },
             {

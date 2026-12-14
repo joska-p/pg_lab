@@ -3,6 +3,17 @@ import { join } from 'node:path';
 
 import type { Browser, Page } from '@playwright/test';
 
+declare global {
+    interface Window {
+        e4PointerId?: unknown;
+        e4PointerCancelled?: unknown;
+        e4CaptureLost?: unknown;
+        e4TouchPointerId?: unknown;
+        e4TouchPointerType?: unknown;
+        e4TouchCancelled?: unknown;
+    }
+}
+
 // Browser-only evidence (E4). These helpers drive a real WebGL2 context in
 // headless Chromium with software rendering (SwiftShader), launched through
 // the args in playwright.config.ts. They never replace E1 mock-seam suites.

@@ -70,14 +70,14 @@ test.describe('E4 input, geometry and DPR contracts (#27)', () => {
         // Drawing acquires native pointer capture on the left-button stroke (#27).
         await pointerStroke(page, [start, { x: start.x + 60, y: start.y + 40 }], {
             onDown: async () => {
-                const pointerId = await page.evaluate(() => Reflect.get(window, 'e4PointerId'));
+                const pointerId = await page.evaluate(() => window.e4PointerId);
                 if (typeof pointerId !== 'number') {
                     throw new Error('No pointerdown reached the canvas.');
                 }
                 expect(await hasCanvasPointerCapture(page, pointerId)).toBe(true);
             },
         });
-        const releasedPointerId = await page.evaluate(() => Reflect.get(window, 'e4PointerId'));
+        const releasedPointerId = await page.evaluate(() => window.e4PointerId);
         if (typeof releasedPointerId !== 'number') {
             throw new Error('No pointerdown reached the canvas.');
         }
@@ -97,12 +97,12 @@ test.describe('E4 input, geometry and DPR contracts (#27)', () => {
             pointerId: releasedPointerId,
             button: -1,
         });
-        expect(await page.evaluate(() => Reflect.get(window, 'e4PointerCancelled'))).toBe(true);
+        expect(await page.evaluate(() => window.e4PointerCancelled)).toBe(true);
         await dispatchPointerEvent(page, 'lostpointercapture', {
             pointerId: releasedPointerId,
             button: -1,
         });
-        expect(await page.evaluate(() => Reflect.get(window, 'e4CaptureLost'))).toBe(true);
+        expect(await page.evaluate(() => window.e4CaptureLost)).toBe(true);
 
         // The next trusted stroke still captures: synthetic terminals did not wedge input.
         await pointerStroke(page, [start, { x: start.x - 50, y: start.y - 30 }], {
@@ -148,8 +148,8 @@ test.describe('E4 input, geometry and DPR contracts (#27)', () => {
         });
 
         const touchPointer = await page.evaluate(() => ({
-            pointerId: Reflect.get(window, 'e4TouchPointerId'),
-            pointerType: Reflect.get(window, 'e4TouchPointerType'),
+            pointerId: window.e4TouchPointerId,
+            pointerType: window.e4TouchPointerType,
         }));
         expect(touchPointer.pointerType).toBe('touch');
         const touchPointerId = touchPointer.pointerId;
@@ -163,7 +163,7 @@ test.describe('E4 input, geometry and DPR contracts (#27)', () => {
             touchPoints: [{ x: start.x + 50, y: start.y + 30, id: 1 }],
         });
         await page.waitForTimeout(150);
-        expect(await page.evaluate(() => Reflect.get(window, 'e4TouchCancelled'))).toBeUndefined();
+        expect(await page.evaluate(() => window.e4TouchCancelled)).toBeUndefined();
         expect(await hasCanvasPointerCapture(page, touchPointerId)).toBe(true);
 
         await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });

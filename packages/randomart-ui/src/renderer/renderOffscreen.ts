@@ -25,7 +25,7 @@ export function clampExportSize(requested: number, limits: ArrayLike<number>): n
     return Math.max(1, Math.floor(side));
 }
 
-function arrayLikeNumberOf(value: unknown): ArrayLike<number> {
+function viewportLimitsOf(value: unknown): ArrayLike<number> {
     return value instanceof Int32Array || value instanceof Float32Array ? value : [1, 1];
 }
 
@@ -44,7 +44,7 @@ export async function renderToBlob(options: OffscreenRenderOptions): Promise<Blo
 
     let runtime: PipelineRuntime | null = null;
     try {
-        const limits = arrayLikeNumberOf(gl.getParameter(gl.MAX_VIEWPORT_DIMS));
+        const limits = viewportLimitsOf(gl.getParameter(gl.MAX_VIEWPORT_DIMS));
         const side = clampExportSize(options.size, limits);
         canvas.width = side;
         canvas.height = side;

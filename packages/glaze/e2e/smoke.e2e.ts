@@ -151,7 +151,7 @@ test.describe('E4 harness smoke', () => {
             // The engine pans on the middle button (DEFAULT_PAN_BUTTON = 1).
             button: 'middle',
             onDown: async () => {
-                const pointerId = await page.evaluate(() => Reflect.get(window, 'e4PointerId'));
+                const pointerId = await page.evaluate(() => window.e4PointerId);
                 if (typeof pointerId !== 'number') {
                     throw new Error('No pointerdown reached the canvas.');
                 }
@@ -159,7 +159,7 @@ test.describe('E4 harness smoke', () => {
             },
         });
 
-        const releasedPointerId = await page.evaluate(() => Reflect.get(window, 'e4PointerId'));
+        const releasedPointerId = await page.evaluate(() => window.e4PointerId);
         if (typeof releasedPointerId !== 'number') {
             throw new Error('No pointerdown reached the canvas.');
         }
@@ -179,7 +179,7 @@ test.describe('E4 harness smoke', () => {
             pointerId: releasedPointerId,
             button: -1,
         });
-        expect(await page.evaluate(() => Reflect.get(window, 'e4PointerCancelled'))).toBe(true);
+        expect(await page.evaluate(() => window.e4PointerCancelled)).toBe(true);
 
         const screenshot = await captureScreenshot(page, 'pointer-capture-stroke');
         expect(screenshot.endsWith('.png')).toBe(true);
