@@ -285,6 +285,11 @@ const reactLint = {
         // hand-written memoization; the compiler stabilizes props, so this rule
         // duplicates what it already does.
         'react-perf/jsx-no-new-object-as-prop': 'off',
+
+        // React Compiler is enabled (`compiler: true`) and conventions forbid
+        // hand-written memoization; the compiler stabilizes props, so this rule
+        // duplicates what it already does.
+        'react-perf/jsx-no-jsx-as-prop': 'off',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
