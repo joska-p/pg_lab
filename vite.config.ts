@@ -405,6 +405,10 @@ const baseLint = {
         // (WebGL2 mock, renderer stubs); requiring a body would add noise.
         'eslint/no-empty-function': 'off',
 
+        // `console` is used for diagnostics at boundaries (dev logging,
+        // error reporting); the Node override already keeps it off there.
+        'eslint/no-console': 'off',
+
         // Complements `typescript/require-await`, which misses async
         // functions that merely `return` a promise. Those wrappers (e2e
         // harness over `page.evaluate`) drop `async` instead of adding an
