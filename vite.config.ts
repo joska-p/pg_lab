@@ -230,6 +230,10 @@ const baseLint = {
         'typescript/dot-notation': 'error',
         'typescript/switch-exhaustiveness-check': 'error',
 
+        // Optional UI strings, timer IDs and runtime WebGL results use idiomatic
+        // truthiness guards; universal explicit comparisons would obscure them.
+        'typescript/strict-boolean-expressions': 'off',
+
         // Concise arrow callbacks are the prevailing idiom for events, cleanup
         // and tests; braces would add noise without changing their void contracts.
         'typescript/no-confusing-void-expression': 'off',
