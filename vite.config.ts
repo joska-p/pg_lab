@@ -163,6 +163,10 @@ const baseLint = {
         'typescript/no-unnecessary-template-expression': 'error',
         'typescript/no-unnecessary-type-arguments': 'error',
         'typescript/no-unnecessary-type-assertion': 'error',
+
+        // A conversion to the expression's own type hides what it already is.
+        'typescript/no-unnecessary-type-conversion': 'error',
+
         'typescript/no-non-null-asserted-nullish-coalescing': 'error',
 
         // A structurally compatible literal is not an instance: it skips the

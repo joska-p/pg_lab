@@ -141,17 +141,13 @@ function assertValidResource(resource: ResourceDescription): void {
 
     const format = resource.format ?? 'rgba8';
     if (RESOURCE_FORMATS[format] !== true) {
-        throw new Error(`Resource "${resource.id}" has an unknown format: "${String(format)}".`);
+        throw new Error(`Resource "${resource.id}" has an unknown format: "${format}".`);
     }
     if (resource.filter !== undefined && RESOURCE_FILTERS[resource.filter] !== true) {
-        throw new Error(
-            `Resource "${resource.id}" has an unknown filter: "${String(resource.filter)}".`,
-        );
+        throw new Error(`Resource "${resource.id}" has an unknown filter: "${resource.filter}".`);
     }
     if (RESOURCE_WRAPS[resource.wrap] !== true) {
-        throw new Error(
-            `Resource "${resource.id}" has an unknown wrap: "${String(resource.wrap)}".`,
-        );
+        throw new Error(`Resource "${resource.id}" has an unknown wrap: "${resource.wrap}".`);
     }
     if (format === 'rg32f' && resource.filter === 'linear') {
         throw new Error(
