@@ -315,7 +315,7 @@ export default defineConfig({
         ],
         categories: {
             correctness: 'error',
-            suspicious: 'warn',
+            suspicious: 'error',
             // pedantic: 'warn',
             // perf: 'warn',
             // style: 'warn',
