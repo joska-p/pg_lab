@@ -741,6 +741,11 @@ const baseLint = {
         // `it` and `expect` explicitly from `vite-plus/test`, which this
         // rule would ban outright.
         'vitest/no-importing-vitest-globals': 'off',
+
+        // `toBe(true)` is the stronger assertion for typed boolean state
+        // (`isPressed`, `isRunning`); `toBeTruthy` would accept any truthy
+        // value and weaken the check.
+        'vitest/prefer-to-be-truthy': 'off',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
