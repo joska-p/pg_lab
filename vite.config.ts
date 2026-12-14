@@ -936,6 +936,7 @@ const baseLint = {
         // `toHaveBeenCalledOnce()` states the one-call contract without
         // a count literal; all 42 sites converted.
         'vitest/prefer-called-once': 'error',
+        'vitest/prefer-called-times': 'off',
 
         // Shared `beforeEach`/`afterEach` (cleanup, store resets) across
         // a file's tests is deliberate; inlining would duplicate the
@@ -1245,11 +1246,11 @@ export default defineConfig({
         categories: {
             correctness: 'error',
             suspicious: 'error',
-            // pedantic: 'warn',
-            // perf: 'warn',
-            // style: 'warn',
-            // restriction: 'warn',
-            // nursery: 'warn',
+            pedantic: 'error',
+            perf: 'error',
+            style: 'error',
+            restriction: 'error',
+            nursery: 'error',
         },
         rules: baseLint.rules,
         overrides: [
@@ -1301,6 +1302,7 @@ export default defineConfig({
                     'typescript/no-unsafe-assignment': 'off',
                     'typescript/no-unsafe-type-assertion': 'off',
                     'typescript/no-unsafe-class-instance-assignment': 'off',
+                    'node/no-process-env': 'off',
                 },
             },
             {

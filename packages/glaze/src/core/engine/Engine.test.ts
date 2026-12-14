@@ -152,7 +152,7 @@ describe('Engine', () => {
         frames.runNext(100);
 
         expect(frameUniforms).toHaveBeenCalledOnce();
-        expect(frameListener).toHaveBeenCalledWith({
+        expect(frameListener).toHaveBeenCalledExactlyOnceWith({
             timestampMilliseconds: 100,
             deltaSeconds: 0,
             elapsedSeconds: 0,
