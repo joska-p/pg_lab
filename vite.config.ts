@@ -736,6 +736,11 @@ const baseLint = {
         // offs): behavior tests deliberately verify a full draw or
         // upload sequence in one body.
         'vitest/max-expects': 'off',
+
+        // No vitest globals are configured: tests import `describe`,
+        // `it` and `expect` explicitly from `vite-plus/test`, which this
+        // rule would ban outright.
+        'vitest/no-importing-vitest-globals': 'off',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
