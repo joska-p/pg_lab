@@ -393,6 +393,10 @@ const baseLint = {
         // optional UI results); TS already distinguishes missing from null.
         'eslint/no-undefined': 'off',
 
+        // Graphics loops (pixel manipulation, geometry steps) rely on `++`;
+        // rewriting to `for...of` would split iteration from the index math.
+        'eslint/no-plusplus': 'off',
+
         // Complements `typescript/require-await`, which misses async
         // functions that merely `return` a promise. Those wrappers (e2e
         // harness over `page.evaluate`) drop `async` instead of adding an
