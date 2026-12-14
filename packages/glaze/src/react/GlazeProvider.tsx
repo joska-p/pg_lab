@@ -45,7 +45,7 @@ export function GlazeProvider({ children, ...overrides }: GlazeProviderProps) {
         view: overrides.view === undefined ? defaults.view : overrides.view,
         pointer: overrides.pointer === undefined ? defaults.pointer : overrides.pointer,
         clock: overrides.clock === undefined ? defaults.clock : overrides.clock,
-        uniforms: overrides.uniforms === undefined ? defaults.uniforms : overrides.uniforms,
+        uniforms: overrides.uniforms ?? defaults.uniforms,
     };
     const value: GlazeContextValue = { controllers, engineStore };
 

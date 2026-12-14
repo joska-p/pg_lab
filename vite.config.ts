@@ -245,6 +245,10 @@ const baseLint = {
         'typescript/no-unsafe-member-access': 'error',
         'typescript/no-unsafe-argument': 'error',
 
+        // `??` preserves valid `0`; explicit checks stay where `0` itself is
+        // the invalid sentinel that must fall back.
+        'typescript/prefer-nullish-coalescing': 'error',
+
         // Concise arrow callbacks are the prevailing idiom for events, cleanup
         // and tests; braces would add noise without changing their void contracts.
         'typescript/no-confusing-void-expression': 'off',

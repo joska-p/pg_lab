@@ -87,7 +87,8 @@ export function computeNorm32Raw(
     }
     const sub = buf.subarray(0, k);
     sub.sort();
-    return sub[Math.floor(k * 0.97)] || 1;
+    const percentile = sub[Math.floor(k * 0.97)];
+    return percentile === undefined || percentile === 0 ? 1 : percentile;
 }
 
 export function smoothNormStep(prev: number, raw: number): number {

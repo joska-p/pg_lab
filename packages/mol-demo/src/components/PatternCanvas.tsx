@@ -234,7 +234,7 @@ function renderPatternOnCpu(
     }
     const sortedSample = sampleBuffer.subarray(0, sampleCount);
     sortedSample.sort();
-    const intensityNorm = sortedSample[Math.floor(sampleCount * 0.97)] || maxIntensity;
+    const intensityNorm = sortedSample[Math.floor(sampleCount * 0.97)] ?? maxIntensity;
 
     const imageData = ctx.createImageData(width, height);
     const pixels = imageData.data;
