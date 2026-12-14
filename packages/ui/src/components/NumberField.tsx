@@ -83,11 +83,11 @@ export function NumberField({
 
     function commit(next: number) {
         const clamped = Math.min(max, Math.max(min, next));
-        if (clamped !== next) {
+        if (clamped === next) {
+            setClampNotice(null);
+        } else {
             const bound = next < min ? 'minimum' : 'maximum';
             setClampNotice(`value clamped to ${clamped} (${bound})`);
-        } else {
-            setClampNotice(null);
         }
         if (!isControlled) {
             setInternal(clamped);

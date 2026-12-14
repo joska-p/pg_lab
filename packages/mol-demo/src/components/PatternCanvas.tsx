@@ -504,15 +504,15 @@ export function PatternCanvas({ viewerRef }: { viewerRef: ViewerRef }) {
             canvas.width = bufferSize;
             canvas.height = bufferSize;
 
-            if (gl !== null) {
-                gl.viewport(0, 0, bufferSize, bufferSize);
-            } else {
+            if (gl === null) {
                 const pixelCount = bufferSize * bufferSize;
 
                 intensityBuffer = new Float32Array(pixelCount);
                 validMask = new Uint8Array(pixelCount);
                 fadeBuffer = new Float32Array(pixelCount);
                 sampleBuffer = new Float32Array(Math.ceil(pixelCount / 8));
+            } else {
+                gl.viewport(0, 0, bufferSize, bufferSize);
             }
 
             needsRedraw = true;

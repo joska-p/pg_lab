@@ -19,7 +19,7 @@ export function resolveDpr(dpr?: number): number {
         return dpr;
     }
 
-    return typeof window !== 'undefined' ? (window.devicePixelRatio ?? 1) : 1;
+    return typeof window === 'undefined' ? 1 : (window.devicePixelRatio ?? 1);
 }
 
 /** Measures the canvas in CSS pixels and derives its physical size for the given (or detected) DPR. */

@@ -295,6 +295,11 @@ const baseLint = {
         // these props are optional (`?:`), so `!== undefined` is exact
         // (`panel`, a `ReactNode`, checks both).
         'eslint/eqeqeq': 'error',
+
+        // Positive branch first reads as the main path; negated conditions
+        // bury it in the `else`. Single owner: `unicorn/no-negated-condition`
+        // is the duplicate, triaged in #40.
+        'eslint/no-negated-condition': 'error',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 

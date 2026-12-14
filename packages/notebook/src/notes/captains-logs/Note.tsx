@@ -65,13 +65,13 @@ export function Note({ selector }: NoteProps) {
                                 <p>
                                     <strong>Date :</strong>{' '}
                                     <time dateTime={log.date}>{formatLogDate(log.date)}</time>
-                                    {days !== undefined ? (
+                                    {days === undefined ? null : (
                                         <>
                                             <br />
                                             <strong>Depuis la dernière entrée :</strong>{' '}
                                             {formatDayCount(days)}
                                         </>
-                                    ) : null}
+                                    )}
                                     {log.details.map((detail) => (
                                         <Fragment key={detail.label}>
                                             <br />
