@@ -7,7 +7,7 @@ const MOL = {
     pos: [
         [1, 0, 0],
         [-1, 0, 0],
-    ] as Array<[number, number, number]>,
+    ] as [number, number, number][],
 };
 
 // Column-major identity: rows read as me[0,4,8] / me[1,5,9].

@@ -3,7 +3,7 @@
 
 type Rgb = [number, number, number];
 
-const STOPS: Array<[number, Rgb]> = [
+const STOPS: [number, Rgb][] = [
     [0, [3, 4, 18]],
     [0.18, [6, 18, 55]],
     [0.35, [4, 55, 105]],

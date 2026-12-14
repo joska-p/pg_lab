@@ -181,6 +181,9 @@ const baseLint = {
         // Enforce readonly for class members that are never reassigned.
         'typescript/prefer-readonly': 'error',
 
+        // Enforce T[] array syntax over Array<T>.
+        'typescript/array-type': ['error', { default: 'array' }],
+
         // Prefer function types for callable type declarations.
         'typescript/prefer-function-type': 'error',
 

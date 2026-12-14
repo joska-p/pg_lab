@@ -18,11 +18,11 @@ function invalidPipelineDescription(description: unknown): PipelineDescription {
 }
 
 describe('PipelineRuntime description validation', () => {
-    const invalidCases: Array<{
+    const invalidCases: {
         name: string;
         description: PipelineDescription;
         error: RegExp;
-    }> = [
+    }[] = [
         {
             name: 'empty resource id',
             description: {

@@ -81,7 +81,7 @@ describe('molecules registry', () => {
 });
 
 describe('molecules assets', () => {
-    const assets: Array<{ file: string; text: string }> = [
+    const assets: { file: string; text: string }[] = [
         { file: 'cid-702.sdf', text: cid702 },
         { file: 'cid-936.sdf', text: cid936 },
         { file: 'cid-1983.sdf', text: cid1983 },
