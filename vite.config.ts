@@ -637,6 +637,11 @@ const baseLint = {
         // rule off for them.
         'import/no-commonjs': 'off',
 
+        // `.cjs` files are CommonJS and cannot be unambiguously marked as
+        // ES modules without breaking `require`/`module.exports`; the
+        // rule would flag both config files for no gain.
+        'import/unambiguous': 'off',
+
         // The named-export convention governs this repo; `node:*` imports
         // use named bindings (`import { join } from 'node:path'`).
         // Default imports would be inconsistent with that convention on
