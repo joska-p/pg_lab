@@ -536,6 +536,11 @@ const baseLint = {
         // Duplicate of `import/no-duplicates` (error above): one owner
         // for merged imports.
         'eslint/no-duplicate-imports': 'off',
+
+        // Guard `continue`s keep loop bodies flat; banning them forces
+        // nested `if`s, which fights `eslint/max-depth` (error above).
+        // The 45 hits are early-skip guards in generators/render loops.
+        'eslint/no-continue': 'off',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
