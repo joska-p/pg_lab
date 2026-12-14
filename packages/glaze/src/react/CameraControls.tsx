@@ -28,7 +28,7 @@ export function CameraControls({
 
     useEffect(() => {
         if (!view || !engine) {
-            return undefined;
+            return;
         }
         return engine.bindViewControls({
             enablePan,

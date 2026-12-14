@@ -48,7 +48,7 @@ export function Scene({ anchorRef }: SceneProps) {
 
     useEffect(() => {
         if (!engine) {
-            return undefined;
+            return;
         }
 
         const activeEngine = engine;

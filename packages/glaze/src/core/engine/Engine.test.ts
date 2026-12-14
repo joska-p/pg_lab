@@ -944,7 +944,6 @@ describe('Engine pointer contracts (#27)', () => {
             pointer,
             frameUniforms: (context) => {
                 contexts.push(context.pointer);
-                return undefined;
             },
         });
         engine.start();

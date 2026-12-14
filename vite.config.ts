@@ -401,6 +401,11 @@ const baseLint = {
         // error id): `querySelector('#' + id)` adds selector parsing and
         // CSS-escaping hazards for ids that are not valid selector fragments.
         'unicorn/prefer-query-selector': 'off',
+
+        // An explicit `undefined` return or initial state says nothing the
+        // missing value does not already say; bare returns and argument-free
+        // `useState<T | undefined>()` keep the same types.
+        'unicorn/no-useless-undefined': 'error',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 

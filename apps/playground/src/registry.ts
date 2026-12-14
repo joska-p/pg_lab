@@ -200,12 +200,9 @@ function cached<Key, Value>(
     cache.set(key, promise);
 
     // Drop failures so ErrorBoundary Retry refetches instead of rethrowing.
-    void promise.then(
-        () => undefined,
-        () => {
-            cache.delete(key);
-        },
-    );
+    void promise.catch(() => {
+        cache.delete(key);
+    });
 
     return promise;
 }
