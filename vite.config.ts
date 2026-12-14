@@ -637,6 +637,12 @@ const baseLint = {
         // rule off for them.
         'import/no-commonjs': 'off',
 
+        // The named-export convention governs this repo; `node:*` imports
+        // use named bindings (`import { join } from 'node:path'`).
+        // Default imports would be inconsistent with that convention on
+        // all 2 hits.
+        'unicorn/import-style': 'off',
+
         // No path aliases exist in this monorepo (no `tsconfig` `paths`),
         // and package layout nests several directories deep. Converting
         // 752 parent-relative imports to package specifiers would require
