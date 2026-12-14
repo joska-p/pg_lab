@@ -212,6 +212,10 @@ const baseLint = {
         // handle Node/tooling paths instead of banning it everywhere.
         'node/no-sync': 'off',
 
+        // Targets Node-style error-first callbacks; hits here are on user-provided callbacks,
+        // iterator functions, and push-based subscribers — not async Node APIs.
+        'node/callback-return': 'off',
+
         // Prefer the canonical const assertion syntax.
         'typescript/prefer-as-const': 'error',
 
