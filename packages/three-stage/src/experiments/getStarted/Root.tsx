@@ -5,7 +5,7 @@ import type { Group } from 'three';
 import { Branch } from './Branch';
 import { getDebugGeometry } from './getDebugGeometry';
 import { getSpawnPoints } from './getSpawnPoints';
-import { useLevaControls } from './useLevaControls';
+import { useLevaControls } from './useLevaControls.ts';
 
 export function Root() {
     const groupRef = useRef<Group>(null);
