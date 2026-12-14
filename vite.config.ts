@@ -397,6 +397,10 @@ const baseLint = {
         // rewriting to `for...of` would split iteration from the index math.
         'eslint/no-plusplus': 'off',
 
+        // RNG and color-codec code rely on bit masks (`^`, `|`, `<<`, `>>>`);
+        // forbidding bitwise operators would obfuscate the hash math.
+        'eslint/no-bitwise': 'off',
+
         // Complements `typescript/require-await`, which misses async
         // functions that merely `return` a promise. Those wrappers (e2e
         // harness over `page.evaluate`) drop `async` instead of adding an
