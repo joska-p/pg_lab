@@ -201,6 +201,10 @@ const baseLint = {
         // events; promisifying them adds indirection without benefit.
         'promise/prefer-await-to-callbacks': 'off',
 
+        // `new Promise` is the standard way to bridge callback-based APIs (worker pool,
+        // e2e harness); forcing it away adds indirection without benefit.
+        'promise/avoid-new': 'off',
+
         // Prefer the canonical const assertion syntax.
         'typescript/prefer-as-const': 'error',
 
