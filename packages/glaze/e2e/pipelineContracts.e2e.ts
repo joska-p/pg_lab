@@ -300,7 +300,7 @@ test.describe('W5 pipeline pixels and GPU evidence', () => {
             };
         }, HEADER);
 
-        expect(result.compile).toMatch(/Shader compilation failed \(broken\): .+/);
-        expect(result.link).toMatch(/Program linking failed \(broken\): .+/);
+        expect(result.compile).toMatch(/Shader compilation failed \(broken\): .+/u);
+        expect(result.link).toMatch(/Program linking failed \(broken\): .+/u);
     });
 });

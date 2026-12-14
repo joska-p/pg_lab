@@ -155,7 +155,7 @@ describe('GlazeCanvas', () => {
             </GlazeProvider>,
         );
 
-        expect(screen.getByText(/at most one GlazeCanvas/)).toBeTruthy();
+        expect(screen.getByText(/at most one GlazeCanvas/u)).toBeTruthy();
         expect(onError).not.toHaveBeenCalled();
         expect(store?.get()).not.toBeNull();
         expect(screen.getByText('mounted')).toBeTruthy();
@@ -191,7 +191,7 @@ describe('GlazeCanvas', () => {
 
         expect(onError).toHaveBeenCalledTimes(1);
         expect(onError.mock.calls[0]?.[0]).toMatchObject({
-            message: expect.stringMatching(/WebGL2/),
+            message: expect.stringMatching(/WebGL2/u),
         });
         expect(screen.getByText('idle')).toBeTruthy();
     });
@@ -305,7 +305,7 @@ describe('GlazeCanvas', () => {
             expect.objectContaining({
                 phase: 'frame',
                 cause: expect.objectContaining({
-                    message: expect.stringMatching(/uRevision.*receives no value/),
+                    message: expect.stringMatching(/uRevision.*receives no value/u),
                 }),
             }),
         );
@@ -493,7 +493,7 @@ describe('GlazeCanvas', () => {
             </ErrorBoundary>,
         );
 
-        expect(screen.getByText(/WebGL2/)).toBeTruthy();
+        expect(screen.getByText(/WebGL2/u)).toBeTruthy();
         consoleError.mockRestore();
     });
 

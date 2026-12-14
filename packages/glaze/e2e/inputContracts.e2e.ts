@@ -16,7 +16,7 @@ import {
 
 async function resumeClock(page: Page): Promise<void> {
     // The default scenario starts paused: resume it so frames keep rendering.
-    await page.getByRole('button', { name: /Reprendre|Resume/ }).click();
+    await page.getByRole('button', { name: /Reprendre|Resume/u }).click();
 }
 
 async function expectLitPixels(page: Page): Promise<void> {
@@ -262,7 +262,7 @@ test.describe('E4 input, geometry and DPR contracts (#27)', () => {
         expect(await loseWebGlContext(page)).toBe(true);
         await expect.poll(() => isContextLost(page)).toBe(true);
         // The fault is reported through the scenario onError surface.
-        await expect(page.getByText(/WebGL context lost/)).toBeVisible();
+        await expect(page.getByText(/WebGL context lost/u)).toBeVisible();
 
         await restoreWebGlContext(page);
         await expect.poll(() => isContextLost(page)).toBe(false);

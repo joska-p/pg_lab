@@ -25,7 +25,7 @@ const nameOf = (name) => (name.type === 'Identifier' ? name.name : name.value);
  * @returns {LintVisitor}
  */
 const createNoTypeBarrel = (context) => {
-    if (!/[\\/]types\.ts$/.test(context.filename)) {
+    if (!/[\\/]types\.ts$/u.test(context.filename)) {
         return {};
     }
     /** @type {Set<string>} */

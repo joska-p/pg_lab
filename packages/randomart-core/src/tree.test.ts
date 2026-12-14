@@ -49,21 +49,21 @@ describe('tree serialization', () => {
         const valid = { version: 2, r: terminal, g: terminal, b: terminal };
 
         expect(() => deserialize({ ...valid, version: 1 })).toThrow(RandomArtError);
-        expect(() => deserialize({ ...valid, version: 1 })).toThrow(/version mismatch/);
-        expect(() => deserialize({ ...valid, r: { op: 'bogus' } })).toThrow(/unknown operator/);
-        expect(() => deserialize({ ...valid, r: { op: 'sin' } })).toThrow(/1 input\(s\) expected/);
+        expect(() => deserialize({ ...valid, version: 1 })).toThrow(/version mismatch/u);
+        expect(() => deserialize({ ...valid, r: { op: 'bogus' } })).toThrow(/unknown operator/u);
+        expect(() => deserialize({ ...valid, r: { op: 'sin' } })).toThrow(/1 input\(s\) expected/u);
         expect(() => deserialize({ ...valid, r: { op: 'add', in: [terminal] } })).toThrow(
-            /2 input\(s\) expected/,
+            /2 input\(s\) expected/u,
         );
         expect(() => deserialize({ ...valid, r: { op: 'const', params: { value: 2 } } })).toThrow(
-            /out of/,
+            /out of/u,
         );
         expect(() =>
             deserialize({ ...valid, r: { op: 'const', params: { value: 0, nope: 1 } } }),
-        ).toThrow(/no parameter/);
+        ).toThrow(/no parameter/u);
         expect(() =>
             deserialize({ ...valid, r: { op: 'const', params: { value: 0 }, extra: 1 } }),
-        ).toThrow(/unknown field/);
+        ).toThrow(/unknown field/u);
     });
 });
 
@@ -72,15 +72,15 @@ describe('createNode', () => {
     const b = createNode('const', [], { value: 1 });
 
     it('rejects an unknown parameter on a terminal', () => {
-        expect(() => createNode('const', [], { value: 0, nope: 1 })).toThrow(/no parameter/);
+        expect(() => createNode('const', [], { value: 0, nope: 1 })).toThrow(/no parameter/u);
     });
 
     it('rejects an unknown parameter on an operator with inputs', () => {
-        expect(() => createNode('add', [a, b], { foo: 1 })).toThrow(/no parameter/);
+        expect(() => createNode('add', [a, b], { foo: 1 })).toThrow(/no parameter/u);
     });
 
     it('rejects a parameter out of range', () => {
-        expect(() => createNode('x', [], { amp: 2, phase: 0, cycles: 1 })).toThrow(/out of/);
+        expect(() => createNode('x', [], { amp: 2, phase: 0, cycles: 1 })).toThrow(/out of/u);
     });
 });
 

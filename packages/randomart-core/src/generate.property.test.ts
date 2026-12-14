@@ -153,7 +153,7 @@ describe('property-based tests', () => {
                     return;
                 }
                 expect(() => createGrammar({ ...grammar, maxNodes: min - 1 })).toThrow(
-                    /Grammar is infeasible/,
+                    /Grammar is infeasible/u,
                 );
             }),
             { numRuns: 200 },

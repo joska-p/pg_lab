@@ -50,7 +50,7 @@ describe('ops', () => {
             }
 
             expect(thrown).toBeInstanceOf(Error);
-            expect((thrown as Error).message).toMatch(/Missing operand/);
+            expect((thrown as Error).message).toMatch(/Missing operand/u);
         }
     });
 });

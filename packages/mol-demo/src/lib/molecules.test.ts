@@ -29,7 +29,7 @@ describe('molecules registry', () => {
     it('lists 6 SDF assets within the desktop atom budget', () => {
         expect(MOLECULES).toHaveLength(6);
         for (const entry of MOLECULES) {
-            expect(entry.file).toMatch(/\.sdf$/);
+            expect(entry.file).toMatch(/\.sdf$/u);
             expect(entry.atoms).toBeLessThanOrEqual(MAX_ATOMS_DESKTOP);
         }
     });
@@ -43,7 +43,7 @@ describe('molecules registry', () => {
         const check = validateMolecule(bad, MAX_ATOMS_DESKTOP);
         expect(check).toMatchObject({
             ok: false,
-            reason: expect.stringMatching(/Xx/),
+            reason: expect.stringMatching(/Xx/u),
         });
     });
 
@@ -56,7 +56,7 @@ describe('molecules registry', () => {
         const check = validateMolecule(big, MAX_ATOMS_DESKTOP);
         expect(check).toMatchObject({
             ok: false,
-            reason: expect.stringMatching(/molecule has 61 atoms, max is 60/),
+            reason: expect.stringMatching(/molecule has 61 atoms, max is 60/u),
         });
     });
 
@@ -65,7 +65,7 @@ describe('molecules registry', () => {
         const kept = switchMolecule(WATER, bad, MAX_ATOMS_DESKTOP);
         expect(kept.switched).toBe(false);
         expect(kept.mol).toBe(WATER);
-        expect(kept.reason).toMatch(/Xx/);
+        expect(kept.reason).toMatch(/Xx/u);
     });
 
     it('switchMolecule adopts a valid candidate', () => {
@@ -76,7 +76,7 @@ describe('molecules registry', () => {
     });
 
     it('parseAndValidate throws on refusal', () => {
-        expect(() => parseAndValidate('not a mol file', 'bad.mol', 60)).toThrow(/mol/i);
+        expect(() => parseAndValidate('not a mol file', 'bad.mol', 60)).toThrow(/mol/iu);
     });
 });
 

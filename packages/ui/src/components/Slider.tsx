@@ -14,7 +14,7 @@ function decimals(step: number) {
     return (
         step
             .toFixed(10)
-            .replace(/\.?0+$/, '')
+            .replace(/\.?0+$/u, '')
             .split('.')[1]?.length ?? 0
     );
 }

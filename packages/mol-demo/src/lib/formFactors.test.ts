@@ -55,7 +55,7 @@ describe('formFactors', () => {
     });
 
     it('throws on elements without form factors', () => {
-        expect(() => ff('Xx', 1)).toThrow(/no form factors/);
+        expect(() => ff('Xx', 1)).toThrow(/no form factors/u);
     });
 
     it('exposes mobile/desktop atom budgets', () => {

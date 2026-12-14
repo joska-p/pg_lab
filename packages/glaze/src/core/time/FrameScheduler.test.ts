@@ -318,7 +318,7 @@ describe('FrameScheduler time contracts (#19)', () => {
         });
         scheduler.start();
         frames.runNext(0);
-        expect(() => frames.runNext(100)).toThrow(/frame-boom/);
+        expect(() => frames.runNext(100)).toThrow(/frame-boom/u);
 
         // The failed frame was already delivered a tick: neither the tick count
         // nor the elapsed simulated time is rolled back (#19/#23).
@@ -352,7 +352,7 @@ describe('FrameScheduler fault semantics', () => {
             cancelFrame: frames.cancelFrame,
         });
         scheduler.start();
-        expect(() => frames.runNext(0)).toThrow(/frame-boom/);
+        expect(() => frames.runNext(0)).toThrow(/frame-boom/u);
         expect(Object.isFrozen(seen[0])).toBe(true);
         scheduler.invalidate();
         frames.runNext(16);

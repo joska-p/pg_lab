@@ -209,7 +209,7 @@ export default createTemplate({
     options: {
         name: z
             .string()
-            .regex(/^[a-z][a-z0-9-]*$/, 'Must be kebab-case (e.g. my-experiment)')
+            .regex(/^[a-z][a-z0-9-]*$/u, 'Must be kebab-case (e.g. my-experiment)')
             .describe('Mini-app name (kebab-case, becomes @repo/<name>)'),
     },
 

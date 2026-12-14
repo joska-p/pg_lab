@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 import { captureScreenshot } from './harness';
 
 function isPositiveFps(text: string): boolean {
-    return /^\d+ fps$/.test(text) && text !== '0 fps';
+    return /^\d+ fps$/u.test(text) && text !== '0 fps';
 }
 
 /**
@@ -18,10 +18,10 @@ test('real Fps readout reaches a positive rate with throttled display changes', 
 }) => {
     await page.goto('/');
     await page.waitForSelector('canvas');
-    await page.getByRole('button', { name: /Reprendre|Resume/ }).click();
+    await page.getByRole('button', { name: /Reprendre|Resume/u }).click();
 
     const readFpsText = () =>
-        page.evaluate(() => document.body.textContent.match(/- fps|\d+ fps/)?.[0] ?? null);
+        page.evaluate(() => document.body.textContent.match(/- fps|\d+ fps/u)?.[0] ?? null);
 
     const changes: { at: number; text: string }[] = [];
     const deadline = Date.now() + 15_000;
@@ -40,7 +40,7 @@ test('real Fps readout reaches a positive rate with throttled display changes', 
     }
 
     expect(changes.length).toBeGreaterThanOrEqual(2);
-    expect(changes[0]?.text).toMatch(/^(-|\d+) fps$/);
+    expect(changes[0]?.text).toMatch(/^(-|\d+) fps$/u);
     expect(changes.some((change) => isPositiveFps(change.text))).toBe(true);
     for (let index = 1; index < changes.length; index += 1) {
         const previous = changes[index - 1];

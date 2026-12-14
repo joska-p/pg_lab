@@ -182,7 +182,7 @@ describe('PipelineRuntime blend', () => {
             ],
         };
 
-        expect(() => new PipelineRuntime({ gl, description })).toThrow(/reads its own target/);
+        expect(() => new PipelineRuntime({ gl, description })).toThrow(/reads its own target/u);
     });
 
     it('rejects blend on an init cadence pass', () => {
@@ -200,6 +200,6 @@ describe('PipelineRuntime blend', () => {
             ],
         };
 
-        expect(() => new PipelineRuntime({ gl, description })).toThrow(/cadence "init"/);
+        expect(() => new PipelineRuntime({ gl, description })).toThrow(/cadence "init"/u);
     });
 });

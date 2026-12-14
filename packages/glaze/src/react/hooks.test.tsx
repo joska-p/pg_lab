@@ -154,26 +154,26 @@ describe('Glaze React hooks', () => {
                     <ViewProbe />
                 </GlazeProvider>,
             ),
-        ).toThrow(/useView: controller is disabled/);
+        ).toThrow(/useView: controller is disabled/u);
         expect(() =>
             render(
                 <GlazeProvider pointer={null}>
                     <PointerProbe />
                 </GlazeProvider>,
             ),
-        ).toThrow(/usePointer: controller is disabled/);
+        ).toThrow(/usePointer: controller is disabled/u);
         expect(() =>
             render(
                 <GlazeProvider clock={null}>
                     <ClockProbe />
                 </GlazeProvider>,
             ),
-        ).toThrow(/useClock: controller is disabled/);
+        ).toThrow(/useClock: controller is disabled/u);
     });
 
     it('rejects controller access outside a provider', () => {
         expect(() => render(<ControllersProbe />)).toThrow(
-            /Glaze hooks must be called inside a <GlazeProvider>/,
+            /Glaze hooks must be called inside a <GlazeProvider>/u,
         );
     });
 });

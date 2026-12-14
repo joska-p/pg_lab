@@ -77,22 +77,22 @@ describe('parseMol', () => {
     });
 
     it('rejects input without atom counts', () => {
-        expect(() => parseMol('not a mol file')).toThrow(/could not parse atom count/);
+        expect(() => parseMol('not a mol file')).toThrow(/could not parse atom count/u);
     });
 
     it('rejects atoms with invalid coordinates', () => {
         const bad = WATER.replace('0.7586    0.5682', 'abc       0.5682');
-        expect(() => parseMol(bad)).toThrow(/invalid coordinates/);
+        expect(() => parseMol(bad)).toThrow(/invalid coordinates/u);
     });
 
     it('rejects atoms with a missing element symbol', () => {
         const line = '    0.0000    0.0000    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0';
         const bad = WATER.replace(line, '    0.0000    0.0000    0.0000');
-        expect(() => parseMol(bad)).toThrow(/missing element/);
+        expect(() => parseMol(bad)).toThrow(/missing element/u);
     });
 
     it('rejects bonds referencing atoms out of range', () => {
         const bad = WATER.replace('  1  3  1', '  1  9  1');
-        expect(() => parseMol(bad)).toThrow(/out of range/);
+        expect(() => parseMol(bad)).toThrow(/out of range/u);
     });
 });

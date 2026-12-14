@@ -29,7 +29,7 @@ describe('PipelineRuntime description validation', () => {
                 resources: [{ id: '', width: 1, height: 1, wrap: 'clamp' }],
                 passes: [],
             },
-            error: /non-empty id/,
+            error: /non-empty id/u,
         },
         {
             name: 'non-integer resource dimensions',
@@ -37,7 +37,7 @@ describe('PipelineRuntime description validation', () => {
                 resources: [{ id: 'state', width: 1.5, height: 1, wrap: 'clamp' }],
                 passes: [],
             },
-            error: /positive integer width and height/,
+            error: /positive integer width and height/u,
         },
         {
             name: 'duplicate resource id',
@@ -48,14 +48,14 @@ describe('PipelineRuntime description validation', () => {
                 ],
                 passes: [],
             },
-            error: /declared multiple times/,
+            error: /declared multiple times/u,
         },
         {
             name: 'empty pass id',
             description: {
                 passes: [{ id: '', cadence: 'frame', fragmentShader: '', target: 'screen' }],
             },
-            error: /non-empty id/,
+            error: /non-empty id/u,
         },
         {
             name: 'duplicate pass id',
@@ -65,7 +65,7 @@ describe('PipelineRuntime description validation', () => {
                     { id: 'draw', cadence: 'tick', fragmentShader: '', target: 'screen' },
                 ],
             },
-            error: /declared multiple times/,
+            error: /declared multiple times/u,
         },
         {
             name: 'unknown target resource',
@@ -79,7 +79,7 @@ describe('PipelineRuntime description validation', () => {
                     },
                 ],
             },
-            error: /targets an unknown resource/,
+            error: /targets an unknown resource/u,
         },
         {
             name: 'unknown read resource',
@@ -94,7 +94,7 @@ describe('PipelineRuntime description validation', () => {
                     },
                 ],
             },
-            error: /reads an unknown resource/,
+            error: /reads an unknown resource/u,
         },
         {
             name: 'pass targeting an RG32F resource without blending',
@@ -109,7 +109,7 @@ describe('PipelineRuntime description validation', () => {
                     },
                 ],
             },
-            error: /cannot target data resource/,
+            error: /cannot target data resource/u,
         },
         {
             name: 'RG32F resource with linear filtering',
@@ -126,7 +126,7 @@ describe('PipelineRuntime description validation', () => {
                 ],
                 passes: [],
             },
-            error: /RG32F.*nearest|nearest.*RG32F/,
+            error: /RG32F.*nearest|nearest.*RG32F/u,
         },
         {
             name: 'canvas-matched RG32F resource',
@@ -134,7 +134,7 @@ describe('PipelineRuntime description validation', () => {
                 resources: [{ id: 'samples', canvasMatched: true, wrap: 'clamp', format: 'rg32f' }],
                 passes: [],
             }),
-            error: /canvas-matched.*RGBA8|RGBA8.*canvas-matched/,
+            error: /canvas-matched.*RGBA8|RGBA8.*canvas-matched/u,
         },
         {
             name: 'canvas-matched resource with explicit dimensions',
@@ -145,7 +145,7 @@ describe('PipelineRuntime description validation', () => {
                 ],
                 passes: [],
             },
-            error: /canvas-matched/,
+            error: /canvas-matched/u,
         },
         {
             name: 'fixed resource without dimensions',
@@ -153,7 +153,7 @@ describe('PipelineRuntime description validation', () => {
                 resources: [{ id: 'state', wrap: 'clamp' }],
                 passes: [],
             }),
-            error: /positive integer width and height/,
+            error: /positive integer width and height/u,
         },
         {
             name: 'unknown resource format',
@@ -161,7 +161,7 @@ describe('PipelineRuntime description validation', () => {
                 resources: [{ id: 'state', width: 1, height: 1, wrap: 'clamp', format: 'rgba16f' }],
                 passes: [],
             }),
-            error: /unknown format/,
+            error: /unknown format/u,
         },
         {
             name: 'unknown resource filter',
@@ -169,7 +169,7 @@ describe('PipelineRuntime description validation', () => {
                 resources: [{ id: 'state', width: 1, height: 1, wrap: 'clamp', filter: 'cubic' }],
                 passes: [],
             }),
-            error: /unknown filter/,
+            error: /unknown filter/u,
         },
         {
             name: 'unknown resource wrap',
@@ -177,7 +177,7 @@ describe('PipelineRuntime description validation', () => {
                 resources: [{ id: 'state', width: 1, height: 1, wrap: 'mirror' }],
                 passes: [],
             }),
-            error: /unknown wrap/,
+            error: /unknown wrap/u,
         },
         {
             name: 'duplicate sampler uniform',
@@ -196,7 +196,7 @@ describe('PipelineRuntime description validation', () => {
                     },
                 ],
             },
-            error: /multiple reads for uniform/,
+            error: /multiple reads for uniform/u,
         },
         {
             name: 'read whose sampler uniform is inactive',
@@ -212,7 +212,7 @@ describe('PipelineRuntime description validation', () => {
                     },
                 ],
             },
-            error: /inactive|no active sampler2D|not an active/,
+            error: /inactive|no active sampler2D|not an active/u,
         },
         {
             name: 'read bound to a non-sampler uniform',
@@ -228,7 +228,7 @@ describe('PipelineRuntime description validation', () => {
                     },
                 ],
             },
-            error: /sampler2D/,
+            error: /sampler2D/u,
         },
         {
             name: 'active sampler missing from reads',
@@ -243,7 +243,7 @@ describe('PipelineRuntime description validation', () => {
                     },
                 ],
             },
-            error: /reads/,
+            error: /reads/u,
         },
         {
             name: 'active matrix uniform',
@@ -257,7 +257,7 @@ describe('PipelineRuntime description validation', () => {
                     },
                 ],
             },
-            error: /unsupported active uniform "uTransform"/,
+            error: /unsupported active uniform "uTransform"/u,
         },
         {
             name: 'active uniform array',
@@ -271,7 +271,7 @@ describe('PipelineRuntime description validation', () => {
                     },
                 ],
             },
-            error: /unsupported|array/,
+            error: /unsupported|array/u,
         },
         {
             name: 'active single-element uniform array',
@@ -285,7 +285,7 @@ describe('PipelineRuntime description validation', () => {
                     },
                 ],
             },
-            error: /unsupported|array/,
+            error: /unsupported|array/u,
         },
         {
             name: 'active unsigned uniform',
@@ -299,7 +299,7 @@ describe('PipelineRuntime description validation', () => {
                     },
                 ],
             },
-            error: /unsupported|unsigned/,
+            error: /unsupported|unsigned/u,
         },
         {
             name: 'active unsupported sampler type',
@@ -313,7 +313,7 @@ describe('PipelineRuntime description validation', () => {
                     },
                 ],
             },
-            error: /unsupported|sampler/,
+            error: /unsupported|sampler/u,
         },
     ];
 
@@ -342,7 +342,7 @@ describe('PipelineRuntime description validation', () => {
                         },
                         uniforms: new Uniforms({ [name]: 1 }),
                     }),
-            ).toThrow(/reserved/);
+            ).toThrow(/reserved/u);
         }
 
         const { gl } = createMockWebGl2();
@@ -364,7 +364,7 @@ describe('PipelineRuntime description validation', () => {
                     },
                     uniforms: new Uniforms({ uState: 0 }),
                 }),
-        ).toThrow(/sampler/);
+        ).toThrow(/sampler/u);
     });
 
     it('rejects initial store values with wrong arity or non-finite components', () => {
@@ -385,7 +385,7 @@ describe('PipelineRuntime description validation', () => {
                     },
                     uniforms: new Uniforms({ uColor: [1, 2] }),
                 }),
-        ).toThrow(/arity|width|components/);
+        ).toThrow(/arity|width|components/u);
 
         const { gl: other } = createMockWebGl2();
         expect(
@@ -404,7 +404,7 @@ describe('PipelineRuntime description validation', () => {
                     },
                     uniforms: new Uniforms({ uScale: Number.NaN }),
                 }),
-        ).toThrow(/finite/);
+        ).toThrow(/finite/u);
     });
 
     it('rejects passes that exceed the available texture units', () => {
@@ -427,7 +427,7 @@ describe('PipelineRuntime description validation', () => {
             ],
         };
 
-        expect(() => createRuntime(description, 1)).toThrow(/MAX_TEXTURE_IMAGE_UNITS/);
+        expect(() => createRuntime(description, 1)).toThrow(/MAX_TEXTURE_IMAGE_UNITS/u);
     });
 });
 
@@ -567,7 +567,7 @@ describe('PipelineRuntime execution', () => {
             },
         });
 
-        expect(() => runtime.render(0, { uCustom: 2 })).toThrow(/both in the Uniforms store/);
+        expect(() => runtime.render(0, { uCustom: 2 })).toThrow(/both in the Uniforms store/u);
         expect(mock.draws).toHaveLength(0);
         runtime.dispose();
     });
@@ -589,11 +589,11 @@ describe('PipelineRuntime execution', () => {
             },
         });
 
-        expect(() => runtime.render(0)).toThrow(/uMissing.*receives no value/);
+        expect(() => runtime.render(0)).toThrow(/uMissing.*receives no value/u);
         expect(draws).toHaveLength(0);
 
-        expect(() => runtime.render(0, { uMissing: 1 })).toThrow(/arity 2/);
-        expect(() => runtime.render(0, { uMissing: [1, Infinity] })).toThrow(/finite/);
+        expect(() => runtime.render(0, { uMissing: 1 })).toThrow(/arity 2/u);
+        expect(() => runtime.render(0, { uMissing: [1, Infinity] })).toThrow(/finite/u);
         expect(draws).toHaveLength(0);
 
         runtime.render(0, { uMissing: [1, 2] });
@@ -619,10 +619,10 @@ describe('PipelineRuntime execution', () => {
             },
         });
 
-        expect(() => runtime.render(0, { uTime: 3 }, ['uTime'])).toThrow(/reserved built-in/);
-        expect(() => runtime.render(0, { uTime: 3, uState: 0 })).toThrow(/pass sampler/);
+        expect(() => runtime.render(0, { uTime: 3 }, ['uTime'])).toThrow(/reserved built-in/u);
+        expect(() => runtime.render(0, { uTime: 3, uState: 0 })).toThrow(/pass sampler/u);
         expect(() => runtime.render(0, { uTime: 3, uTargetResolution: [1, 1] })).toThrow(
-            /supplied per pass/,
+            /supplied per pass/u,
         );
         expect(draws).toHaveLength(0);
         runtime.dispose();
@@ -665,7 +665,7 @@ describe('PipelineRuntime execution', () => {
             ],
         });
 
-        expect(() => runtime.render(0)).toThrow(/iFrameRate.*receives no value/);
+        expect(() => runtime.render(0)).toThrow(/iFrameRate.*receives no value/u);
         expect(draws).toHaveLength(0);
         runtime.dispose();
 
@@ -680,7 +680,7 @@ describe('PipelineRuntime execution', () => {
                     },
                 ],
             }),
-        ).toThrow(/iChannel0.*must occur exactly once in reads/);
+        ).toThrow(/iChannel0.*must occur exactly once in reads/u);
     });
 
     it('supplies uTargetResolution independently for screen and resource passes', () => {
@@ -719,7 +719,7 @@ describe('PipelineRuntime execution', () => {
             passes: [{ id: 'draw', cadence: 'tick', fragmentShader: '', target: 'screen' }],
         });
         for (const ticksDue of [-1, 0.5, Number.NaN, Infinity]) {
-            expect(() => runtime.render(ticksDue)).toThrow(/finite nonnegative integer/);
+            expect(() => runtime.render(ticksDue)).toThrow(/finite nonnegative integer/u);
         }
         expect(draws).toHaveLength(0);
         runtime.dispose();
@@ -830,7 +830,7 @@ describe('PipelineRuntime resources and lifecycle', () => {
             data,
         });
         expect(() => runtime.uploadResource('samples', new Float32Array(2), 2, 1)).toThrow(
-            /exactly width \* height \* 2/,
+            /exactly width \* height \* 2/u,
         );
 
         runtime.dispose();
@@ -850,7 +850,7 @@ describe('PipelineRuntime resources and lifecycle', () => {
         ] as const) {
             expect(() =>
                 runtime.uploadResource('samples', new Float32Array(2), width, height),
-            ).toThrow(/positive integer dimensions/);
+            ).toThrow(/positive integer dimensions/u);
         }
         expect(textureUploads).toHaveLength(initialUploads);
         runtime.dispose();
@@ -953,7 +953,7 @@ describe('PipelineRuntime resources and lifecycle', () => {
         });
 
         expect(() => runtime.uploadResource('state', new Float32Array(2), 1, 1)).toThrow(
-            /not a data resource/,
+            /not a data resource/u,
         );
         runtime.dispose();
     });
@@ -996,7 +996,7 @@ describe('PipelineRuntime resources and lifecycle', () => {
                         ],
                     },
                 }),
-        ).toThrow(/Shader compilation failed \(broken\): mock shader compilation error/);
+        ).toThrow(/Shader compilation failed \(broken\): mock shader compilation error/u);
 
         expect(mock.deletions.textures).toHaveLength(2);
         expect(new Set(mock.deletions.textures).size).toBe(2);
@@ -1017,7 +1017,7 @@ describe('PipelineRuntime resources and lifecycle', () => {
                         passes: [],
                     },
                 }),
-        ).toThrow(/Incomplete framebuffer for resource "state"/);
+        ).toThrow(/Incomplete framebuffer for resource "state"/u);
 
         expect(mock.deletions.textures).toHaveLength(1);
         expect(mock.deletions.framebuffers).toHaveLength(1);

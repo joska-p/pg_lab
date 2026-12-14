@@ -28,7 +28,7 @@ interface ColorFieldProps {
 const DEFAULT_HEX = '#000000';
 
 function asHex(value: string) {
-    const match = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(value);
+    const match = /^#([0-9a-f]{3}|[0-9a-f]{6})$/iu.exec(value);
     if (!match) {
         return DEFAULT_HEX;
     }

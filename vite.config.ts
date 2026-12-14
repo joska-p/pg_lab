@@ -316,6 +316,11 @@ const baseLint = {
         // two hits (Sobel convolution, exhaustive color-range sweep) became
         // named helpers instead of flattened logic.
         'eslint/max-depth': 'error',
+
+        // All patterns parse under Unicode-aware mode (validated when adding
+        // the flag); ASCII matchers keep their meaning, and invalid escapes
+        // now fail loudly instead of silently changing meaning.
+        'eslint/require-unicode-regexp': 'error',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 

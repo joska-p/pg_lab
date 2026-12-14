@@ -20,14 +20,14 @@ function fail(message: string): never {
 export function parseMol(text: string, filename?: string): Molecule {
     // Keep only the first SDF record; equivalent to the count-bounded read
     // below on well-formed input, robust against trailing records.
-    const first = text.replace(/\r\n/g, '\n').split('$$$$')[0] ?? '';
+    const first = text.replace(/\r\n/gu, '\n').split('$$$$')[0] ?? '';
     const lines = first.split('\n');
     const rawName = (lines[0] ?? '').trim();
     // Fall back to filename (minus extension) if the name field is blank or numeric.
     const name =
-        rawName && !/^\d+$/.test(rawName)
+        rawName && !/^\d+$/u.test(rawName)
             ? rawName
-            : (filename ?? '').replace(/\.(mol|sdf)$/i, '') || 'Unknown';
+            : (filename ?? '').replace(/\.(mol|sdf)$/iu, '') || 'Unknown';
 
     // Counts line contains "V2000"; some files omit the comment line so it
     // lands at [2] instead of [3].
@@ -53,7 +53,7 @@ export function parseMol(text: string, filename?: string): Molecule {
     const pos: Vec3Tuple[] = [];
     const bonds: Bond[] = [];
     for (let i = 0; i < natoms; i++) {
-        const parts = (lines[ci + 1 + i] ?? '').trim().split(/\s+/);
+        const parts = (lines[ci + 1 + i] ?? '').trim().split(/\s+/u);
         const x = parseFloat(parts[0] ?? '');
         const y = parseFloat(parts[1] ?? '');
         const z = parseFloat(parts[2] ?? '');
@@ -68,7 +68,7 @@ export function parseMol(text: string, filename?: string): Molecule {
         atoms.push(el);
     }
     for (let i = 0; i < nbonds; i++) {
-        const parts = (lines[ci + 1 + natoms + i] ?? '').trim().split(/\s+/);
+        const parts = (lines[ci + 1 + natoms + i] ?? '').trim().split(/\s+/u);
         const a = parseInt(parts[0] ?? '', 10);
         const b = parseInt(parts[1] ?? '', 10);
         if (

@@ -56,12 +56,12 @@ describe('compile', () => {
             );
             assertCondition(source.includes(`ra_${space}(vec3(`), `[${label}] missing ra_${space}`);
             assertCondition(source.includes('fragColor = vec4('), `[${label}] missing fragColor`);
-            assertCondition(!/^#version/m.test(source), `[${label}] unexpected #version`);
-            assertCondition(!/\buniform\s/.test(source), `[${label}] unexpected uniform`);
+            assertCondition(!/^#version/mu.test(source), `[${label}] unexpected #version`);
+            assertCondition(!/\buniform\s/u.test(source), `[${label}] unexpected uniform`);
             assertCondition(!source.includes('out vec4 o_color'), `[${label}] unexpected o_color`);
             assertCondition(!source.includes('void main()'), `[${label}] unexpected void main()`);
             assertCondition(
-                !/undefined|NaN|Infinity/.test(source),
+                !/undefined|NaN|Infinity/u.test(source),
                 `[${label}] invalid numeric/undefined token`,
             );
 

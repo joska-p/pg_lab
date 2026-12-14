@@ -26,7 +26,7 @@ describe('EngineStore', () => {
         const secondEngine = {} as Engine;
         store.publish(currentEngine);
 
-        expect(() => store.publish(secondEngine)).toThrow(/already published/);
+        expect(() => store.publish(secondEngine)).toThrow(/already published/u);
         expect(store.get()).toBe(currentEngine);
         expect(() => store.publish(currentEngine)).not.toThrow();
     });
@@ -57,7 +57,7 @@ describe('EngineStore', () => {
         store.unpublish(firstEngine);
         store.publish(firstEngine);
         store.publish(firstEngine);
-        expect(() => store.publish(secondEngine)).toThrow(/already published/);
+        expect(() => store.publish(secondEngine)).toThrow(/already published/u);
         store.unpublish(firstEngine);
         store.unpublish(firstEngine);
         expect(listener).toHaveBeenCalledTimes(2);

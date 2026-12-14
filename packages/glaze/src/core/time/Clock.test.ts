@@ -108,7 +108,7 @@ describe('Clock', () => {
         clock.advance(1_000);
         clock.step(3);
         expect(() => clock.advance(Number.NaN)).toThrow(RangeError);
-        expect(() => clock.advance(Number.POSITIVE_INFINITY)).toThrow(/finite/);
+        expect(() => clock.advance(Number.POSITIVE_INFINITY)).toThrow(/finite/u);
         expect(clock.elapsedSeconds).toBe(0);
         expect(clock.tickCount).toBe(0);
         expect(clock.hasPendingSteps).toBe(true);

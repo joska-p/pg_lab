@@ -199,7 +199,7 @@ describe('Fps', () => {
                 </ErrorBoundary>,
             );
             expect(
-                screen.getByText(/updateIntervalMs must be finite and strictly positive/),
+                screen.getByText(/updateIntervalMs must be finite and strictly positive/u),
             ).toBeTruthy();
             cleanup();
         }

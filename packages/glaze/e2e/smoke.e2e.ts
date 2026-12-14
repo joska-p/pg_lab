@@ -31,7 +31,7 @@ test.describe('E4 harness smoke', () => {
         await expect(canvas).toHaveCount(1);
 
         // The default scenario starts paused: resume it so frames keep rendering.
-        await page.getByRole('button', { name: /Reprendre|Resume/ }).click();
+        await page.getByRole('button', { name: /Reprendre|Resume/u }).click();
 
         // Real render loop: the drawing buffer eventually contains lit pixels.
         await expect

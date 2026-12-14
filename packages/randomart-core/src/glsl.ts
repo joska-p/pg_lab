@@ -12,7 +12,7 @@ export const SHADER_HEADER = `const float PI = 3.141592653589793;`;
  */
 export function glslFloat(value: number): string {
     const text = String(value === 0 ? 0 : value);
-    return text.includes('.') || /[eE]/.test(text) ? text : `${text}.0`;
+    return text.includes('.') || /[eE]/u.test(text) ? text : `${text}.0`;
 }
 
 /**

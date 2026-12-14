@@ -58,8 +58,8 @@ function segments(d: string): [Pt, Pt][] {
         cur = to;
     };
 
-    for (const [, cmd, args = ''] of d.matchAll(/([MLQZ])([^MLQZ]*)/g)) {
-        const [x1 = 0, y1 = 0, x2 = 0, y2 = 0] = (args.match(/-?\d*\.?\d+/g) ?? []).map(Number);
+    for (const [, cmd, args = ''] of d.matchAll(/([MLQZ])([^MLQZ]*)/gu)) {
+        const [x1 = 0, y1 = 0, x2 = 0, y2 = 0] = (args.match(/-?\d*\.?\d+/gu) ?? []).map(Number);
         if (cmd === 'M') {
             start = cur = toFont(x1, y1);
         } else if (cmd === 'L') {
@@ -116,7 +116,7 @@ function drawChar(char: string): opentype.Path {
     for (let attempt = 0; attempt < 1000; attempt++) {
         const rand = mulberry32(toSeed(`${SEED}:${char}:${String(attempt)}`));
         const { d } = buildGlyphPath(rand, 0, 0);
-        const signature = [...new Set(d.split(/(?=M)/))].toSorted().join('');
+        const signature = [...new Set(d.split(/(?=M)/u))].toSorted().join('');
         if (seen.has(signature)) {
             continue;
         }

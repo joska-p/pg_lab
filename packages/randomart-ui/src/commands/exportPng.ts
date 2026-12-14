@@ -20,7 +20,7 @@ function downloadBlob(blob: Blob, filename: string): void {
 
 /** Seed text is arbitrary, so keep it filename-safe while preserving a readable identity. */
 export function filenameSeed(seed: Seed): string {
-    return seed.replaceAll(/[^a-z0-9_-]+/gi, '-').replaceAll(/^-+|-+$/g, '') || 'seed';
+    return seed.replaceAll(/[^a-z0-9_-]+/giu, '-').replaceAll(/^-+|-+$/gu, '') || 'seed';
 }
 
 export interface ExportPngOptions {

@@ -10,11 +10,11 @@ describe('post-processing shader uniforms', () => {
     // effect into a flat or black image.
     for (const effect of POST_PROCESS_EFFECTS) {
         it(`declares uResolution as a vec2 in the ${effect.id} pass`, () => {
-            if (!/\buResolution\b/.test(effect.fragmentShader)) {
+            if (!/\buResolution\b/u.test(effect.fragmentShader)) {
                 return;
             }
-            const declaration = effect.fragmentShader.match(/uniform\s+\w+\s+uResolution\s*;/);
-            expect(declaration?.[0]).toMatch(/\bvec2\b/);
+            const declaration = effect.fragmentShader.match(/uniform\s+\w+\s+uResolution\s*;/u);
+            expect(declaration?.[0]).toMatch(/\bvec2\b/u);
         });
     }
 });

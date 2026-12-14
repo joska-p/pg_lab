@@ -34,7 +34,7 @@ describe('minimumNodes', () => {
 
     it('one node below the minimum is infeasible', () => {
         expect(() => createGrammar({ ...BASE_OPTIONS, maxNodes: 6 })).toThrow(
-            /Grammar is infeasible/,
+            /Grammar is infeasible/u,
         );
     });
 

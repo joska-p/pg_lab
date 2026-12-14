@@ -260,7 +260,7 @@ export function createMockWebGl2(options: MockWebGlOptions = {}): MockWebGl2 {
 
     function collectUniforms(fragmentSource: string): MockActiveUniform[] {
         const uniforms: MockActiveUniform[] = [];
-        const declaration = /uniform\s+(\w+)\s+(\w+)\s*(?:\[\s*(\d+)\s*\])?\s*;/g;
+        const declaration = /uniform\s+(\w+)\s+(\w+)\s*(?:\[\s*(\d+)\s*\])?\s*;/gu;
         for (const match of fragmentSource.matchAll(declaration)) {
             const glslType = match[1];
             const name = match[2];

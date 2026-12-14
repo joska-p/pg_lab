@@ -20,7 +20,7 @@ describe('mock WebGL2 fault injection', () => {
         const mock = createMockWebGl2();
         mock.faults.onNextCall('texImage2D');
 
-        expect(() => mock.gl.texImage2D(0, 0, 0, 1, 1, 0, 0, 0, null)).toThrow(/Injected fault/);
+        expect(() => mock.gl.texImage2D(0, 0, 0, 1, 1, 0, 0, 0, null)).toThrow(/Injected fault/u);
         expect(mock.calls.at(-1)).toMatchObject({ method: 'texImage2D' });
         expect(mock.textureUploads).toHaveLength(0);
 
@@ -68,14 +68,14 @@ describe('mock animation frame control', () => {
     it('throws when no callback is pending', () => {
         const frames = installAnimationFrames();
 
-        expect(() => frames.runNext(0)).toThrow(/No animation frame/);
+        expect(() => frames.runNext(0)).toThrow(/No animation frame/u);
     });
 
     it('throws a fault when a frame request is injected', () => {
         const frames = installAnimationFrames();
         frames.faults.onNextCall('requestAnimationFrame');
 
-        expect(() => requestAnimationFrame(() => {})).toThrow(/Injected fault/);
+        expect(() => requestAnimationFrame(() => {})).toThrow(/Injected fault/u);
         expect(frames.pendingCallbackCount).toBe(0);
     });
 
@@ -85,7 +85,7 @@ describe('mock animation frame control', () => {
         requestAnimationFrame(callback);
         frames.faults.onNextCall('requestAnimationFrame.callback');
 
-        expect(() => frames.runNext(16)).toThrow(/Injected fault/);
+        expect(() => frames.runNext(16)).toThrow(/Injected fault/u);
         expect(callback).not.toHaveBeenCalled();
         expect(frames.pendingCallbackCount).toBe(0);
     });
@@ -117,7 +117,7 @@ describe('mock canvas environment', () => {
         const harness = installCanvas(createMockWebGl2().gl);
         harness.faults.onNextCall('ResizeObserver');
 
-        expect(() => new ResizeObserver(() => {})).toThrow(/Injected fault/);
+        expect(() => new ResizeObserver(() => {})).toThrow(/Injected fault/u);
     });
 
     it('throws a fault at observe when injected', () => {
@@ -125,7 +125,7 @@ describe('mock canvas environment', () => {
         harness.faults.onNextCall('ResizeObserver.observe');
         const observer = new ResizeObserver(() => {});
 
-        expect(() => observer.observe(document.createElement('canvas'))).toThrow(/Injected fault/);
+        expect(() => observer.observe(document.createElement('canvas'))).toThrow(/Injected fault/u);
     });
 
     it('throws a fault at the next delivered ResizeObserver callback when injected', () => {
@@ -135,7 +135,7 @@ describe('mock canvas environment', () => {
         observer.observe(document.createElement('canvas'));
         harness.faults.onNextCall('ResizeObserver.callback');
 
-        expect(() => harness.triggerResize()).toThrow(/Injected fault/);
+        expect(() => harness.triggerResize()).toThrow(/Injected fault/u);
         expect(callback).not.toHaveBeenCalled();
 
         harness.triggerResize();

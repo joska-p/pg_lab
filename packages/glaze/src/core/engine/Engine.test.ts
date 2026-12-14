@@ -113,7 +113,7 @@ describe('Engine', () => {
                     view: null,
                     pointer: null,
                 }),
-        ).toThrow(/WebGL2/);
+        ).toThrow(/WebGL2/u);
     });
 
     it('renders the controller snapshots and experiment uniforms for each frame', () => {
@@ -401,7 +401,7 @@ describe('Engine', () => {
     it('rejects camera binding when the engine has no view', () => {
         const { engine } = createTestEngine();
 
-        expect(() => engine.bindViewControls()).toThrow(/without a View/);
+        expect(() => engine.bindViewControls()).toThrow(/without a View/u);
         engine.dispose();
         expect(() => engine.bindViewControls()).not.toThrow();
     });
@@ -425,7 +425,7 @@ describe('Engine', () => {
         const withPointer = createTestEngine({ view: new View(), pointer: new Pointer() });
         expect(() =>
             withPointer.engine.bindViewControls({ enableZoom: false, panButton: 0 }),
-        ).toThrow(/panButton/);
+        ).toThrow(/panButton/u);
         withPointer.engine.dispose();
 
         const withoutPointer = createTestEngine({ view: new View() });
@@ -450,7 +450,7 @@ describe('Engine', () => {
             expect.objectContaining({
                 phase: 'frame',
                 cause: expect.objectContaining({
-                    message: expect.stringMatching(/reserved built-in "uTime"/),
+                    message: expect.stringMatching(/reserved built-in "uTime"/u),
                 }),
             }),
         );
@@ -750,7 +750,7 @@ describe('Engine fault contract (#23)', () => {
             },
         });
         engine.start();
-        expect(() => frames.runNext(0)).toThrow(/frame-boom/);
+        expect(() => frames.runNext(0)).toThrow(/frame-boom/u);
         expect(frames.pendingCallbackCount).toBe(0);
         engine.dispose();
     });
