@@ -504,6 +504,12 @@ const baseLint = {
         // coordinates, `r/g/b` channels, `i` indices. A minimum-length
         // rule would force longer synonyms that say less at the use site.
         'eslint/id-length': 'off',
+
+        // Both forms are idiomatic here: named top-level operations are
+        // declarations (hoisting, named stack traces), arrows are the
+        // callback/assigned-value idiom. Forcing one style churns ~1,000
+        // sites for no stated benefit.
+        'eslint/func-style': 'off',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
