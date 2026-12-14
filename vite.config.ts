@@ -579,6 +579,12 @@ const baseLint = {
         // moving all 242 hits to a bottom block would split that reading
         // order for no correctness gain — placement is not semantics here.
         'import/exports-last': 'off',
+
+        // 85 of the 91 hits are `import * as stylex` — StyleX exposes a
+        // namespaced, compiler-facing API (`stylex.create`, …); the rest
+        // are the `three` and `fast-check` namespaces. Namespace imports
+        // stay allowed at those library boundaries.
+        'import/no-namespace': 'off',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
