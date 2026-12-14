@@ -542,6 +542,10 @@ const baseLint = {
         // call sites without clarity.
         'unicorn/no-array-for-each': 'off',
 
+        // `parseInt`/`parseFloat` on known numeric strings are clear enough;
+        // `Number.parseInt`/`parseFloat` aliases add noise.
+        'unicorn/prefer-number-properties': 'off',
+
         // An explicit `undefined` return or initial state says nothing the
         // missing value does not already say; bare returns and argument-free
         // `useState<T | undefined>()` keep the same types.
