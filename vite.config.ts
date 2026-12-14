@@ -562,6 +562,12 @@ const baseLint = {
         // `import/no-default-export` (error above) already bans the
         // alternative this rule would force on all 1,106 hits.
         'import/no-named-export': 'off',
+
+        // One consolidated `export { … }` block would detach every export
+        // from its colocated definition (types, registries and helpers in
+        // reading order, e.g. randomart-core `grammar.ts`); the 634 hits
+        // are that interleaving, with no correctness gain.
+        'import/group-exports': 'off',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
