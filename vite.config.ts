@@ -241,6 +241,7 @@ const baseLint = {
         // WebGL parameters and worker messages enter as `unknown` at their
         // boundaries and are narrowed before use; any assignment would skip that.
         'typescript/no-unsafe-assignment': 'error',
+        'typescript/no-unsafe-return': 'error',
 
         // Concise arrow callbacks are the prevailing idiom for events, cleanup
         // and tests; braces would add noise without changing their void contracts.
@@ -472,6 +473,15 @@ export default defineConfig({
                     // Playwright evaluate / Reflect.get cross the browser boundary
                     // as `any`; values are runtime-checked immediately after.
                     'typescript/no-unsafe-assignment': 'off',
+                    'typescript/no-unsafe-return': 'off',
+                },
+            },
+            {
+                // The StyleX Vite factory is typed as returning `any`; Vite
+                // validates the resulting plugin shape when loading the config.
+                files: ['tools/config/defineAppConfig.ts'],
+                rules: {
+                    'typescript/no-unsafe-return': 'off',
                 },
             },
         ],
