@@ -532,6 +532,10 @@ const baseLint = {
         // deliberate in code. Capitalizing ~334 comments would translate
         // prose for a lint rule; content is policed by conventions (why).
         'eslint/capitalized-comments': 'off',
+
+        // Duplicate of `import/no-duplicates` (error above): one owner
+        // for merged imports.
+        'eslint/no-duplicate-imports': 'off',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
