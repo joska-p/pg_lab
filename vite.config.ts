@@ -631,6 +631,13 @@ const baseLint = {
         // get targeted `off` overrides below.
         'import/no-nodejs-modules': 'error',
 
+        // No path aliases exist in this monorepo (no `tsconfig` `paths`),
+        // and package layout nests several directories deep. Converting
+        // 752 parent-relative imports to package specifiers would require
+        // an alias strategy that does not exist yet, so the rule stays off
+        // until aliases are introduced.
+        'import/no-relative-parent-imports': 'off',
+
         // The formatter does not insert this blank line (both hits
         // survived `fmt`), so lint owns the import/code separation.
         'import/newline-after-import': 'error',
