@@ -396,6 +396,11 @@ const baseLint = {
         // `codePointAt` changes their output for astral characters (and can
         // return `undefined`), so the seed-derived results would shift.
         'unicorn/prefer-code-point': 'off',
+
+        // Both lookups use dynamic ids (`requireRoot(id)`, the current ARIA
+        // error id): `querySelector('#' + id)` adds selector parsing and
+        // CSS-escaping hazards for ids that are not valid selector fragments.
+        'unicorn/prefer-query-selector': 'off',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
