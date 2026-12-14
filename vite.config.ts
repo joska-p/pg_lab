@@ -193,6 +193,10 @@ const baseLint = {
         // Prefer function types for callable type declarations.
         'typescript/prefer-function-type': 'error',
 
+        // Dynamic import chains in React.lazy / registry files are intentional lazy loading;
+        // `promise/always-return` covers the missing-return risk instead.
+        'promise/prefer-await-to-then': 'off',
+
         // Prefer the canonical const assertion syntax.
         'typescript/prefer-as-const': 'error',
 
