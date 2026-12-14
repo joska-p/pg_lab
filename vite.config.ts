@@ -439,6 +439,10 @@ const baseLint = {
         // `Blob.text()` replaces the FileReader event plumbing for the
         // dropped-file read; rejection takes the former error branch.
         'unicorn/prefer-blob-reading-methods': 'error',
+
+        // The canvas mock only reads its default rect, so a named module
+        // constant replaces the per-call object literal default.
+        'unicorn/no-object-as-default-parameter': 'error',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 

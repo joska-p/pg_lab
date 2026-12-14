@@ -561,9 +561,11 @@ function dispatchPointer(
     return event;
 }
 
+const DEFAULT_CANVAS_RECT = { width: 200, height: 100 };
+
 export function installCanvas(
     gl: WebGL2RenderingContext | null,
-    rect: { width: number; height: number } = { width: 200, height: 100 },
+    rect: { width: number; height: number } = DEFAULT_CANVAS_RECT,
 ): CanvasHarness {
     let width = rect.width;
     let height = rect.height;
