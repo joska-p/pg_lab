@@ -298,6 +298,11 @@ const baseLint = {
         'typescript/dot-notation': 'error',
         'typescript/switch-exhaustiveness-check': 'error',
 
+        // `switch-exhaustiveness-check` already forces exhaustive switches on
+        // union types; `default-case` adds nothing for them and would force
+        // dead branches elsewhere.
+        'eslint/default-case': 'off',
+
         // Module boundaries are typed through exported interfaces and registry
         // contracts (`ExperimentEntryDefinition`, etc.); annotating every
         // exported function redundantly churns ~350 signatures without adding
