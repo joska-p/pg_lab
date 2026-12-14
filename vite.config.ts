@@ -815,6 +815,17 @@ const reactLint = {
         // forwarding and the StyleX `style` prop for no correctness
         // gain — TypeScript already checks the spread shapes.
         'react/jsx-props-no-spreading': 'off',
+
+        // JSX depth is structure, not control-flow complexity: the
+        // default cap of 2 bans ordinary composition, and the 277
+        // hits (depth 3-6) are declarative layout/document trees
+        // (ControlPanel > ControlSection > controls, pixel docs
+        // views, notebook notes) whose nesting mirrors the rendered
+        // structure. No threshold separates readable trees from
+        // tangled ones; component extraction is already governed by
+        // the one-level-of-abstraction convention (cf. the
+        // `max-lines`/`max-statements` offs above).
+        'react/jsx-max-depth': 'off',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
