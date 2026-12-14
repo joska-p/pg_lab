@@ -640,6 +640,14 @@ const baseLint = {
         // hits, and this oxlint build accepts no option to pin the
         // formatter's lowercase instead. One owner: the formatter.
         'unicorn/number-literal-case': 'off',
+
+        // `window`/`self` name the target environment on purpose: half
+        // the 46 hits are Playwright page-context contracts in glaze
+        // e2e (`window.glazeE4…` installed/read back across the
+        // boundary), the rest are browser UI (`window.matchMedia`,
+        // storage listeners) and worker `self` handlers. `globalThis`
+        // would erase that signal for no semantic gain.
+        'unicorn/prefer-global-this': 'off',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
