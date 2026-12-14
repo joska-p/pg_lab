@@ -339,6 +339,12 @@ const baseLint = {
         // components, hooks, engines and e2e contracts; a threshold would
         // force same-level 1-line helper extraction, which conventions ban.
         'eslint/max-lines-per-function': 'off',
+
+        // Class count per file is not a cohesion measure: the 4 hits are
+        // single-owner families (glaze3d objects/materials, pipeline
+        // runtime, randomart errors). Splitting them would scatter the
+        // types their methods exchange.
+        'eslint/max-classes-per-file': 'off',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
