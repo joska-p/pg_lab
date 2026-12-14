@@ -803,6 +803,18 @@ const reactLint = {
         // option to narrow the rule, and escaping every apostrophe to
         // `&apos;` would harm the prose it claims to protect.
         'react/no-unescaped-entities': 'off',
+
+        // Style — React/JSX rules (#45)
+
+        // Spreading is the forwarding contract of the UI primitives:
+        // `Button`/`Stack`/`Slider` pass `{...props}` and
+        // `{...stylex.props(...)}` to their DOM node, and wrappers
+        // throughout forward their props the same way. The 343 hits
+        // are those intentional composition points (plus the pixel
+        // docs views); enumerating every prop would break polymorphic
+        // forwarding and the StyleX `style` prop for no correctness
+        // gain — TypeScript already checks the spread shapes.
+        'react/jsx-props-no-spreading': 'off',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
