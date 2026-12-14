@@ -568,6 +568,11 @@ const baseLint = {
         // reading order, e.g. randomart-core `grammar.ts`); the 634 hits
         // are that interleaving, with no correctness gain.
         'import/group-exports': 'off',
+
+        // Same conflict from the other side: single-export files use a
+        // named export by convention, and `import/no-default-export`
+        // (error above) bans the default export this rule demands.
+        'import/prefer-default-export': 'off',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
