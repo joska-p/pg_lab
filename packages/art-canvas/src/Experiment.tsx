@@ -4,7 +4,7 @@ import { useExperimentId } from './stores/appStore';
 
 export function Experiment() {
     const experimentId = useExperimentId();
-    const { Experiment } = getExperimentEntry(experimentId);
+    const { Experiment: ActiveExperiment } = getExperimentEntry(experimentId);
 
-    return <Experiment selector={<SelectExperiment />} />;
+    return <ActiveExperiment selector={<SelectExperiment />} />;
 }

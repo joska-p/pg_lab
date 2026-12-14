@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 
-import { borderWidth, palette, radius } from '../tokens/const.stylex';
+import { borderWidth, palette, radius as radiusScale } from '../tokens/const.stylex';
 import { surface } from '../tokens/surface.stylex';
 import { tintVars } from '../tokens/tint.stylex';
 import type { ColorNames } from '../tokens/tint.stylex';
@@ -47,12 +47,12 @@ export const borders = stylex.create({
 export type Borders = keyof typeof borders;
 
 export const corners = stylex.create({
-    none: { borderRadius: radius.none },
-    sm: { borderRadius: radius.sm },
-    md: { borderRadius: radius.md },
-    lg: { borderRadius: radius.lg },
-    xl: { borderRadius: radius.xl },
-    full: { borderRadius: radius.full },
+    none: { borderRadius: radiusScale.none },
+    sm: { borderRadius: radiusScale.sm },
+    md: { borderRadius: radiusScale.md },
+    lg: { borderRadius: radiusScale.lg },
+    xl: { borderRadius: radiusScale.xl },
+    full: { borderRadius: radiusScale.full },
 });
 
 export type Radius = keyof typeof corners;

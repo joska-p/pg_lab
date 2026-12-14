@@ -16,6 +16,9 @@ const baseLint = {
         'oxc/branches-sharing-code': 'error',
         'no-use-before-define': ['error', { functions: true, classes: true, variables: true }],
 
+        // Shadowing hides an outer binding and invites stale reads.
+        'eslint/no-shadow': 'error',
+
         // ─────────────────────────────────────────────
         // Modules / architecture
         // ─────────────────────────────────────────────
@@ -97,6 +100,10 @@ const baseLint = {
         // ─────────────────────────────────────────────
 
         'typescript/adjacent-overload-signatures': 'error',
+
+        // React effect callbacks legitimately return `void | Destructor`. The
+        // `noImplicitReturns` compiler option covers the real missing-return bugs.
+        'typescript/consistent-return': 'off',
 
         'typescript/consistent-type-assertions': [
             'warn',
@@ -187,6 +194,9 @@ const reactLint = {
         'react/unsupported-syntax': 'error',
         'react/use-memo': 'error',
         'react/void-use-memo': 'error',
+
+        // jslint
+        'react/react-in-jsx-scope': 'off',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
@@ -196,6 +206,17 @@ const nodeLint = {
     },
     rules: {
         'no-console': 'off',
+    },
+} satisfies Omit<OxlintOverride, 'files'>;
+
+const workerLint = {
+    env: {
+        worker: true,
+        browser: false,
+    },
+    rules: {
+        // Les Web Workers utilisent DedicatedWorkerGlobalScope.postMessage(msg, transfer), pas window.postMessage
+        'unicorn/require-post-message-target-origin': 'off',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
@@ -248,12 +269,23 @@ export default defineConfig({
         ],
         categories: {
             correctness: 'error',
+            suspicious: 'warn',
+            // pedantic: 'warn',
+            // perf: 'warn',
+            // style: 'warn',
+            // restriction: 'warn',
+            // nursery: 'warn',
         },
         rules: baseLint.rules,
         overrides: [
             {
                 files: ['packages/**', 'apps/**'],
+                excludeFiles: ['**.worker.ts', 'tools/worker-pool/src/*.ts'],
                 ...reactLint,
+            },
+            {
+                files: ['**/*.worker.ts', 'tools/worker-pool/src/*.ts'],
+                ...workerLint,
             },
             {
                 files: ['tools/**'],
@@ -286,6 +318,14 @@ export default defineConfig({
                 files: ['**/*.cjs'],
                 rules: {
                     'typescript/no-require-imports': 'off',
+                },
+            },
+            {
+                // Playwright serializes evaluate() arguments, so inner params
+                // must reuse the outer names.
+                files: ['**/e2e/**', '**/*.e2e.ts'],
+                rules: {
+                    'eslint/no-shadow': 'off',
                 },
             },
         ],

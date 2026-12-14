@@ -58,12 +58,12 @@ export function useFieldError({ invalid, errorId }: UseFieldErrorOptions): UseFi
             if (!invalid || !touched.current || announced.current) {
                 return;
             }
-            const errorId = errorIdRef.current;
-            if (!errorId) {
+            const currentErrorId = errorIdRef.current;
+            if (!currentErrorId) {
                 return;
             }
             timer.current = setTimeout(() => {
-                const message = document.getElementById(errorId)?.textContent ?? '';
+                const message = document.getElementById(currentErrorId)?.textContent ?? '';
                 if (message && !announced.current) {
                     announceRef.current(message);
                     announced.current = true;

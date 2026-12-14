@@ -135,9 +135,13 @@ export function getSpawnPoints({
     if (preset === 'fsphere') {
         for (let i = 0; i < fsphereFaces; i++) {
             const y = 1 - (i / (fsphereFaces - 1)) * 2;
-            const radius = Math.sqrt(1 - y * y);
+            const unitRadius = Math.sqrt(1 - y * y);
             const theta = (i * Math.PI * (3 - Math.sqrt(5))) % (2 * Math.PI);
-            const normal = new Vector3(Math.cos(theta) * radius, y, Math.sin(theta) * radius);
+            const normal = new Vector3(
+                Math.cos(theta) * unitRadius,
+                y,
+                Math.sin(theta) * unitRadius,
+            );
 
             points.push({
                 id: i,

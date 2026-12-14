@@ -6,10 +6,10 @@ import { DEFAULT_SCENARIO_ENTRY, getScenarioEntry, scenarioOptions } from './reg
 
 export function Scenario() {
     const [scenarioId, setScenarioId] = useState<ScenarioEntryId>(DEFAULT_SCENARIO_ENTRY.id);
-    const { Scenario } = getScenarioEntry(scenarioId);
+    const { Scenario: ActiveScenario } = getScenarioEntry(scenarioId);
 
     return (
-        <Scenario
+        <ActiveScenario
             selector={
                 <Select<ScenarioEntryId>
                     label="Choose a scenario"

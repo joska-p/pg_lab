@@ -418,10 +418,7 @@ export type GrammarPresetDefinition = (typeof GRAMMAR_PRESETS)[number];
 export type GrammarPresetId = GrammarPresetDefinition['id'];
 
 const grammarPresetsById = new Map<string, GrammarPresetDefinition>(
-    GRAMMAR_PRESETS.map((preset): [GrammarPresetId, GrammarPresetDefinition] => [
-        preset.id,
-        preset,
-    ]),
+    GRAMMAR_PRESETS.map((entry): [GrammarPresetId, GrammarPresetDefinition] => [entry.id, entry]),
 );
 
 /**
@@ -429,17 +426,17 @@ const grammarPresetsById = new Map<string, GrammarPresetDefinition>(
  * `GrammarRegistryId` or has compared an external value with `presetOf`.
  */
 export function getGrammarPreset(id: GrammarPresetId): GrammarPresetDefinition {
-    const preset = grammarPresetsById.get(id);
+    const entry = grammarPresetsById.get(id);
 
-    if (preset === undefined) {
+    if (entry === undefined) {
         throw new RandomArtError(`Unknown grammar preset: ${id}`);
     }
 
-    return preset;
+    return entry;
 }
 
 /** Registry id of the preset a grammar equals, if any. */
 export function presetOf(grammar: Grammar): GrammarPresetId | undefined {
     const key = grammarKey(grammar);
-    return GRAMMAR_PRESETS.find((preset) => grammarKey(preset.grammar) === key)?.id;
+    return GRAMMAR_PRESETS.find((entry) => grammarKey(entry.grammar) === key)?.id;
 }

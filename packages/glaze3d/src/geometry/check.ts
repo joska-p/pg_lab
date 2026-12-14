@@ -31,4 +31,6 @@ export function getOutwardWinding(data: GeometryData): number | undefined {
 
         return nx * centroidX + ny * centroidY + nz * centroidZ;
     }
+
+    return undefined;
 }
