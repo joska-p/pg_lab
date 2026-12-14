@@ -40,6 +40,10 @@ const baseLint = {
         // actual missing returns on `.then` chains.
         'typescript/promise-function-async': 'off',
 
+        // Duplicates `promise/always-return: 'error'` (explicit return on
+        // every `.then` path); one owner for the missing-return rule.
+        'promise/catch-or-return': 'off',
+
         // ─────────────────────────────────────────────
         // Modules / architecture
         // ─────────────────────────────────────────────
