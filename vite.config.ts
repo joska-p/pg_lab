@@ -797,6 +797,11 @@ const baseLint = {
         // `toBeDefined()` states presence directly instead of asserting
         // a non-match against `undefined`; the sole hit converted.
         'vitest/prefer-to-be': 'error',
+
+        // The sole site asserts an invariant between two derived
+        // booleans (arity vs terminal family); there is no operand to
+        // match directly.
+        'vitest/prefer-equality-matcher': 'off',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
