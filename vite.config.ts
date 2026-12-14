@@ -826,6 +826,11 @@ const reactLint = {
         // the one-level-of-abstraction convention (cf. the
         // `max-lines`/`max-statements` offs above).
         'react/jsx-max-depth': 'off',
+
+        // A bare boolean attribute already means `true` in JSX
+        // (`enablePan`, `showCanvas`); writing `={true}` restates it.
+        // All 28 hits were that literal and now omit the value.
+        'react/jsx-boolean-value': 'error',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 

@@ -126,7 +126,7 @@ describe('GlazeCanvas', () => {
         let publishedEngine: Engine | null = null;
 
         const { rerender } = render(
-            <Harness showCanvas={true} onEngine={(engine) => (publishedEngine = engine)} />,
+            <Harness showCanvas onEngine={(engine) => (publishedEngine = engine)} />,
         );
         expect(screen.getByText('mounted')).toBeTruthy();
         expect(publishedEngine).not.toBeNull();
@@ -165,7 +165,7 @@ describe('GlazeCanvas', () => {
         vi.stubGlobal('devicePixelRatio', 2);
         installAnimationFrames();
         const harness = installCanvas(createMockWebGl2().gl, { width: 100, height: 50 });
-        const { container } = render(<Harness showCanvas={true} />);
+        const { container } = render(<Harness showCanvas />);
         const canvas = container.querySelector('canvas');
         if (!canvas) {
             throw new Error('Expected a mounted canvas.');
@@ -187,7 +187,7 @@ describe('GlazeCanvas', () => {
         installCanvas(null);
         const onError = vi.fn<(error: Error) => void>();
 
-        render(<Harness showCanvas={true} onError={onError} />);
+        render(<Harness showCanvas onError={onError} />);
 
         expect(onError).toHaveBeenCalledTimes(1);
         expect(onError.mock.calls[0]?.[0]).toMatchObject({
@@ -236,7 +236,7 @@ describe('GlazeCanvas', () => {
         };
         const { rerender } = render(
             <Harness
-                showCanvas={true}
+                showCanvas
                 onEngine={captureEngine}
                 pipeline={REVISION_PIPELINE}
                 frameUniforms={() => ({ uRevision: 1 })}
@@ -249,7 +249,7 @@ describe('GlazeCanvas', () => {
         mock.uniformUploads.length = 0;
         rerender(
             <Harness
-                showCanvas={true}
+                showCanvas
                 onEngine={captureEngine}
                 pipeline={REVISION_PIPELINE}
                 frameUniforms={() => ({ uRevision: 2 })}
@@ -489,7 +489,7 @@ describe('GlazeCanvas', () => {
 
         render(
             <ErrorBoundary>
-                <Harness showCanvas={true} />
+                <Harness showCanvas />
             </ErrorBoundary>,
         );
 
@@ -507,7 +507,7 @@ describe('GlazeCanvas', () => {
         const captureEngine = (engine: Engine | null) => (publishedEngine = engine);
         const { container, rerender } = render(
             <Harness
-                showCanvas={true}
+                showCanvas
                 clock={null}
                 pipeline={REVISION_PIPELINE}
                 frameUniforms={stableFrameUniforms}
@@ -521,7 +521,7 @@ describe('GlazeCanvas', () => {
 
         rerender(
             <Harness
-                showCanvas={true}
+                showCanvas
                 clock={null}
                 pipeline={REVISION_PIPELINE}
                 frameUniforms={stableFrameUniforms}
@@ -580,7 +580,7 @@ describe('GlazeCanvas fault routing (#23)', () => {
         let fail = false;
         const { rerender } = render(
             <Harness
-                showCanvas={true}
+                showCanvas
                 onError={first}
                 frameUniforms={() => {
                     if (fail) {
@@ -592,7 +592,7 @@ describe('GlazeCanvas fault routing (#23)', () => {
         );
         rerender(
             <Harness
-                showCanvas={true}
+                showCanvas
                 onError={latest}
                 frameUniforms={() => {
                     if (fail) {

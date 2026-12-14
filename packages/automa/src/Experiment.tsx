@@ -71,7 +71,7 @@ export function Experiment() {
                     <Scene />
                 </div>
             </ExperimentLayout>
-            <CameraControls enablePan={true} enableZoom={true} />
+            <CameraControls enablePan enableZoom />
         </GlazeProvider>
     );
 }

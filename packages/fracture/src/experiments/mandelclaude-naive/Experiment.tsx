@@ -53,7 +53,7 @@ export function Experiment({ selector }: ExperimentProps) {
             >
                 <Scene />
             </ExperimentLayout>
-            <CameraControls enablePan={true} enableZoom={true} />
+            <CameraControls enablePan enableZoom />
         </GlazeProvider>
     );
 }

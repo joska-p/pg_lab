@@ -81,13 +81,7 @@ describe('Slider', () => {
 
     it('désactive le contrôle natif', () => {
         render(
-            <Slider
-                label="Gain"
-                min={0}
-                max={100}
-                disabled={true}
-                onValueChange={vi.fn<() => void>()}
-            />,
+            <Slider label="Gain" min={0} max={100} disabled onValueChange={vi.fn<() => void>()} />,
         );
         expect(range().disabled).toBe(true);
     });

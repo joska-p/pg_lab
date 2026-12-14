@@ -73,7 +73,7 @@ describe('RadioGroup', () => {
     });
 
     it('désactive tous les boutons', () => {
-        render(<RadioGroup label="Précision" options={['float16', 'float32']} disabled={true} />);
+        render(<RadioGroup label="Précision" options={['float16', 'float32']} disabled />);
 
         expect(radio('float16').disabled).toBe(true);
         expect(radio('float32').disabled).toBe(true);

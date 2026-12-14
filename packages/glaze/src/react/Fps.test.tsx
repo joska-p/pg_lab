@@ -48,7 +48,7 @@ function renderHarness(updateIntervalMs?: number) {
     return {
         frames,
         mock,
-        ...render(<Harness showCanvas={true} updateIntervalMs={updateIntervalMs} />),
+        ...render(<Harness showCanvas updateIntervalMs={updateIntervalMs} />),
     };
 }
 
@@ -183,7 +183,7 @@ describe('Fps', () => {
         rerender(<Harness showCanvas={false} />);
         expect(container.textContent).toBe('- fps');
 
-        rerender(<Harness showCanvas={true} />);
+        rerender(<Harness showCanvas />);
         expect(container.textContent).toBe('- fps');
         runFrame(frames, 2_000);
         expect(container.textContent).toBe('0 fps');

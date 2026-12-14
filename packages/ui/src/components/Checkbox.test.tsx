@@ -41,12 +41,12 @@ describe('Checkbox', () => {
         const { rerender } = render(<Checkbox label="Contrôlé" checked={false} />);
         expect(box().checked).toBe(false);
 
-        rerender(<Checkbox label="Contrôlé" checked={true} />);
+        rerender(<Checkbox label="Contrôlé" checked />);
         expect(box().checked).toBe(true);
     });
 
     it('désactive le contrôle et son label', () => {
-        render(<Checkbox label="Inactif" disabled={true} />);
+        render(<Checkbox label="Inactif" disabled />);
 
         expect(box().disabled).toBe(true);
     });

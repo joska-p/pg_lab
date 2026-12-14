@@ -34,7 +34,7 @@ export function Scenario({ selector }: ScenarioProps) {
             >
                 <Scene />
             </ExperimentLayout>
-            <CameraControls enablePan={true} enableZoom={true} />
+            <CameraControls enablePan enableZoom />
         </GlazeProvider>
     );
 }
