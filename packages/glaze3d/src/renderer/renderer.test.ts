@@ -301,7 +301,7 @@ describe('Renderer', () => {
         renderer.render(scene, camera);
 
         expect(state.programs.length).toBe(2);
-        expect(state.usedPrograms[state.usedPrograms.length - 1]).toBe(state.programs[1]);
+        expect(state.usedPrograms.at(-1)).toBe(state.programs[1]);
         expect(state.calls).toContain('drawElements');
     });
 

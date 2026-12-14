@@ -431,6 +431,10 @@ const baseLint = {
         // CRLF); `replaceAll` states that intent instead of relying on
         // the `g` flag's effect on `replace`.
         'unicorn/prefer-string-replace-all': 'error',
+
+        // Last-element access in tests reads directly as `.at(-1)` instead
+        // of recomputing the final index from the length.
+        'unicorn/prefer-at': 'error',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 

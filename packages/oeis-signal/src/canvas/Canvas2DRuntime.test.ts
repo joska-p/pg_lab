@@ -58,7 +58,7 @@ function setup(): Setup {
         },
         cancels: () => cancelCount,
         nextFrame: (time) => {
-            scheduled[scheduled.length - 1]?.(time);
+            scheduled.at(-1)?.(time);
         },
     };
 }
