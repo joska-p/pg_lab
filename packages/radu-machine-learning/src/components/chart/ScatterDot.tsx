@@ -86,8 +86,8 @@ function ScatterDot({ data, xScale, yScale }: ScatterDotProps) {
                                     <div style={{ fontWeight: 700, textTransform: 'capitalize' }}>
                                         {point.label}
                                     </div>
-                                    <div>x: {point.x.toFixed()}</div>
-                                    <div>y: {point.y.toFixed()}</div>
+                                    <div>x: {point.x.toFixed(0)}</div>
+                                    <div>y: {point.y.toFixed(0)}</div>
                                 </div>
                             </foreignObject>
                         )}

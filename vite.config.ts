@@ -418,6 +418,10 @@ const baseLint = {
         // Consecutive `push` calls on the same array are one append split
         // in two; the glyph banner rules/ticks merge into a single call.
         'unicorn/prefer-single-call': 'error',
+
+        // A bare `toFixed()` hides that the tooltip shows whole units; say
+        // `toFixed(0)` so the rounding is a stated choice.
+        'unicorn/require-number-to-fixed-digits-argument': 'error',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
