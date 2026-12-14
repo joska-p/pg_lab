@@ -375,6 +375,10 @@ const reactLint = {
         // A fragment wrapping a single element adds a nesting level that
         // says nothing; return the element directly.
         'react/jsx-no-useless-fragment': 'error',
+
+        // Passing both `checked` and `defaultChecked` makes React warn and
+        // silently pick one. Controlled wrappers spread exactly one of them.
+        'react/checked-requires-onchange-or-readonly': 'error',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 

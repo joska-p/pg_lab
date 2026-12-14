@@ -123,8 +123,9 @@ export function RadioGroup<T extends string>({
                             type="radio"
                             name={name}
                             value={option.value}
-                            checked={isControlled ? option.value === value : undefined}
-                            defaultChecked={isControlled ? undefined : option.value === initial}
+                            {...(isControlled
+                                ? { checked: option.value === value }
+                                : { defaultChecked: option.value === initial })}
                             disabled={disabled}
                             onChange={() => onValueChange?.(option.value)}
                             {...stylex.props(

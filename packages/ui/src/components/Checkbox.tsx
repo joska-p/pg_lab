@@ -72,8 +72,7 @@ export function Checkbox({
                 {...props}
                 id={controlId}
                 type="checkbox"
-                checked={checked}
-                defaultChecked={defaultChecked}
+                {...(checked === undefined ? { defaultChecked } : { checked })}
                 disabled={disabled}
                 onChange={(event) => onCheckedChange?.(event.target.checked)}
                 {...stylex.props(styles.input, tint[color], interactionStyles({ disabled }), style)}
