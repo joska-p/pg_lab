@@ -20,7 +20,7 @@ function fail(message: string): never {
 export function parseMol(text: string, filename?: string): Molecule {
     // Keep only the first SDF record; equivalent to the count-bounded read
     // below on well-formed input, robust against trailing records.
-    const first = text.replace(/\r\n/gu, '\n').split('$$$$')[0] ?? '';
+    const first = text.replaceAll('\r\n', '\n').split('$$$$')[0] ?? '';
     const lines = first.split('\n');
     const rawName = (lines[0] ?? '').trim();
     // Fall back to filename (minus extension) if the name field is blank or numeric.

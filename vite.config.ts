@@ -426,6 +426,11 @@ const baseLint = {
         // Fixed-width mol counts use `slice`; with positive bounds it is
         // `substring` without the legacy argument-swapping semantics.
         'unicorn/prefer-string-slice': 'error',
+
+        // Both sites replace every occurrence (global regex or literal
+        // CRLF); `replaceAll` states that intent instead of relying on
+        // the `g` flag's effect on `replace`.
+        'unicorn/prefer-string-replace-all': 'error',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
