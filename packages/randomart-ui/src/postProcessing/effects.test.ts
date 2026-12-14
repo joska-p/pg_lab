@@ -19,26 +19,26 @@ describe('post-processing shader uniforms', () => {
     }
 });
 
-describe('post-processing shaders', () => {
-    const glslang = 'glslangValidator';
-    const checkAvailable = () => {
-        try {
-            return spawnSync(glslang, ['--version'], { encoding: 'utf8' }).status === 0;
-        } catch {
-            return false;
-        }
-    };
+const glslang = 'glslangValidator';
 
-    if (!checkAvailable()) {
-        if (process.env.CI) {
-            // E3 suites must never silently skip in CI.
-            throw new Error(
-                'glslangValidator is unavailable in CI. Install glslang-tools in the workflow so E3 suites run.',
-            );
-        }
-        return;
+const checkAvailable = () => {
+    try {
+        return spawnSync(glslang, ['--version'], { encoding: 'utf8' }).status === 0;
+    } catch {
+        return false;
     }
+};
 
+const available = checkAvailable();
+
+if (!available && process.env.CI) {
+    // E3 suites must never silently skip in CI.
+    throw new Error(
+        'glslangValidator is unavailable in CI. Install glslang-tools in the workflow so E3 suites run.',
+    );
+}
+
+describe.skipIf(!available)('post-processing shaders', () => {
     for (const effect of POST_PROCESS_EFFECTS) {
         it(`compiles the ${effect.id} pass`, () => {
             const result = spawnSync(glslang, ['--stdin', '-S', 'frag'], {
