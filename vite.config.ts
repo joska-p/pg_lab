@@ -389,6 +389,10 @@ const baseLint = {
         // the loop became `.every` with the flag local to each channel.
         'eslint/no-loop-func': 'error',
 
+        // `undefined` is returned intentionally for absent state (getters,
+        // optional UI results); TS already distinguishes missing from null.
+        'eslint/no-undefined': 'off',
+
         // Complements `typescript/require-await`, which misses async
         // functions that merely `return` a promise. Those wrappers (e2e
         // harness over `page.evaluate`) drop `async` instead of adding an
