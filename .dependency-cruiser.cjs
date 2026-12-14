@@ -29,7 +29,7 @@ function targetToPattern(packageName, target) {
     const normalized = target.replace(/^\.\//u, '');
     const body = normalized
         .split('*')
-        .map((part) => part.replaceAll(/[.*+?^${}()|[\]\\]/gu, '\\$&'))
+        .map((part) => part.replaceAll(/[.*+?^${}()|[\]\\]/gu, String.raw`\$&`))
         .join('.*');
     return `^${PACKAGES_ROOT}/${packageName}/${body}$`;
 }

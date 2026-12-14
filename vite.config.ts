@@ -686,6 +686,11 @@ const baseLint = {
         // deserialize persistence path. `structuredClone` would stop
         // testing that boundary, which is the point of the helper.
         'unicorn/prefer-structured-clone': 'off',
+
+        // Escaped replacement strings read literally in `String.raw`
+        // instead of counting backslashes; the sole hit is the
+        // dependency-cruiser pattern builder (`'\\$&'` → `` `\$&` ``).
+        'unicorn/prefer-string-raw': 'error',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
