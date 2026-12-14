@@ -327,6 +327,12 @@ const baseLint = {
         // Floating them above would detach labels and double the table.
         // Comment content is already policed by conventions (why only).
         'eslint/no-inline-comments': 'off',
+
+        // No line-count cap: length is not complexity. The 20 hits include a
+        // 2,246-line dataset (`features.ts`), registries and engine/test
+        // files whose cohesion conventions already govern; splitting them
+        // to satisfy a threshold would scatter single-owner modules.
+        'eslint/max-lines': 'off',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
