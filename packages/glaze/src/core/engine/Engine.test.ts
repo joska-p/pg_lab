@@ -151,7 +151,7 @@ describe('Engine', () => {
         engine.start();
         frames.runNext(100);
 
-        expect(frameUniforms).toHaveBeenCalledTimes(1);
+        expect(frameUniforms).toHaveBeenCalledOnce();
         expect(frameListener).toHaveBeenCalledWith({
             timestampMilliseconds: 100,
             deltaSeconds: 0,
@@ -178,7 +178,7 @@ describe('Engine', () => {
 
         engine.dispose();
         expect(frames.pendingCallbackCount).toBe(0);
-        expect(frameListener).toHaveBeenCalledTimes(1);
+        expect(frameListener).toHaveBeenCalledOnce();
     });
 
     it('routes canvas pointer input through the shared pointer and frame history', () => {
@@ -549,12 +549,12 @@ describe('Engine', () => {
 
         engine.start();
         frames.runNext(100);
-        expect(frameListener).toHaveBeenCalledTimes(1);
+        expect(frameListener).toHaveBeenCalledOnce();
 
         unsubscribe();
         engine.invalidate();
         frames.runNext(116);
-        expect(frameListener).toHaveBeenCalledTimes(1);
+        expect(frameListener).toHaveBeenCalledOnce();
 
         engine.dispose();
     });
@@ -568,7 +568,7 @@ describe('Engine', () => {
 
         engine.start();
         frames.runNext(100);
-        expect(frameListener).toHaveBeenCalledTimes(1);
+        expect(frameListener).toHaveBeenCalledOnce();
         expect(frames.pendingCallbackCount).toBe(0);
 
         view.zoomAt(2, { x: 0.5, y: 0.5 });
@@ -645,14 +645,14 @@ describe('Engine fault contract (#23)', () => {
         engine.subscribeFrame(listener);
         engine.start();
         frames.runNext(0);
-        expect(onError).toHaveBeenCalledTimes(1);
+        expect(onError).toHaveBeenCalledOnce();
         expect(onError.mock.calls[0]?.[0]).toMatchObject({ phase: 'frame' });
         expect(listener).not.toHaveBeenCalled();
         expect(frames.pendingCallbackCount).toBe(0);
         fail = false;
         engine.invalidate();
         frames.runNext(16);
-        expect(listener).toHaveBeenCalledTimes(1);
+        expect(listener).toHaveBeenCalledOnce();
         expect(listener.mock.calls[0]?.[0].frameIndex).toBe(0);
         engine.dispose();
     });
@@ -669,9 +669,9 @@ describe('Engine fault contract (#23)', () => {
         clock.step(2);
 
         frames.runNext(Number.NaN);
-        expect(onError).toHaveBeenCalledTimes(1);
+        expect(onError).toHaveBeenCalledOnce();
         expect(onError.mock.calls[0]?.[0]).toMatchObject({ phase: 'frame' });
-        expect(listener).toHaveBeenCalledTimes(1);
+        expect(listener).toHaveBeenCalledOnce();
         expect(frames.pendingCallbackCount).toBe(0);
         expect(clock.tickCount).toBe(0);
         expect(clock.elapsedSeconds).toBe(0);
@@ -694,7 +694,7 @@ describe('Engine fault contract (#23)', () => {
         pointer.move({ x: 3, y: 4 });
         mock.faults.onNextCall('bindVertexArray');
         frames.runNext(16);
-        expect(onError).toHaveBeenCalledTimes(1);
+        expect(onError).toHaveBeenCalledOnce();
         expect(pointer.previousPosition).toEqual({ x: 0, y: 0 });
         engine.dispose();
     });
@@ -716,7 +716,7 @@ describe('Engine fault contract (#23)', () => {
         engine.start();
         frames.runNext(0);
         expect(calls).toEqual(['a', 'b', 'c']);
-        expect(onError).toHaveBeenCalledTimes(1);
+        expect(onError).toHaveBeenCalledOnce();
         const fault = onError.mock.calls[0]?.[0] as unknown as { phase: string; cause: unknown };
         expect(fault.phase).toBe('frame');
         expect(fault.cause).toBeInstanceOf(AggregateError);
@@ -737,7 +737,7 @@ describe('Engine fault contract (#23)', () => {
         });
         engine.start();
         expect(() => frames.runNext(0)).toThrow(handlerError);
-        expect(onError).toHaveBeenCalledTimes(1);
+        expect(onError).toHaveBeenCalledOnce();
         expect(frames.pendingCallbackCount).toBe(0);
         engine.dispose();
     });
@@ -799,17 +799,17 @@ describe('Engine fault contract (#23)', () => {
         engine.subscribeFrame(listener);
         engine.start();
         frames.runNext(0);
-        expect(listener).toHaveBeenCalledTimes(1);
+        expect(listener).toHaveBeenCalledOnce();
         const loss = new Event('webglcontextlost', { cancelable: true });
         canvas.dispatchEvent(loss);
         expect(loss.defaultPrevented).toBe(true);
-        expect(onError).toHaveBeenCalledTimes(1);
+        expect(onError).toHaveBeenCalledOnce();
         expect(onError.mock.calls[0]?.[0]).toMatchObject({ phase: 'context-loss' });
         engine.invalidate();
         engine.start();
         expect(frames.pendingCallbackCount).toBe(0);
         canvas.dispatchEvent(new Event('webglcontextlost', { cancelable: true }));
-        expect(onError).toHaveBeenCalledTimes(1);
+        expect(onError).toHaveBeenCalledOnce();
         engine.dispose();
     });
 
@@ -854,7 +854,7 @@ describe('Engine pointer contracts (#27)', () => {
             clientY: 50,
         });
         expect(pointer.pressed).toBe(true);
-        expect(setPointerCapture).toHaveBeenCalledTimes(1);
+        expect(setPointerCapture).toHaveBeenCalledOnce();
         expect(setPointerCapture).toHaveBeenCalledWith(1);
 
         dispatchPointer(canvas, 'pointerdown', {
@@ -865,7 +865,7 @@ describe('Engine pointer contracts (#27)', () => {
             clientY: 10,
         });
         expect(pointer.position).toEqual({ x: 100, y: 50 });
-        expect(setPointerCapture).toHaveBeenCalledTimes(1);
+        expect(setPointerCapture).toHaveBeenCalledOnce();
 
         dispatchPointer(canvas, 'pointermove', {
             button: 0,
@@ -1261,7 +1261,7 @@ describe('Engine resize fault (#23)', () => {
             throw new Error('rect-boom');
         });
         engine.resize();
-        expect(onError).toHaveBeenCalledTimes(1);
+        expect(onError).toHaveBeenCalledOnce();
         expect(onError.mock.calls[0]?.[0]).toMatchObject({ phase: 'resize' });
         expect(frames.pendingCallbackCount).toBe(0);
         engine.dispose();

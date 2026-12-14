@@ -221,7 +221,7 @@ describe('FrameScheduler time contracts (#19)', () => {
         }
         expect(caught).toMatchObject({ name: 'GlazeFault', phase: 'frame' });
         expect(caught).toBeInstanceOf(Error);
-        expect(onFrame).toHaveBeenCalledTimes(1);
+        expect(onFrame).toHaveBeenCalledOnce();
         expect(clock.tickCount).toBe(0);
         expect(clock.elapsedSeconds).toBe(0);
         expect(clock.hasPendingSteps).toBe(true);

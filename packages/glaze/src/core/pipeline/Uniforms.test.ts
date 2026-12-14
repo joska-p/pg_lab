@@ -26,12 +26,12 @@ describe('Uniforms', () => {
 
         uniforms.set('uTime', 1);
         uniforms.set('uTime', 2, { notify: false });
-        expect(listener).toHaveBeenCalledTimes(1);
+        expect(listener).toHaveBeenCalledOnce();
         expect(uniforms.get('uTime')).toBe(2);
 
         unsubscribe();
         uniforms.set('uTime', 3);
-        expect(listener).toHaveBeenCalledTimes(1);
+        expect(listener).toHaveBeenCalledOnce();
     });
 });
 

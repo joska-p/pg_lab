@@ -760,6 +760,10 @@ const baseLint = {
         // (`PipelineRuntime`, `EngineStore`); rewording ~45 titles to
         // dodge their own subject buys nothing.
         'vitest/prefer-lowercase-title': 'off',
+
+        // `toHaveBeenCalledOnce()` states the one-call contract without
+        // a count literal; all 42 sites converted.
+        'vitest/prefer-called-once': 'error',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 

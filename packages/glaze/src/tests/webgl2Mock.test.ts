@@ -139,7 +139,7 @@ describe('mock canvas environment', () => {
         expect(callback).not.toHaveBeenCalled();
 
         harness.triggerResize();
-        expect(callback).toHaveBeenCalledTimes(1);
+        expect(callback).toHaveBeenCalledOnce();
     });
 
     it('delivers resize triggers to observed observers and stops after disconnect', () => {

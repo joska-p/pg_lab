@@ -189,7 +189,7 @@ describe('GlazeCanvas', () => {
 
         render(<Harness showCanvas onError={onError} />);
 
-        expect(onError).toHaveBeenCalledTimes(1);
+        expect(onError).toHaveBeenCalledOnce();
         expect(onError.mock.calls[0]?.[0]).toMatchObject({
             message: expect.stringMatching(/WebGL2/u),
         });
@@ -216,7 +216,7 @@ describe('GlazeCanvas', () => {
                 </GlazeProvider>,
             );
 
-            expect(onError).toHaveBeenCalledTimes(1);
+            expect(onError).toHaveBeenCalledOnce();
             expect(onError.mock.calls[0]?.[0]).toMatchObject({ phase: 'setup' });
             expect(store?.get()).toBeNull();
             expect(screen.getByText('idle')).toBeTruthy();
@@ -403,7 +403,7 @@ describe('GlazeCanvas', () => {
         currentEngine.subscribeFrame(currentFrame);
         frames.runNext(0);
         expect(staleFrame).not.toHaveBeenCalled();
-        expect(currentFrame).toHaveBeenCalledTimes(1);
+        expect(currentFrame).toHaveBeenCalledOnce();
     });
 
     it('ends an active stroke without re-pressing the retained pointer on recreation', () => {
@@ -459,7 +459,7 @@ describe('GlazeCanvas', () => {
         act(() => {
             firstCanvas?.dispatchEvent(new Event('webglcontextlost', { cancelable: true }));
         });
-        expect(onError).toHaveBeenCalledTimes(1);
+        expect(onError).toHaveBeenCalledOnce();
         expect(onError.mock.calls[0]?.[0]).toMatchObject({ phase: 'context-loss' });
         expect(publishedEngine).toBeNull();
         expect(screen.getByText('idle')).toBeTruthy();
@@ -469,7 +469,7 @@ describe('GlazeCanvas', () => {
             firstCanvas?.dispatchEvent(new Event('webglcontextrestored'));
         });
         expect(publishedEngine).toBeNull();
-        expect(onError).toHaveBeenCalledTimes(1);
+        expect(onError).toHaveBeenCalledOnce();
 
         rerender(canvas(2));
         const replacementEngine = requireEngine(publishedEngine);
@@ -605,7 +605,7 @@ describe('GlazeCanvas fault routing (#23)', () => {
         fail = true;
         frames.runNext(0);
         expect(first).not.toHaveBeenCalled();
-        expect(latest).toHaveBeenCalledTimes(1);
+        expect(latest).toHaveBeenCalledOnce();
         expect(latest.mock.calls[0]?.[0]).toMatchObject({ phase: 'frame' });
     });
 });

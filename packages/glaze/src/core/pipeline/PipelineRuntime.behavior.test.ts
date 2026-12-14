@@ -463,7 +463,7 @@ describe('PipelineRuntime execution', () => {
 
         mock.draws.length = 0;
         runtime.reset();
-        expect(onInvalidate).toHaveBeenCalledTimes(1);
+        expect(onInvalidate).toHaveBeenCalledOnce();
         runtime.render(0);
         expect(mock.draws.map((draw) => draw.shader)).toEqual(['init-c', 'frame-a', 'frame-d']);
 
@@ -794,11 +794,11 @@ describe('PipelineRuntime execution', () => {
 
         uniforms.set('uValue', 1);
         uniforms.set('uValue', 2, { notify: false });
-        expect(onInvalidate).toHaveBeenCalledTimes(1);
+        expect(onInvalidate).toHaveBeenCalledOnce();
 
         runtime.dispose();
         uniforms.set('uValue', 3);
-        expect(onInvalidate).toHaveBeenCalledTimes(1);
+        expect(onInvalidate).toHaveBeenCalledOnce();
     });
 });
 
@@ -820,7 +820,7 @@ describe('PipelineRuntime resources and lifecycle', () => {
 
         runtime.uploadResource('samples', data, 2, 1);
 
-        expect(onInvalidate).toHaveBeenCalledTimes(1);
+        expect(onInvalidate).toHaveBeenCalledOnce();
         expect(mock.textureUploads.at(-1)).toEqual({
             internalFormat: mock.gl.RG32F,
             width: 2,
@@ -926,7 +926,7 @@ describe('PipelineRuntime resources and lifecycle', () => {
         expect(runtime.resizeCanvasMatchedResources()).toBe(false);
         Object.assign(mock.gl, { drawingBufferWidth: 160, drawingBufferHeight: 90 });
         expect(runtime.resizeCanvasMatchedResources()).toBe(true);
-        expect(onInvalidate).toHaveBeenCalledTimes(1);
+        expect(onInvalidate).toHaveBeenCalledOnce();
         expect(
             mock.textureUploads.slice(-2).map((upload) => [upload.width, upload.height]),
         ).toEqual([

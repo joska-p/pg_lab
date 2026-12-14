@@ -173,11 +173,11 @@ describe('Clock', () => {
 
         clock.pause();
         clock.pause();
-        expect(listener).toHaveBeenCalledTimes(1);
+        expect(listener).toHaveBeenCalledOnce();
 
         clock.setSpeed(Number.NaN);
         clock.setTickInterval(-1);
-        expect(listener).toHaveBeenCalledTimes(1);
+        expect(listener).toHaveBeenCalledOnce();
 
         clock.step(2);
         clock.advance(0);
@@ -225,6 +225,6 @@ describe('Clock', () => {
         clock.subscribe(listener);
         unsubscribeFirst();
         clock.play();
-        expect(listener).toHaveBeenCalledTimes(1);
+        expect(listener).toHaveBeenCalledOnce();
     });
 });

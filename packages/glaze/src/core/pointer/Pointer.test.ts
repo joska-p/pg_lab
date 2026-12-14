@@ -54,9 +54,9 @@ describe('Pointer', () => {
         const unsubscribe = pointer.subscribe(listener);
 
         pointer.move({ x: 0, y: 0 });
-        expect(listener).toHaveBeenCalledTimes(1);
+        expect(listener).toHaveBeenCalledOnce();
         pointer.move({ x: 0, y: 0 });
-        expect(listener).toHaveBeenCalledTimes(1);
+        expect(listener).toHaveBeenCalledOnce();
 
         pointer.move({ x: 1, y: 0 });
         expect(listener).toHaveBeenCalledTimes(2);

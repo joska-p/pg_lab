@@ -30,14 +30,14 @@ describe('InputManager', () => {
         canvas.dispatchEvent(new PointerEvent('pointerleave', { pointerId: 1 }));
         canvas.dispatchEvent(new PointerEvent('lostpointercapture', { pointerId: 1 }));
 
-        expect(onWheel).toHaveBeenCalledTimes(1);
-        expect(onDown).toHaveBeenCalledTimes(1);
-        expect(onMove).toHaveBeenCalledTimes(1);
+        expect(onWheel).toHaveBeenCalledOnce();
+        expect(onDown).toHaveBeenCalledOnce();
+        expect(onMove).toHaveBeenCalledOnce();
         expect(onUp).toHaveBeenCalledTimes(4);
 
         unsubscribeWheel();
         canvas.dispatchEvent(new WheelEvent('wheel', { deltaY: 1 }));
-        expect(onWheel).toHaveBeenCalledTimes(1);
+        expect(onWheel).toHaveBeenCalledOnce();
 
         manager.dispose();
     });
