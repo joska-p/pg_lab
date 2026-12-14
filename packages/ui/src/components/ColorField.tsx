@@ -32,7 +32,7 @@ function asHex(value: string) {
     if (!match) {
         return DEFAULT_HEX;
     }
-    const hex = match.groups?.hex;
+    const hex = match.groups?.['hex'];
     if (hex === undefined) {
         // Ce cas est impossible avec cette regex (groupe de capture obligatoire),
         // mais le type system l'exige : on rend la valeur telle quelle.

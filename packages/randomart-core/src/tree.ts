@@ -184,14 +184,14 @@ function readNode(value: unknown, path: string, depth: number, counter: { nodes:
     const record = readRecord(value, path);
     readFields(record, ['op', 'params', 'in'], path);
 
-    const op = record.op;
+    const op = record['op'];
     if (!isOpName(op)) {
         throw new RandomArtError(`Expression invalid at ${path}: unknown operator ${String(op)}`);
     }
-    const params = readParams(op, record.params, path);
+    const params = readParams(op, record['params'], path);
     const { arity } = getOp(op);
 
-    const raw = record.in;
+    const raw = record['in'];
     if (raw === undefined) {
         if (arity > 0) {
             throw new RandomArtError(
@@ -303,7 +303,7 @@ export function deserialize(data: unknown): Expression {
     const record = readRecord(data, 'expression');
     readFields(record, ['version', 'r', 'g', 'b'], 'expression');
 
-    const version = record.version;
+    const version = record['version'];
     if (version !== EXPRESSION_VERSION) {
         throw new RandomArtError(
             `Expression invalid: version mismatch — expected ${EXPRESSION_VERSION}, got ${String(version)}`,
@@ -314,5 +314,9 @@ export function deserialize(data: unknown): Expression {
     const read = (value: unknown, path: string, depth: number): Node =>
         readNode(value, path, depth, counter);
 
-    return createExpression(read(record.r, 'r', 1), read(record.g, 'g', 1), read(record.b, 'b', 1));
+    return createExpression(
+        read(record['r'], 'r', 1),
+        read(record['g'], 'g', 1),
+        read(record['b'], 'b', 1),
+    );
 }

@@ -23,11 +23,11 @@ describe('formFactors', () => {
         for (const row of FF_DATA) {
             expect(row).toHaveLength(9);
         }
-        expect(FF.C).toBe(FF_DATA[5]);
+        expect(FF['C']).toBe(FF_DATA[5]);
     });
 
     it('builds a 128-entry lookup table per element', () => {
-        expect(FF_TBL.C).toHaveLength(FF_N);
+        expect(FF_TBL['C']).toHaveLength(FF_N);
         expect(Object.keys(FF_TBL)).toHaveLength(54);
     });
 
@@ -46,7 +46,7 @@ describe('formFactors', () => {
     });
 
     it('clamps q outside [Q_MIN, Q_MAX] to the table edges', () => {
-        const tblC = FF_TBL.C;
+        const tblC = FF_TBL['C'];
         if (!tblC) {
             throw new Error('formFactors.test: missing LUT for element "C"');
         }

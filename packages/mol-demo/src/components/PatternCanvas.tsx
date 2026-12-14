@@ -139,7 +139,7 @@ function uploadAtomFormFactorUniforms(
     uniforms: UniformMap,
     molecule: Molecule,
 ): void {
-    gl.uniform1i(uniformLoc(uniforms.uNatoms), molecule.atoms.length);
+    gl.uniform1i(uniformLoc(uniforms['uNatoms']), molecule.atoms.length);
     for (let i = 0; i < molecule.atoms.length; i++) {
         const el = molecule.atoms[i];
         if (!el) {
@@ -330,9 +330,9 @@ function createGpuBackend(
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
 
-        gl.uniform1i(uniformLoc(uniforms.uLUT), 0);
-        gl.uniform1f(uniformLoc(uniforms.uQmin), Q_MIN);
-        gl.uniform1f(uniformLoc(uniforms.uQmax), Q_MAX);
+        gl.uniform1i(uniformLoc(uniforms['uLUT']), 0);
+        gl.uniform1f(uniformLoc(uniforms['uQmin']), Q_MIN);
+        gl.uniform1f(uniformLoc(uniforms['uQmax']), Q_MAX);
 
         return { program, lutTexture };
     } catch (error) {
@@ -600,8 +600,8 @@ export function PatternCanvas({ viewerRef }: { viewerRef: ViewerRef }) {
                 gl.clearColor(0, 0, 0, 0);
                 gl.clear(gl.COLOR_BUFFER_BIT);
 
-                gl.uniform2f(uniformLoc(uniforms.uResolution), width, height);
-                gl.uniform1f(uniformLoc(uniforms.uNorm), intensityNorm);
+                gl.uniform2f(uniformLoc(uniforms['uResolution']), width, height);
+                gl.uniform1f(uniformLoc(uniforms['uNorm']), intensityNorm);
 
                 for (let i = 0; i < projectedAtoms.length; i++) {
                     const atom = projectedAtoms[i];

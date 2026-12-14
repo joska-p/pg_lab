@@ -59,8 +59,8 @@ function segments(d: string): [Pt, Pt][] {
     };
 
     for (const match of d.matchAll(/(?<cmd>[MLQZ])(?<args>[^MLQZ]*)/gu)) {
-        const cmd = match.groups?.cmd;
-        const args = match.groups?.args ?? '';
+        const cmd = match.groups?.['cmd'];
+        const args = match.groups?.['args'] ?? '';
         const [x1 = 0, y1 = 0, x2 = 0, y2 = 0] = (args.match(/-?\d*\.?\d+/gu) ?? []).map(Number);
         if (cmd === 'M') {
             cur = toFont(x1, y1);

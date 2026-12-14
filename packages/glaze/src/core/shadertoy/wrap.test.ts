@@ -51,7 +51,7 @@ describe('wrapShadertoyFragment GLSL compilation', () => {
     };
 
     if (!checkAvailable()) {
-        if (process.env.CI) {
+        if (process.env['CI']) {
             throw new Error(
                 'glslangValidator is unavailable in CI. Install glslang-tools in the workflow so E3 suites run.',
             );

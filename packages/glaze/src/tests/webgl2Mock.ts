@@ -263,10 +263,10 @@ export function createMockWebGl2(options: MockWebGlOptions = {}): MockWebGl2 {
         const declaration =
             /uniform\s+(?<glslType>\w+)\s+(?<name>\w+)\s*(?:\[\s*(?<arraySize>\d+)\s*\])?\s*;/gu;
         for (const match of fragmentSource.matchAll(declaration)) {
-            const glslType = match.groups?.glslType;
-            const name = match.groups?.name;
-            const isArray = match.groups?.arraySize !== undefined;
-            const arraySize = match.groups?.arraySize ? Number(match.groups.arraySize) : 1;
+            const glslType = match.groups?.['glslType'];
+            const name = match.groups?.['name'];
+            const isArray = match.groups?.['arraySize'] !== undefined;
+            const arraySize = match.groups?.['arraySize'] ? Number(match.groups?.['arraySize']) : 1;
             const type = glslType ? uniformTypeFor(glslType) : null;
             if (!name || !glslType) {
                 continue;

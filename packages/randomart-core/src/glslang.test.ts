@@ -23,7 +23,7 @@ describe('glslangValidator', () => {
     const hasGlslang = checkAvailable();
 
     if (!hasGlslang) {
-        if (process.env.CI) {
+        if (process.env['CI']) {
             // E3 suites must never silently skip in CI.
             throw new Error(
                 'glslangValidator is unavailable in CI. Install glslang-tools in the workflow so E3 suites run.',

@@ -31,7 +31,7 @@ const checkAvailable = () => {
 
 const available = checkAvailable();
 
-if (!available && process.env.CI) {
+if (!available && process.env['CI']) {
     // E3 suites must never silently skip in CI.
     throw new Error(
         'glslangValidator is unavailable in CI. Install glslang-tools in the workflow so E3 suites run.',

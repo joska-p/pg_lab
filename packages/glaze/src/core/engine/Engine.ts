@@ -110,18 +110,18 @@ function createFrameEnvironment(context: FrameContext): Record<string, UniformVa
     };
 
     if (context.view) {
-        environment.uViewCenter = [context.view.center.x, context.view.center.y];
-        environment.uViewZoom = context.view.zoom;
+        environment['uViewCenter'] = [context.view.center.x, context.view.center.y];
+        environment['uViewZoom'] = context.view.zoom;
     }
 
     if (context.pointer) {
-        environment.uPointerPosition = [context.pointer.position.x, context.pointer.position.y];
-        environment.uPointerPreviousPosition = [
+        environment['uPointerPosition'] = [context.pointer.position.x, context.pointer.position.y];
+        environment['uPointerPreviousPosition'] = [
             context.pointer.previousPosition.x,
             context.pointer.previousPosition.y,
         ];
-        environment.uPointerPressed = context.pointer.pressed ? 1 : 0;
-        environment.uPointerPresent = context.pointer.present ? 1 : 0;
+        environment['uPointerPressed'] = context.pointer.pressed ? 1 : 0;
+        environment['uPointerPresent'] = context.pointer.present ? 1 : 0;
     }
 
     return environment;

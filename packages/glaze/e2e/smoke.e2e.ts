@@ -108,14 +108,16 @@ test.describe('E4 harness smoke', () => {
         await page.evaluate(() => {
             document.querySelector('canvas')?.addEventListener('webglcontextlost', (event) => {
                 event.preventDefault();
-                document.body.dataset.e4ContextLostHandled = 'true';
+                document.body.dataset['e4ContextLostHandled'] = 'true';
             });
         });
 
         expect(await loseWebGlContext(page)).toBe(true);
         await expect.poll(() => isContextLost(page)).toBe(true);
         await expect
-            .poll(() => page.evaluate(() => document.body.dataset.e4ContextLostHandled === 'true'))
+            .poll(() =>
+                page.evaluate(() => document.body.dataset['e4ContextLostHandled'] === 'true'),
+            )
             .toBe(true);
 
         await restoreWebGlContext(page);

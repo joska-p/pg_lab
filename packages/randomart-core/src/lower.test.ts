@@ -48,8 +48,8 @@ describe('lower', () => {
 
         const xVertices = vertexSteps(steps).filter((v) => v.op === 'x');
         expect(xVertices).toHaveLength(2);
-        expect(defined(xVertices[0], 'x vertex').params.amp).toBe(0.1);
-        expect(defined(xVertices[1], 'x vertex').params.amp).toBe(0.2);
+        expect(defined(xVertices[0], 'x vertex').params['amp']).toBe(0.1);
+        expect(defined(xVertices[1], 'x vertex').params['amp']).toBe(0.2);
         expect(usages.get(defined(xVertices[0], 'x vertex').id)).toBe(1);
         expect(usages.get(defined(xVertices[1], 'x vertex').id)).toBe(1);
     });
