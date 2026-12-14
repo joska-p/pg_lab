@@ -230,6 +230,10 @@ const baseLint = {
         'typescript/dot-notation': 'error',
         'typescript/switch-exhaustiveness-check': 'error',
 
+        // Concise arrow callbacks are the prevailing idiom for events, cleanup
+        // and tests; braces would add noise without changing their void contracts.
+        'typescript/no-confusing-void-expression': 'off',
+
         // Deep `Readonly<T>` propagation across engine, DOM and React callbacks
         // would churn public signatures without preventing implementation mutation.
         'typescript/prefer-readonly-parameter-types': 'off',
