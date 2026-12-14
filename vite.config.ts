@@ -194,6 +194,12 @@ const reactLint = {
         'react/error-boundaries': 'error',
         'react/exhaustive-deps': 'warn',
         'react/globals': 'error',
+
+        // Redundant with `react/rules-of-hooks` (already error; upstream ships
+        // this one disabled for that reason) and it misreads WebGL
+        // `gl.useProgram` as a hook.
+        'react/hooks': 'off',
+
         'react/immutability': 'error',
         'react/incompatible-library': 'warn',
         'react/invariant': 'error',
