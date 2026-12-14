@@ -393,6 +393,10 @@ const baseLint = {
         // optional UI results); TS already distinguishes missing from null.
         'eslint/no-undefined': 'off',
 
+        // `== null` / `!= null` are already banned by `eslint/eqeqeq: 'error'`
+        // above, so `no-eq-null` adds nothing further.
+        'eslint/no-eq-null': 'off',
+
         // Graphics loops (pixel manipulation, geometry steps) rely on `++`;
         // rewriting to `for...of` would split iteration from the index math.
         'eslint/no-plusplus': 'off',
