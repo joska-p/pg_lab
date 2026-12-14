@@ -793,6 +793,10 @@ const baseLint = {
         // (golden presets, shader compiles); the color loop batches
         // three expects per case on purpose.
         'vitest/prefer-each': 'off',
+
+        // `toBeDefined()` states presence directly instead of asserting
+        // a non-match against `undefined`; the sole hit converted.
+        'vitest/prefer-to-be': 'error',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 

@@ -493,7 +493,7 @@ describe('PipelineRuntime execution', () => {
         const firstTarget = firstDraw?.targetTextureId;
         const firstRead = firstDraw?.textureUnitIds.get(0);
         expect(firstTarget).not.toBeNull();
-        expect(firstRead).not.toBeUndefined();
+        expect(firstRead).toBeDefined();
         expect(firstTarget).not.toBe(firstRead);
         expect(secondDraw?.targetTextureId).toBe(firstRead);
         expect(secondDraw?.textureUnitIds.get(0)).toBe(firstTarget);
