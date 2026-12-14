@@ -555,6 +555,13 @@ const baseLint = {
         // need widened `| undefined` locals. Declare-then-assign is
         // flow-checked by TypeScript.
         'eslint/init-declarations': 'off',
+
+        // Style — import/export rules (#43)
+
+        // Directly contradicts the named-export convention:
+        // `import/no-default-export` (error above) already bans the
+        // alternative this rule would force on all 1,106 hits.
+        'import/no-named-export': 'off',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
