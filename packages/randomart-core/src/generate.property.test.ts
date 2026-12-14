@@ -29,6 +29,10 @@ function countNodes(node: Node): number {
     return 1 + node.inputs.reduce((total, child) => total + countNodes(child), 0);
 }
 
+function depthOf(node: Node): number {
+    return 1 + Math.max(0, ...node.inputs.map(depthOf));
+}
+
 function eachNode(node: Node, visit: (node: Node) => void): void {
     visit(node);
     for (const child of node.inputs) {
@@ -230,10 +234,6 @@ describe('property-based tests', () => {
                 const rng = createRng(seedOf(seedInt));
                 const grammar = drawGrammar(rng);
                 const expression = generate(grammar, seedOf(seedInt + 1));
-
-                function depthOf(node: Node): number {
-                    return 1 + Math.max(0, ...node.inputs.map(depthOf));
-                }
 
                 for (const channel of [expression.r, expression.g, expression.b]) {
                     const d = depthOf(channel);

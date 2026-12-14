@@ -67,6 +67,11 @@ const baseLint = {
         'unicorn/prefer-spread': 'error',
         'unicorn/prefer-optional-catch-binding': 'error',
 
+        // A function that captures nothing from its parent scope is recreated
+        // for nothing on every call or render, and yields an unstable prop
+        // identity. Hoist it to module scope instead.
+        'unicorn/consistent-function-scoping': 'error',
+
         // Keep expressions shallow.
         'unicorn/no-nested-ternary': 'error',
 

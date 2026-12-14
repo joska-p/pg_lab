@@ -12,6 +12,10 @@ import { EndpointView } from './views/EndpointView';
 
 const CANVAS_SIZE = 200;
 
+function handleParamChange(id: string, key: string, value: number) {
+    setParamValues({ [`${id}:${key}`]: value });
+}
+
 function Scene() {
     const activeEndpointId = useActiveEndPointId();
     const sourceData = useSourceData();
@@ -30,10 +34,6 @@ function Scene() {
             cancelled = true;
         };
     }, []);
-
-    function handleParamChange(id: string, key: string, value: number) {
-        setParamValues({ [`${id}:${key}`]: value });
-    }
 
     return (
         <EndpointView

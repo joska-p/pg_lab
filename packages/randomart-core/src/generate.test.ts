@@ -34,6 +34,11 @@ function countNodes(node: Node): number {
     return 1 + node.inputs.reduce((total, child) => total + countNodes(child), 0);
 }
 
+function drawAll(min: number, max: number, step: number): readonly number[] {
+    const rng = createRng(seedOf(1234));
+    return Array.from({ length: 200 }, () => drawStepped(rng, min, max, step));
+}
+
 function eachNode(node: Node, visit: (node: Node) => void): void {
     visit(node);
     for (const child of node.inputs) {
@@ -143,11 +148,6 @@ describe('generate', () => {
 });
 
 describe('drawStepped', () => {
-    function drawAll(min: number, max: number, step: number): readonly number[] {
-        const rng = createRng(seedOf(1234));
-        return Array.from({ length: 200 }, () => drawStepped(rng, min, max, step));
-    }
-
     it('reaches the top level of an exact grid despite floating-point error', () => {
         const values = new Set(drawAll(0.1, 0.3, 0.1));
         expect([...values].toSorted((a, b) => a - b)).toEqual([0.1, 0.2, 0.3]);

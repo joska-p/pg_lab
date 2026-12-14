@@ -9,11 +9,11 @@ afterEach(() => {
     cleanup();
 });
 
-describe('Checkbox', () => {
-    function box(): HTMLInputElement {
-        return screen.getByRole<HTMLInputElement>('checkbox');
-    }
+function box(): HTMLInputElement {
+    return screen.getByRole<HTMLInputElement>('checkbox');
+}
 
+describe('Checkbox', () => {
     it('rend une case à cocher native associée à son label', () => {
         render(<Checkbox label="MSAA 4x" />);
 

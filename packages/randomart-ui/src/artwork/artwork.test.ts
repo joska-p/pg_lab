@@ -12,6 +12,14 @@ import { resolveIntents } from './intents';
 const PRESET = getGrammarPreset('default');
 const CURRENT = { grammar: PRESET.grammar, seed: createSeed('1'), space: PRESET.space };
 
+function formulas(artwork: ReturnType<typeof buildArtwork>) {
+    return {
+        r: formatFormula(artwork.expression.r),
+        g: formatFormula(artwork.expression.g),
+        b: formatFormula(artwork.expression.b),
+    };
+}
+
 describe('resolveIntents', () => {
     it('folds two edits from the same frame without losing either', () => {
         const { draft, errors } = resolveIntents(CURRENT, [
@@ -78,12 +86,6 @@ describe('isSameDraft', () => {
 });
 
 describe('buildArtwork', () => {
-    const formulas = (artwork: ReturnType<typeof buildArtwork>) => ({
-        r: formatFormula(artwork.expression.r),
-        g: formatFormula(artwork.expression.g),
-        b: formatFormula(artwork.expression.b),
-    });
-
     it('keeps the expression and changes only the shader when the space changes', () => {
         const seed = createSeed('space-test');
         const first = buildArtwork(PRESET.grammar, seed, 'srgb');

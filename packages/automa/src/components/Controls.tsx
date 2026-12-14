@@ -20,6 +20,10 @@ const EDGES_OPTIONS = [
     { value: 'clamp', label: 'clamp' },
 ] as const satisfies readonly { value: ResourceWrap; label: string }[];
 
+function handleCellSizeChange(size: number): void {
+    setCellSize(size);
+}
+
 export function Controls() {
     const cellSize = useCellSize();
     const edgeBehaviour = useEdgeBehaviour();
@@ -50,10 +54,6 @@ export function Controls() {
     function handleGridVisibilityChange(isVisible: boolean): void {
         setIsGridVisible(isVisible);
         uniforms.set('uShowGrid', isVisible ? 1 : 0);
-    }
-
-    function handleCellSizeChange(size: number): void {
-        setCellSize(size);
     }
 
     function handleReset(): void {

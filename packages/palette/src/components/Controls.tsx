@@ -11,14 +11,14 @@ import type { Color } from '../core/types';
 import { addPalette, usePaletteBaseColor } from '../stores/paletteStore';
 import { ColorPickerSpaceControls } from './color-picker/ColorPickerSpaceControls';
 
+function handleGeneratePalette(color: Color, ruleId: RulesId) {
+    const palette = generatePalette(color, getRule(ruleId));
+
+    addPalette(palette);
+}
+
 function Controls() {
     const baseColor = usePaletteBaseColor();
-
-    function handleGeneratePalette(color: Color, ruleId: RulesId) {
-        const palette = generatePalette(color, getRule(ruleId));
-
-        addPalette(palette);
-    }
 
     return (
         <ControlPanel>

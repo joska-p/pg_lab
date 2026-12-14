@@ -10,6 +10,11 @@ afterEach(() => {
     vi.unstubAllGlobals();
 });
 
+function createTarget(): { canvas: HTMLCanvasElement; pointer: PointerSimulation } {
+    const pointer = installCanvas(createMockWebGl2().gl).pointer;
+    return { canvas: document.createElement('canvas'), pointer };
+}
+
 describe('mock WebGL2 fault injection', () => {
     it('throws a one-shot fault at the next named GL call and records the attempt', () => {
         const mock = createMockWebGl2();
@@ -182,11 +187,6 @@ describe('mock canvas environment', () => {
 });
 
 describe('mock pointer simulation', () => {
-    function createTarget(): { canvas: HTMLCanvasElement; pointer: PointerSimulation } {
-        const pointer = installCanvas(createMockWebGl2().gl).pointer;
-        return { canvas: document.createElement('canvas'), pointer };
-    }
-
     it('dispatches pointer events with active-pointer defaults', () => {
         const { canvas, pointer } = createTarget();
         canvas.addEventListener('pointerdown', (event) => {

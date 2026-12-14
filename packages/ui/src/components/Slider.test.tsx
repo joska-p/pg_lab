@@ -9,11 +9,11 @@ afterEach(() => {
     cleanup();
 });
 
-describe('Slider', () => {
-    function range(): HTMLInputElement {
-        return screen.getByRole<HTMLInputElement>('slider');
-    }
+function range(): HTMLInputElement {
+    return screen.getByRole<HTMLInputElement>('slider');
+}
 
+describe('Slider', () => {
     it('rend un <input type="range"> natif relié à son label et à son output', () => {
         render(<Slider label="Gain" min={0} max={100} onValueChange={vi.fn<() => void>()} />);
 

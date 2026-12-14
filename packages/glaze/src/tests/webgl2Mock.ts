@@ -541,6 +541,26 @@ export interface CanvasHarness {
 
 const DEFAULT_POINTER_ID = 1;
 
+function dispatchPointer(
+    target: Element,
+    type: string,
+    options: PointerEventOptions,
+    overrides: PointerEventInit = {},
+): PointerEvent {
+    const event = new PointerEvent(type, {
+        pointerId: options.pointerId ?? DEFAULT_POINTER_ID,
+        button: options.button ?? 0,
+        clientX: options.clientX ?? 0,
+        clientY: options.clientY ?? 0,
+        isPrimary: options.isPrimary ?? true,
+        bubbles: true,
+        cancelable: true,
+        ...overrides,
+    });
+    target.dispatchEvent(event);
+    return event;
+}
+
 export function installCanvas(
     gl: WebGL2RenderingContext | null,
     rect: { width: number; height: number } = { width: 200, height: 100 },
@@ -633,26 +653,6 @@ export function installCanvas(
     }
 
     vi.stubGlobal('ResizeObserver', createMockResizeObserver);
-
-    function dispatchPointer(
-        target: Element,
-        type: string,
-        options: PointerEventOptions,
-        overrides: PointerEventInit = {},
-    ): PointerEvent {
-        const event = new PointerEvent(type, {
-            pointerId: options.pointerId ?? DEFAULT_POINTER_ID,
-            button: options.button ?? 0,
-            clientX: options.clientX ?? 0,
-            clientY: options.clientY ?? 0,
-            isPrimary: options.isPrimary ?? true,
-            bubbles: true,
-            cancelable: true,
-            ...overrides,
-        });
-        target.dispatchEvent(event);
-        return event;
-    }
 
     const pointer: PointerSimulation = {
         press: (target, options = {}) => dispatchPointer(target, 'pointerdown', options),

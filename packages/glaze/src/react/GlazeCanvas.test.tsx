@@ -32,6 +32,9 @@ const REVISION_PIPELINE: PipelineDescription = {
     ],
 };
 
+/** Stable identity on purpose: the test proves a stable `frameUniforms` prop spares the engine. */
+const stableFrameUniforms = () => ({ uRevision: 1 });
+
 function requireEngine(engine: Engine | null): Engine {
     if (!engine) {
         throw new Error('Expected a published Engine.');
@@ -498,7 +501,6 @@ describe('GlazeCanvas', () => {
         vi.stubGlobal('devicePixelRatio', 1);
         const frames = installAnimationFrames();
         installCanvas(createMockWebGl2().gl);
-        const frameUniforms = () => ({ uRevision: 1 });
         const firstOnError = vi.fn<(error: Error) => void>();
         const latestOnError = vi.fn<(error: Error) => void>();
         let publishedEngine: Engine | null = null;
@@ -508,7 +510,7 @@ describe('GlazeCanvas', () => {
                 showCanvas={true}
                 clock={null}
                 pipeline={REVISION_PIPELINE}
-                frameUniforms={frameUniforms}
+                frameUniforms={stableFrameUniforms}
                 onError={firstOnError}
                 onEngine={captureEngine}
                 className="first"
@@ -522,7 +524,7 @@ describe('GlazeCanvas', () => {
                 showCanvas={true}
                 clock={null}
                 pipeline={REVISION_PIPELINE}
-                frameUniforms={frameUniforms}
+                frameUniforms={stableFrameUniforms}
                 onError={latestOnError}
                 onEngine={captureEngine}
                 className="latest"
