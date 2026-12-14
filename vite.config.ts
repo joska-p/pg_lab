@@ -1022,6 +1022,12 @@ const reactLint = {
         // checks the spread shapes, so forbidding these props breaks the
         // forwarding pattern for no gain.
         'react/forbid-component-props': 'off',
+
+        // Bans more than one component per file; the repo already keeps
+        // related components together (doc views, test doubles, scenario
+        // helpers), and conventions do not prescribe one component per
+        // file — splitting them would scatter single-owner units.
+        'react/no-multi-comp': 'off',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
