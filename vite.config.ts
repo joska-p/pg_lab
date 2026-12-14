@@ -275,6 +275,11 @@ const baseLint = {
         // safety, so this rule is deliberately not enforced.
         'typescript/explicit-module-boundary-types': 'off',
 
+        // Overlaps with `explicit-module-boundary-types` above; enforcing it on
+        // every internal function as well would churn ~600 signatures for the
+        // same boundary policy. One owner only.
+        'typescript/explicit-function-return-type': 'off',
+
         // Optional UI strings, timer IDs and runtime WebGL results use idiomatic
         // truthiness guards; universal explicit comparisons would obscure them.
         'typescript/strict-boolean-expressions': 'off',
