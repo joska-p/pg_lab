@@ -242,6 +242,7 @@ const baseLint = {
         // boundaries and are narrowed before use; any assignment would skip that.
         'typescript/no-unsafe-assignment': 'error',
         'typescript/no-unsafe-return': 'error',
+        'typescript/no-unsafe-member-access': 'error',
 
         // Concise arrow callbacks are the prevailing idiom for events, cleanup
         // and tests; braces would add noise without changing their void contracts.

@@ -56,6 +56,14 @@ function collectTargets(value, into) {
     return into;
 }
 
+/**
+ * @param {unknown} value
+ * @returns {unknown}
+ */
+function exportsOf(value) {
+    return typeof value === 'object' && value !== null && 'exports' in value ? value.exports : {};
+}
+
 function publicPatterns() {
     const patterns = [];
     const root = path.join(__dirname, PACKAGES_ROOT);
@@ -68,7 +76,7 @@ function publicPatterns() {
             continue;
         }
         const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
-        for (const target of collectTargets(manifest.exports ?? {}, [])) {
+        for (const target of collectTargets(exportsOf(manifest) ?? {}, [])) {
             patterns.push(targetToPattern(entry.name, target));
         }
     }

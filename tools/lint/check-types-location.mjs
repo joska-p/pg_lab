@@ -58,6 +58,13 @@ for (const file of files) {
     }
 }
 
+/**
+ * @param {unknown} value
+ * @returns {unknown}
+ */
+const exportsOf = (value) =>
+    typeof value === 'object' && value !== null && 'exports' in value ? value.exports : {};
+
 // Un types.ts declare tel quel dans les `exports` est une API publique.
 /**
  * @param {string} target
@@ -66,9 +73,8 @@ for (const file of files) {
 const isExported = (target) => {
     const manifest = path.join(packageOf(target), 'package.json');
     const inside = path.relative(packageOf(target), target).split(path.sep).join('/');
-    return JSON.stringify(JSON.parse(readFileSync(manifest, 'utf8')).exports ?? {}).includes(
-        `"./${inside}"`,
-    );
+    const exportsValue = exportsOf(JSON.parse(readFileSync(manifest, 'utf8')));
+    return JSON.stringify(exportsValue ?? {}).includes(`"./${inside}"`);
 };
 
 for (const [target, importers] of consumers) {
