@@ -515,6 +515,11 @@ const baseLint = {
         // below); this rule would re-sort members a second way and
         // fight the formatter's output on ~802 import blocks.
         'eslint/sort-imports': 'off',
+
+        // A ternary is the expression idiom for a two-way value pick;
+        // banning it forces `let` + statement or helper extraction.
+        // Nesting is already capped by `unicorn/no-nested-ternary`.
+        'eslint/no-ternary': 'off',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
