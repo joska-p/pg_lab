@@ -248,6 +248,11 @@ const baseLint = {
         // forbidding it would churn ~140 sites without preventing bugs.
         'oxc/no-rest-spread-properties': 'off',
 
+        // `async`/`await` is the native I/O idiom (workers, e2e harness,
+        // image loaders); forbidding it would churn ~78 sites without
+        // preventing bugs.
+        'oxc/no-async-await': 'off',
+
         'typescript/no-explicit-any': 'error',
         'typescript/no-require-imports': 'error',
 
