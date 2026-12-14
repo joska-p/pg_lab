@@ -707,6 +707,16 @@ const baseLint = {
         // actually return (`!== -1` = found); the sole hit is the
         // engine unsubscribe path, where the index is then spliced.
         'unicorn/consistent-existence-index-check': 'error',
+
+        // ─────────────────────────────────────────────
+        // Style — Vitest rules (#46)
+        // ─────────────────────────────────────────────
+
+        // The padding trio overlaps; blank-line ownership stays at
+        // test-block level only (`padding-around-test-blocks` below).
+        // 522 inserted blank lines across 56 test files is formatting
+        // churn the dense house style does not need.
+        'vitest/padding-around-all': 'off',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
