@@ -191,6 +191,10 @@ const baseLint = {
         'typescript/no-unnecessary-type-arguments': 'error',
         'typescript/no-unnecessary-type-assertion': 'error',
 
+        // Type-aware but noisy in WebGL/DOM: null guards after `gl.create*()`
+        // are runtime-necessary though the lib types them as non-null.
+        'typescript/no-unnecessary-condition': 'off',
+
         // A conversion to the expression's own type hides what it already is.
         'typescript/no-unnecessary-type-conversion': 'error',
 
