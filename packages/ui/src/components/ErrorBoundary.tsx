@@ -51,7 +51,10 @@ interface ErrorBoundaryState {
 }
 
 export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
-    override state: ErrorBoundaryState = { error: null, stack: null };
+    constructor(props: ErrorBoundaryProps) {
+        super(props);
+        this.state = { error: null, stack: null };
+    }
 
     static getDerivedStateFromError(error: Error): ErrorBoundaryState {
         return { error, stack: error.stack ?? null };

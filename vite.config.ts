@@ -838,6 +838,12 @@ const reactLint = {
         // convention. The setter is intentionally unused — naming a
         // pair would bind a dead `setX` at every site.
         'react/hook-use-state': 'off',
+
+        // The sole production class component is `ErrorBoundary`,
+        // which now initializes state in its constructor (the
+        // canonical error-boundary shape). The two test doubles keep
+        // a field initializer — see the test override below.
+        'react/state-in-constructor': 'error',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
@@ -958,6 +964,11 @@ export default defineConfig({
                 rules: {
                     // Tests spawn processes and read fixtures via Node builtins.
                     'import/no-nodejs-modules': 'off',
+                    // The glaze error-boundary doubles are minimal copies of
+                    // the production boundary; a field initializer states
+                    // their initial message in one line. Constructor
+                    // boilerplate would obscure the double, not the state.
+                    'react/state-in-constructor': 'off',
                     'eslint/no-new': 'off',
                     // Vitest asymmetric matchers are typed `any`; assigned only
                     // inside expected objects, never propagated as app values.
