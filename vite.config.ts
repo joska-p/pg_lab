@@ -269,6 +269,12 @@ const baseLint = {
         'typescript/dot-notation': 'error',
         'typescript/switch-exhaustiveness-check': 'error',
 
+        // Module boundaries are typed through exported interfaces and registry
+        // contracts (`ExperimentEntryDefinition`, etc.); annotating every
+        // exported function redundantly churns ~350 signatures without adding
+        // safety, so this rule is deliberately not enforced.
+        'typescript/explicit-module-boundary-types': 'off',
+
         // Optional UI strings, timer IDs and runtime WebGL results use idiomatic
         // truthiness guards; universal explicit comparisons would obscure them.
         'typescript/strict-boolean-expressions': 'off',
