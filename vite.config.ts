@@ -422,6 +422,10 @@ const baseLint = {
         // A bare `toFixed()` hides that the tooltip shows whole units; say
         // `toFixed(0)` so the rounding is a stated choice.
         'unicorn/require-number-to-fixed-digits-argument': 'error',
+
+        // Fixed-width mol counts use `slice`; with positive bounds it is
+        // `substring` without the legacy argument-swapping semantics.
+        'unicorn/prefer-string-slice': 'error',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 

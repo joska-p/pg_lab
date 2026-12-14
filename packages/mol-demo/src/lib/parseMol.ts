@@ -40,8 +40,8 @@ export function parseMol(text: string, filename?: string): Molecule {
     }
 
     const counts = lines[ci] ?? '';
-    const natoms = parseInt(counts.substring(0, 3), 10);
-    const nbonds = parseInt(counts.substring(3, 6), 10);
+    const natoms = parseInt(counts.slice(0, 3), 10);
+    const nbonds = parseInt(counts.slice(3, 6), 10);
     if (!natoms || Number.isNaN(natoms)) {
         fail('could not parse atom count');
     }
