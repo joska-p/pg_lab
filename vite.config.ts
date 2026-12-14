@@ -357,6 +357,11 @@ const baseLint = {
         // return value; the 8 hits are all in tools/lint and the root
         // dependency-cruiser config.
         'jsdoc/require-returns-description': 'error',
+
+        // TypeScript return types already state what a function returns; the
+        // 161 hits would add boilerplate `@returns` restating them across
+        // packages. Conventions allow comments only for the why.
+        'jsdoc/require-returns': 'off',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
