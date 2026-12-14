@@ -1028,6 +1028,11 @@ const reactLint = {
         // helpers), and conventions do not prescribe one component per
         // file — splitting them would scatter single-owner units.
         'react/no-multi-comp': 'off',
+
+        // The only hit is `Button`, which already declares `type` (default
+        // `'button'`) as a component prop; the rule only sees literals, so
+        // forcing `type="button"` in the JSX would break the `type` API.
+        'react/button-has-type': 'off',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
