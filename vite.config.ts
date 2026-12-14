@@ -541,6 +541,13 @@ const baseLint = {
         // nested `if`s, which fights `eslint/max-depth` (error above).
         // The 45 hits are early-skip guards in generators/render loops.
         'eslint/no-continue': 'off',
+
+        // Several signatures mirror WebGL/DOM APIs that cannot drop
+        // parameters (the glaze mock's `uniform*` methods), and pixel
+        // kernels take coordinates, buffer and dimensions as separate
+        // honest values. No arbitrary cap (cf. `max-lines` above);
+        // options objects are already preferred at public boundaries.
+        'eslint/max-params': 'off',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
