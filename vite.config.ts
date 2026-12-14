@@ -410,6 +410,10 @@ const baseLint = {
         // `~~x` and `x | 0` hide a truncation; at these sites (color
         // precision, clamped bytes) `Math.trunc` is exact and says so.
         'unicorn/prefer-math-trunc': 'error',
+
+        // A bare callback reference also receives the index and array; wrap
+        // the four sites so only the element reaches the helper.
+        'unicorn/no-array-callback-reference': 'error',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 

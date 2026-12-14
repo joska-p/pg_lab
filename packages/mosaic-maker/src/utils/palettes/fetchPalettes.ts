@@ -67,7 +67,7 @@ async function fetchPalettes(): Promise<Palette[]> {
 
     try {
         const palettesArray = await fetchWithValidation(PALETTE_URL, paletteSchema);
-        const palettes = palettesArray.map(createPalette);
+        const palettes = palettesArray.map((colors) => createPalette(colors));
 
         cachePalettes(palettes);
 

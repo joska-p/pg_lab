@@ -233,7 +233,9 @@ const INTERNAL_SECTIONS: EndpointItem[] = [
 
 const MANIP_GROUPS: EndpointGroup[] = ACCESS_ORDER.map((access) => ({
     label: GROUP_MAP[access],
-    items: ALL_MANIPULATIONS.filter((m) => m.access === access).map(manipToItem),
+    items: ALL_MANIPULATIONS.filter((m) => m.access === access).map((definition) =>
+        manipToItem(definition),
+    ),
 }));
 
 export const ENDPOINT_GROUPS: EndpointGroup[] = [

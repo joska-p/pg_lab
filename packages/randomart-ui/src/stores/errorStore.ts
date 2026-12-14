@@ -27,7 +27,7 @@ export function reportErrors(errors: readonly unknown[]): void {
     if (errors.length === 0) {
         return;
     }
-    store.setState({ actionErrors: errors.map(toError) });
+    store.setState({ actionErrors: errors.map((error) => toError(error)) });
 }
 
 export function reportError(error: unknown): void {

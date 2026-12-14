@@ -267,7 +267,7 @@ function nodeUsesTime(node: Node): boolean {
 
 /** True when the tree reads `u_phase` for at least one node. */
 export function usesTime(expression: Expression): boolean {
-    return [expression.r, expression.g, expression.b].some(nodeUsesTime);
+    return [expression.r, expression.g, expression.b].some((node) => nodeUsesTime(node));
 }
 
 function sameNode(a: Node, b: Node): boolean {
