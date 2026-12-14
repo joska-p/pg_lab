@@ -362,6 +362,11 @@ const baseLint = {
         // 161 hits would add boilerplate `@returns` restating them across
         // packages. Conventions allow comments only for the why.
         'jsdoc/require-returns': 'off',
+
+        // TypeScript parameter types already state each parameter's contract;
+        // the 145 hits would add boilerplate `@param` restating them across
+        // packages. Conventions allow comments only for the why.
+        'jsdoc/require-param': 'off',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
