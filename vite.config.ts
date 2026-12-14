@@ -239,6 +239,11 @@ const baseLint = {
         // ─────────────────────────────────────────────
 
         'oxc/no-const-enum': 'error',
+
+        // Optional chaining is used throughout (engine, DOM, WebGL results);
+        // forbidding it would churn ~240 sites without preventing bugs.
+        'oxc/no-optional-chaining': 'off',
+
         'typescript/no-explicit-any': 'error',
         'typescript/no-require-imports': 'error',
 
