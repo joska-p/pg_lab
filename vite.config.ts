@@ -464,6 +464,12 @@ const baseLint = {
         // types their methods exchange.
         'eslint/max-classes-per-file': 'off',
 
+        // Per-function cyclomatic complexity isn't the right budget here;
+        // the four hits are intentional complex algorithms (histogram-
+        // equalize, glyph banner, mol parser, PatternCanvas). A threshold
+        // would split them at arbitrary points.
+        'eslint/complexity': 'off',
+
         // JSDoc present for type-checking plain JS tooling must describe its
         // params; the 13 hits are all in tools/lint and the root
         // dependency-cruiser config.
