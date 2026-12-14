@@ -537,6 +537,11 @@ const baseLint = {
         // form is clearer for 2D/3D vector math at these sites.
         'unicorn/prefer-modern-math-apis': 'off',
 
+        // `forEach` is used for side-effect loops where `for...of` adds no
+        // benefit (UI render passes, store iteration); banning it churns
+        // call sites without clarity.
+        'unicorn/no-array-for-each': 'off',
+
         // An explicit `undefined` return or initial state says nothing the
         // missing value does not already say; bare returns and argument-free
         // `useState<T | undefined>()` keep the same types.
