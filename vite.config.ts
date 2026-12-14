@@ -751,6 +751,10 @@ const baseLint = {
         // function reference would re-derive titles (and snapshot keys)
         // from `Function.name`, which memo/forwardRef wrappers erase.
         'vitest/prefer-describe-function-title': 'off',
+
+        // Same reasoning as `prefer-to-be-truthy` above: `toBe(false)`
+        // keeps the assertion exact for typed boolean state.
+        'vitest/prefer-to-be-falsy': 'off',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
