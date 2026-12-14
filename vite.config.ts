@@ -698,6 +698,11 @@ const baseLint = {
         // `GlazeFaultError` to satisfy the suffix would churn 44 uses
         // and desync the fault vocabulary.
         'unicorn/custom-error-definition': 'off',
+
+        // `indexOf` results are compared against the `-1` sentinel they
+        // actually return (`!== -1` = found); the sole hit is the
+        // engine unsubscribe path, where the index is then spliced.
+        'unicorn/consistent-existence-index-check': 'error',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 

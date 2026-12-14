@@ -541,7 +541,7 @@ export class Engine {
             }
             if (!this.disposed) {
                 const registrationIndex = this.unsubscribes.indexOf(unbind);
-                if (registrationIndex >= 0) {
+                if (registrationIndex !== -1) {
                     this.unsubscribes.splice(registrationIndex, 1);
                 }
             }
