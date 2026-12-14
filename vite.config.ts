@@ -414,6 +414,10 @@ const baseLint = {
         // A bare callback reference also receives the index and array; wrap
         // the four sites so only the element reaches the helper.
         'unicorn/no-array-callback-reference': 'error',
+
+        // Consecutive `push` calls on the same array are one append split
+        // in two; the glyph banner rules/ticks merge into a single call.
+        'unicorn/prefer-single-call': 'error',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 

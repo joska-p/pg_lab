@@ -111,39 +111,40 @@ export function buildGlyphBanner(
     const startX = Math.round((width - totalRowWidth) / 2);
     const cellY = Math.round(cy - cellSize / 2);
 
-    lines.push({
-        x1: 14,
-        y1: cy,
-        x2: startX - 8,
-        y2: cy,
-        strokeWidth: 0.5,
-        opacity: 0.3,
-    });
-    lines.push({
-        x1: startX + totalRowWidth + 8,
-        y1: cy,
-        x2: width - 14,
-        y2: cy,
-        strokeWidth: 0.5,
-        opacity: 0.3,
-    });
-
-    lines.push({
-        x1: 14,
-        y1: cy - 4,
-        x2: 14,
-        y2: cy + 4,
-        strokeWidth: 0.8,
-        opacity: 0.45,
-    });
-    lines.push({
-        x1: width - 14,
-        y1: cy - 4,
-        x2: width - 14,
-        y2: cy + 4,
-        strokeWidth: 0.8,
-        opacity: 0.45,
-    });
+    lines.push(
+        {
+            x1: 14,
+            y1: cy,
+            x2: startX - 8,
+            y2: cy,
+            strokeWidth: 0.5,
+            opacity: 0.3,
+        },
+        {
+            x1: startX + totalRowWidth + 8,
+            y1: cy,
+            x2: width - 14,
+            y2: cy,
+            strokeWidth: 0.5,
+            opacity: 0.3,
+        },
+        {
+            x1: 14,
+            y1: cy - 4,
+            x2: 14,
+            y2: cy + 4,
+            strokeWidth: 0.8,
+            opacity: 0.45,
+        },
+        {
+            x1: width - 14,
+            y1: cy - 4,
+            x2: width - 14,
+            y2: cy + 4,
+            strokeWidth: 0.8,
+            opacity: 0.45,
+        },
+    );
 
     // --- 3. Single Row of Glyphs (Foreground) ---
     const inset = 5;
