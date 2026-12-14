@@ -585,6 +585,12 @@ const baseLint = {
         // are the `three` and `fast-check` namespaces. Namespace imports
         // stay allowed at those library boundaries.
         'import/no-namespace': 'off',
+
+        // Browser packages must not import Node builtins; the 15 hits are
+        // all Node contexts (tests spawning/reading, e2e harnesses,
+        // tools/config, the `.cjs` config, one tsx build script), which
+        // get targeted `off` overrides below.
+        'import/no-nodejs-modules': 'error',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
@@ -690,6 +696,8 @@ const nodeLint = {
     },
     rules: {
         'no-console': 'off',
+        // Node tooling legitimately imports Node builtins.
+        'import/no-nodejs-modules': 'off',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
@@ -797,6 +805,8 @@ export default defineConfig({
                 // (shader compilation, rollback-on-throw) and the instance is unused.
                 files: ['**/*.test.ts', '**/*.test.tsx'],
                 rules: {
+                    // Tests spawn processes and read fixtures via Node builtins.
+                    'import/no-nodejs-modules': 'off',
                     'eslint/no-new': 'off',
                     // Vitest asymmetric matchers are typed `any`; assigned only
                     // inside expected objects, never propagated as app values.
@@ -812,6 +822,7 @@ export default defineConfig({
                     // JSON.parse returns `any`; this config only reads package exports.
                     'typescript/no-unsafe-assignment': 'off',
                     'typescript/no-require-imports': 'off',
+                    'import/no-nodejs-modules': 'off',
                 },
             },
             {
@@ -819,6 +830,8 @@ export default defineConfig({
                 // must reuse the outer names.
                 files: ['**/e2e/**', '**/*.e2e.ts'],
                 rules: {
+                    // E2e harnesses run in Node (fs/path fixtures, servers).
+                    'import/no-nodejs-modules': 'off',
                     'eslint/no-shadow': 'off',
                     // Playwright evaluate results from dynamically imported
                     // modules are `any`; test-only values are checked after.
@@ -831,6 +844,15 @@ export default defineConfig({
                 files: ['tools/config/defineAppConfig.ts'],
                 rules: {
                     'typescript/no-unsafe-return': 'off',
+                },
+            },
+            {
+                // `buildFont.ts` is a Node build script run via tsx: it has
+                // its own `tsconfig.node.json` include and is excluded from
+                // the app tsconfig, so `node:fs` writes are its purpose.
+                files: ['packages/ui/src/visuals/glyph/buildFont.ts'],
+                rules: {
+                    'import/no-nodejs-modules': 'off',
                 },
             },
         ],
