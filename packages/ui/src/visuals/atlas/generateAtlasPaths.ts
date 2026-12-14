@@ -14,7 +14,8 @@ export interface Paths {
 
 function mulberry32(seed: number) {
     return function random() {
-        let t = (seed += 0x6d2b79f5);
+        seed += 0x6d2b79f5;
+        let t = seed;
 
         t = Math.imul(t ^ (t >>> 15), t | 1);
         t ^= t + Math.imul(t ^ (t >>> 7), t | 61);

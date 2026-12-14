@@ -61,7 +61,8 @@ function segments(d: string): [Pt, Pt][] {
     for (const [, cmd, args = ''] of d.matchAll(/([MLQZ])([^MLQZ]*)/gu)) {
         const [x1 = 0, y1 = 0, x2 = 0, y2 = 0] = (args.match(/-?\d*\.?\d+/gu) ?? []).map(Number);
         if (cmd === 'M') {
-            start = cur = toFont(x1, y1);
+            cur = toFont(x1, y1);
+            start = cur;
         } else if (cmd === 'L') {
             line(toFont(x1, y1));
         } else if (cmd === 'Z') {

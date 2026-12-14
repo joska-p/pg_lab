@@ -461,6 +461,11 @@ const baseLint = {
         // value behind braces; the concise body states it after `=>`.
         // Cleanup blocks with real statements keep theirs.
         'eslint/arrow-body-style': 'error',
+
+        // Chained assignment (`a = b = value`, `let t = (seed += x)`)
+        // hides which binding owns the update; the five RNG/path sites
+        // now assign each name on its own statement, same values.
+        'eslint/no-multi-assign': 'error',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
