@@ -602,6 +602,15 @@ const baseLint = {
         // use plus a separate `export … from`. Types are erased, so
         // there is no runtime import-then-export round trip to remove.
         'unicorn/prefer-export-from': 'off',
+
+        // Style — unicorn rules (#44)
+
+        // The 544 hits are mostly identifiers and fixtures, not
+        // quantities: 320 are the ML dataset's `student_id` timestamps
+        // (`1663053145814`) and most of the rest are test constants.
+        // Grouping them (`1_663_053_145_814`) misreads ids as amounts
+        // and churns data files for no readability gain.
+        'unicorn/numeric-separators-style': 'off',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
