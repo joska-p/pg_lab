@@ -591,6 +591,10 @@ const baseLint = {
         // tools/config, the `.cjs` config, one tsx build script), which
         // get targeted `off` overrides below.
         'import/no-nodejs-modules': 'error',
+
+        // The formatter does not insert this blank line (both hits
+        // survived `fmt`), so lint owns the import/code separation.
+        'import/newline-after-import': 'error',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 

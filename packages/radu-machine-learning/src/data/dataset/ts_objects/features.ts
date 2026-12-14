@@ -1,4 +1,5 @@
 import type { Features } from '../../../core/types';
+
 export const features = {
     featureNames: ['Path Count', 'Point Count'],
     samples: [
