@@ -680,6 +680,12 @@ const baseLint = {
         // the `eslint/no-ternary` off above: ternaries stay allowed,
         // and branchy assignment takes the ternary form.
         'unicorn/prefer-ternary': 'error',
+
+        // The sole hit is deliberate: `throughJson` in randomart-core
+        // `tree.test.ts` tests the real serialize → JSON boundary →
+        // deserialize persistence path. `structuredClone` would stop
+        // testing that boundary, which is the point of the helper.
+        'unicorn/prefer-structured-clone': 'off',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
