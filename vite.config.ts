@@ -35,6 +35,11 @@ const baseLint = {
         // to the next link. Return explicitly, even when the chain is terminal.
         'promise/always-return': 'error',
 
+        // Registry `load` functions return `import()` directly (no await),
+        // so forcing `async` adds nothing; `promise/always-return` covers
+        // actual missing returns on `.then` chains.
+        'typescript/promise-function-async': 'off',
+
         // ─────────────────────────────────────────────
         // Modules / architecture
         // ─────────────────────────────────────────────
