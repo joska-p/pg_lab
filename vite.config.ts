@@ -109,6 +109,9 @@ const baseLint = {
 
         'unicorn/empty-brace-spaces': 'error',
 
+        // Dangling underscores fake private members in JS; keep them banned.
+        'eslint/no-underscore-dangle': 'error',
+
         // ─────────────────────────────────────────────
         // TypeScript — consistency
         // ─────────────────────────────────────────────
