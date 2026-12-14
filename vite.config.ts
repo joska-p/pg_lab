@@ -691,6 +691,13 @@ const baseLint = {
         // instead of counting backslashes; the sole hit is the
         // dependency-cruiser pattern builder (`'\\$&'` → `` `\$&` ``).
         'unicorn/prefer-string-raw': 'error',
+
+        // `GlazeFault` is the domain term (a contained canvas-owned
+        // failure, alongside `GlazeFaultPhase` and `toGlazeFault`), and
+        // its `this.name` already matches the class. Renaming to
+        // `GlazeFaultError` to satisfy the suffix would churn 44 uses
+        // and desync the fault vocabulary.
+        'unicorn/custom-error-definition': 'off',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
