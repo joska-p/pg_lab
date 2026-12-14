@@ -22,6 +22,11 @@ const baseLint = {
         // A bare `new` discards the instance; assign or compare it instead.
         'eslint/no-new': 'error',
 
+        // Redundant with TypeScript: name resolution against the DOM/Node lib
+        // typings already reports every undefined name; configuring globals
+        // would duplicate lib types. Nursery rule, pin to current behavior.
+        'eslint/no-undef': 'off',
+
         // A ternary returning `true`/`false` from an already-boolean condition
         // is just the condition (or its negation): use it directly.
         'eslint/no-unneeded-ternary': 'error',
