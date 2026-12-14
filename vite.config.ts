@@ -380,6 +380,12 @@ const baseLint = {
         // UI scenarios, pixel manipulations). Direction and cycles are
         // already enforced by `import/no-cycle` and dependency-cruiser.
         'import/max-dependencies': 'off',
+
+        // Most hits are assertion helpers and lookup failures where plain
+        // `Error` is the honest signal (unknown resource id, failed test
+        // expectation); `TypeError` claims a type mismatch that did not
+        // happen. The two genuine type checks keep their messages either way.
+        'unicorn/prefer-type-error': 'off',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
