@@ -14,14 +14,18 @@ import { GlazeProvider } from './GlazeProvider.tsx';
 const EMPTY_PIPELINE: PipelineDescription = { passes: [] };
 
 class ErrorBoundary extends Component<{ children: ReactNode }, { message: string | null }> {
-    state = { message: null };
+    override state: { message: string | null } = { message: null };
 
     static getDerivedStateFromError(error: unknown) {
         return { message: error instanceof Error ? error.message : String(error) };
     }
 
-    render() {
-        return this.state.message ? <output>{this.state.message}</output> : this.props.children;
+    override render() {
+        return this.state.message === null ? (
+            this.props.children
+        ) : (
+            <output>{this.state.message || 'Oops.'}</output>
+        );
     }
 }
 
