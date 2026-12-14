@@ -725,6 +725,12 @@ const baseLint = {
         // Would prepend ~444 ceremonial `expect.assertions(n)` calls;
         // test bodies already fail loudly when their assertions do not run.
         'vitest/prefer-expect-assertions': 'off',
+
+        // `toStrictEqual` adds prototype and undefined-key identity the
+        // structural fixtures do not intend (engine objects are class
+        // instances compared to literals); `toEqual` stays the single
+        // deep-equality owner.
+        'vitest/prefer-strict-equal': 'off',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
