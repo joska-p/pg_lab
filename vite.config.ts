@@ -409,6 +409,10 @@ const baseLint = {
         // error reporting); the Node override already keeps it off there.
         'eslint/no-console': 'off',
 
+        // `void` is used to discard promise results intentionally (fire-and-
+        // forget event handlers, non-awaited calls); banning it adds noise.
+        'eslint/no-void': 'off',
+
         // Complements `typescript/require-await`, which misses async
         // functions that merely `return` a promise. Those wrappers (e2e
         // harness over `page.evaluate`) drop `async` instead of adding an
