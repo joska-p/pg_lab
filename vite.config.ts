@@ -19,6 +19,9 @@ const baseLint = {
         // Shadowing hides an outer binding and invites stale reads.
         'eslint/no-shadow': 'error',
 
+        // A bare `new` discards the instance; assign or compare it instead.
+        'eslint/no-new': 'error',
+
         // A `.then` callback that returns nothing silently feeds `undefined`
         // to the next link. Return explicitly, even when the chain is terminal.
         'promise/always-return': 'error',
@@ -340,8 +343,11 @@ export default defineConfig({
             {
                 // Tests need assertion, and identity-only doubles (`{} as Engine`)
                 // are the honest way to test a store that only compares references.
+                // A bare `new` in tests often constructs solely for its side effects
+                // (shader compilation, rollback-on-throw) and the instance is unused.
                 files: ['**/*.test.ts', '**/*.test.tsx'],
                 rules: {
+                    'eslint/no-new': 'off',
                     'typescript/no-unsafe-type-assertion': 'off',
                     'typescript/no-unsafe-class-instance-assignment': 'off',
                 },
