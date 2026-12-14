@@ -9,10 +9,10 @@ type Handler = (event: Record<string, unknown>) => void;
 
 interface FakeElement {
     handlers: Map<string, Set<Handler>>;
-    addEventListener(type: string, fn: Handler): void;
-    removeEventListener(type: string, fn: Handler): void;
-    dispatch(type: string, event: Record<string, unknown>): void;
-    setPointerCapture(pointerId: number): void;
+    addEventListener: (type: string, fn: Handler) => void;
+    removeEventListener: (type: string, fn: Handler) => void;
+    dispatch: (type: string, event: Record<string, unknown>) => void;
+    setPointerCapture: (pointerId: number) => void;
 }
 
 function createFakeElement(): FakeElement {

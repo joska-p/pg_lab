@@ -6,10 +6,10 @@ export interface Canvas2DTarget {
     readonly width: number;
     readonly height: number;
     readonly dpr: number;
-    clear(color?: string): void;
+    clear: (color?: string) => void;
 }
 
 export interface Viz {
     /** Called every frame — the viz pulls from the signal as it needs. */
-    render(signal: Signal, target: Canvas2DTarget): void;
+    render: (signal: Signal, target: Canvas2DTarget) => void;
 }

@@ -175,6 +175,9 @@ const baseLint = {
 
         'import/consistent-type-specifier-style': ['error', 'prefer-top-level'],
 
+        // Prefer property signatures over method signatures for consistent variance.
+        'typescript/method-signature-style': 'error',
+
         // Prefer function types for callable type declarations.
         'typescript/prefer-function-type': 'error',
 

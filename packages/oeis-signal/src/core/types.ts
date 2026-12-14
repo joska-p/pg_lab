@@ -4,9 +4,9 @@ export interface Budget {
 
 /** A stream of the terms of a Sequence, consumed one term at a time. */
 export interface Signal {
-    next(): IteratorResult<number>;
+    next: () => IteratorResult<number>;
 
-    take(count: number): number[];
+    take: (count: number) => number[];
 
     readonly produced: number;
 }
@@ -17,5 +17,5 @@ export interface Sequence {
     readonly name: string;
     readonly description: string;
 
-    createSignal(budget: Budget): Signal;
+    createSignal: (budget: Budget) => Signal;
 }

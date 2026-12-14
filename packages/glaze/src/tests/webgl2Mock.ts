@@ -7,11 +7,11 @@ import { vi } from 'vite-plus/test';
  */
 export interface FaultInjection {
     /** The next call to `name` throws `error` once. */
-    onNextCall(name: string, error?: Error): void;
+    onNextCall: (name: string, error?: Error) => void;
     /** Every call to `name` throws `error` until {@linkcode FaultInjection.clear}. */
-    onEveryCall(name: string, error?: Error): void;
+    onEveryCall: (name: string, error?: Error) => void;
     /** Disarm every armed fault. */
-    clear(): void;
+    clear: () => void;
 }
 
 interface ArmedFault {
@@ -19,7 +19,7 @@ interface ArmedFault {
     readonly isPersistent: boolean;
 }
 
-export function createFaultInjection(): FaultInjection & { take(name: string): Error | null } {
+export function createFaultInjection(): FaultInjection & { take: (name: string) => Error | null } {
     const armed = new Map<string, ArmedFault>();
 
     function arm(name: string, error: Error | undefined, isPersistent: boolean): void {
@@ -450,7 +450,7 @@ export interface FrameHarness {
     readonly faults: FaultInjection;
     readonly pendingCallbackCount: number;
     /** Deliver the oldest pending callback at `timestampMilliseconds`. */
-    runNext(timestampMilliseconds: number): void;
+    runNext: (timestampMilliseconds: number) => void;
 }
 
 export function installAnimationFrames(): FrameHarness {
@@ -509,21 +509,21 @@ export interface WheelEventOptions {
 
 /** Simulated pointer and wheel input dispatched on a target element. */
 export interface PointerSimulation {
-    press(target: Element, options?: PointerEventOptions): PointerEvent;
-    move(target: Element, options?: PointerEventOptions): PointerEvent;
-    release(target: Element, options?: PointerEventOptions): PointerEvent;
+    press: (target: Element, options?: PointerEventOptions) => PointerEvent;
+    move: (target: Element, options?: PointerEventOptions) => PointerEvent;
+    release: (target: Element, options?: PointerEventOptions) => PointerEvent;
     /** Dispatches `pointercancel` with `button: -1`, as real cancellations do. */
-    cancel(target: Element, options?: PointerEventOptions): PointerEvent;
-    leave(target: Element, options?: PointerEventOptions): PointerEvent;
+    cancel: (target: Element, options?: PointerEventOptions) => PointerEvent;
+    leave: (target: Element, options?: PointerEventOptions) => PointerEvent;
     /** Drops tracked capture and dispatches `lostpointercapture`. */
-    loseCapture(target: Element, pointerId?: number): PointerEvent;
-    wheel(target: Element, options?: WheelEventOptions): WheelEvent;
+    loseCapture: (target: Element, pointerId?: number) => PointerEvent;
+    wheel: (target: Element, options?: WheelEventOptions) => WheelEvent;
 }
 
 export interface ResizeObserverHarness {
-    trigger(): void;
-    isObserved(): boolean;
-    isDisconnected(): boolean;
+    trigger: () => void;
+    isObserved: () => boolean;
+    isDisconnected: () => boolean;
 }
 
 export interface CanvasHarness {
@@ -534,9 +534,9 @@ export interface CanvasHarness {
     readonly faults: FaultInjection;
     readonly pointer: PointerSimulation;
     readonly observers: readonly ResizeObserverHarness[];
-    setRect(width: number, height: number): void;
+    setRect: (width: number, height: number) => void;
     /** Delivers a resize callback from every live observer. */
-    triggerResize(): void;
+    triggerResize: () => void;
 }
 
 const DEFAULT_POINTER_ID = 1;

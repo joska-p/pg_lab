@@ -3,16 +3,16 @@ import type { Seed } from './seed';
 
 export interface Rng {
     /** Uniform draw in [0, 1). */
-    next(): number;
+    next: () => number;
     /** Uniform integer in [0, max). */
-    int(max: number): number;
+    int: (max: number) => number;
     /** Uniform draw of one item; `items` must be non-empty and contain no `undefined`. */
-    pick<T>(items: readonly T[]): T;
+    pick: <T>(items: readonly T[]) => T;
     /**
      * Draw one item with probability proportional to its weight. Non-positive weights are ignored;
      * when no item has a positive weight, the draw is uniform.
      */
-    weighted<T>(items: readonly T[], weightOf: (item: T) => number): T;
+    weighted: <T>(items: readonly T[], weightOf: (item: T) => number) => T;
 }
 
 function xmur3(text: string): () => number {
