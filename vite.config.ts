@@ -510,6 +510,11 @@ const baseLint = {
         // callback/assigned-value idiom. Forcing one style churns ~1,000
         // sites for no stated benefit.
         'eslint/func-style': 'off',
+
+        // The formatter owns import order (`fmt.sortImports: true`
+        // below); this rule would re-sort members a second way and
+        // fight the formatter's output on ~802 import blocks.
+        'eslint/sort-imports': 'off',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
