@@ -318,12 +318,12 @@ export default defineConfig({
                 ...reactLint,
             },
             {
-                files: ['**/*.worker.ts', 'tools/worker-pool/src/*.ts'],
-                ...workerLint,
-            },
-            {
                 files: ['tools/**'],
                 ...nodeLint,
+            },
+            {
+                files: ['**/*.worker.ts', 'tools/worker-pool/src/*.ts'],
+                ...workerLint,
             },
             {
                 // Config files run in Node and require default exports.
