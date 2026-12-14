@@ -499,6 +499,11 @@ const baseLint = {
         // alphabetizing ~1,958 literals churns them for zero correctness
         // gain. The formatter does not sort keys either.
         'eslint/sort-keys': 'off',
+
+        // Short names are the domain vocabulary here: `x/y/z/w`
+        // coordinates, `r/g/b` channels, `i` indices. A minimum-length
+        // rule would force longer synonyms that say less at the use site.
+        'eslint/id-length': 'off',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
