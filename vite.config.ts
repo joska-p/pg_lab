@@ -1005,6 +1005,11 @@ const reactLint = {
         // conventions' "comments only for why" spirit does not extend to
         // strings. No string-catalog convention exists to enforce.
         'react/jsx-no-literals': 'off',
+
+        // JSX only lives in .tsx files per repo convention (PascalCase
+        // component files); this rule forbids JSX anywhere else.
+        // useLevaControls.tsx had no JSX, so it was renamed to .ts.
+        'react/jsx-filename-extension': ['error', { extensions: ['.tsx'] }],
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
