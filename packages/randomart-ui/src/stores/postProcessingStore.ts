@@ -51,6 +51,6 @@ export function getActiveEffectsKey(
 ): string {
     return POST_PROCESS_EFFECTS.filter((effect) => activeEffects[effect.id])
         .map((effect) => effect.id)
-        .sort()
+        .toSorted()
         .join(',');
 }

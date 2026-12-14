@@ -44,9 +44,7 @@ export function isPerfEnabled(): boolean {
         return false;
     }
     try {
-        return (
-            import.meta.env.DEV === true && new URLSearchParams(window.location.search).has('perf')
-        );
+        return import.meta.env.DEV && new URLSearchParams(window.location.search).has('perf');
     } catch {
         return false;
     }
@@ -60,10 +58,7 @@ export function isRotateDisabled(): boolean {
         return false;
     }
     try {
-        return (
-            import.meta.env.DEV === true &&
-            new URLSearchParams(window.location.search).has('norotate')
-        );
+        return import.meta.env.DEV && new URLSearchParams(window.location.search).has('norotate');
     } catch {
         return false;
     }

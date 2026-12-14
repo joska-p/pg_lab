@@ -16,7 +16,7 @@ function nearestNeighbors(stars: readonly Star[], from: number): readonly Star[]
     return stars
         .map((b) => ({ b, d: dist(origin, b) }))
         .filter((n) => n.b !== origin)
-        .sort((p, q) => p.d - q.d)
+        .toSorted((p, q) => p.d - q.d)
         .slice(0, 2)
         .map((n) => n.b);
 }
@@ -36,7 +36,7 @@ function starLinks(stars: readonly Star[]): string {
                 continue;
             }
 
-            const key = [i, stars.indexOf(b)].sort((p, q) => p - q).join('-');
+            const key = [i, stars.indexOf(b)].toSorted((p, q) => p - q).join('-');
 
             if (used.has(key)) {
                 continue;

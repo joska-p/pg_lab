@@ -34,7 +34,7 @@ function isCacheValid(cache: CachedPalettes): boolean {
 }
 
 function getPaletteId(colors: string[]): string {
-    return [...colors].sort().join('-');
+    return colors.toSorted().join('-');
 }
 
 function createPalette(colors: string[]): Palette {

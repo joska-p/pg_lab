@@ -42,7 +42,7 @@ function renderColorPickerSpace({
 
 declare const self: DedicatedWorkerGlobalScope;
 
-self.onmessage = (event: MessageEvent<RenderColorPickerSpaceTask>) => {
+self.addEventListener('message', (event: MessageEvent<RenderColorPickerSpaceTask>) => {
     try {
         const bitmap = renderColorPickerSpace(event.data);
 
@@ -52,4 +52,4 @@ self.onmessage = (event: MessageEvent<RenderColorPickerSpaceTask>) => {
 
         self.postMessage({ ok: false, error: message });
     }
-};
+});

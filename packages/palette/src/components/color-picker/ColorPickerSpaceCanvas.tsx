@@ -56,6 +56,7 @@ function ColorPickerSpaceCanvas({
 
                 context.drawImage(bitmap, 0, 0);
                 bitmap.close();
+                return;
             })
             .catch((error: unknown) => {
                 if (!cancelled) {

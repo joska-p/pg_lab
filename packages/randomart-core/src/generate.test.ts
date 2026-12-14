@@ -58,7 +58,7 @@ function checkParams(node: Node): void {
             expect(stepError).toBeLessThan(1e-9);
         } catch (err) {
             const message = err instanceof Error ? err.message : String(err);
-            throw new Error(`[${label}] ${message}`);
+            throw new Error(`[${label}] ${message}`, { cause: err });
         }
     }
 }
@@ -150,7 +150,7 @@ describe('drawStepped', () => {
 
     it('reaches the top level of an exact grid despite floating-point error', () => {
         const values = new Set(drawAll(0.1, 0.3, 0.1));
-        expect([...values].sort((a, b) => a - b)).toEqual([0.1, 0.2, 0.3]);
+        expect([...values].toSorted((a, b) => a - b)).toEqual([0.1, 0.2, 0.3]);
     });
 
     it('never overshoots a range that is not a multiple of the step', () => {

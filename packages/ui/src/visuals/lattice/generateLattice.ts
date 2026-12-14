@@ -56,7 +56,7 @@ function nextLiveCell(
     return live
         .map((c) => ({ c, d: dist({ x: cursor.x, y: cursor.y }, { x: c.x, y: c.y }) }))
         .filter((n) => n.d > 8 && n.d < r * 3.2)
-        .sort((a, b) => a.d - b.d)[0]?.c;
+        .toSorted((a, b) => a.d - b.d)[0]?.c;
 }
 
 export function trailPath(

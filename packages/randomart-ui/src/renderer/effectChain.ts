@@ -9,9 +9,9 @@ export function buildEffectChain(
     fragmentShader: string,
     activeEffects: ActivePostProcessEffects,
 ): PipelineDescription {
-    const effects = POST_PROCESS_EFFECTS.filter((effect) => activeEffects[effect.id] === true).sort(
-        (left, right) => left.order - right.order,
-    );
+    const effects = POST_PROCESS_EFFECTS.filter(
+        (effect) => activeEffects[effect.id] === true,
+    ).toSorted((left, right) => left.order - right.order);
     const hasEffects = effects.length > 0;
     const passes: PassDescription[] = [
         {

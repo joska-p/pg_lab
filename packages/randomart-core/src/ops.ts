@@ -379,7 +379,7 @@ export function isOpName(value: unknown): value is OpName {
  * Operator names in canonical order: every iteration over the catalogue must use it. Alphabetical,
  * independent of declaration order, so seeds and grammar keys stay stable.
  */
-export const OP_NAMES: readonly OpName[] = OPS.map((op) => op.id).sort();
+export const OP_NAMES: readonly OpName[] = OPS.map((op) => op.id).toSorted();
 
 /** True when the operator has arity 0 (no child expressions). */
 export function isTerminal(name: OpName): boolean {

@@ -226,7 +226,7 @@ export class Engine {
                 }
             }
             this.unsubscribes.length = 0;
-            for (const cleanup of [...cleanups].reverse()) {
+            for (const cleanup of cleanups.toReversed()) {
                 try {
                     cleanup();
                 } catch (cleanupError) {

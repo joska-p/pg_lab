@@ -36,7 +36,7 @@ const ROOT_CONTEXT = 0;
 
 function paramsKey(params: Readonly<Record<string, number>>): string {
     return Object.entries(params)
-        .sort(([a], [b]) => {
+        .toSorted(([a], [b]) => {
             if (a === b) {
                 return 0;
             }

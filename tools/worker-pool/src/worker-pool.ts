@@ -33,11 +33,11 @@ export class WorkerPool<TTask, TResult> {
 
         if (this.pool.length < this.maxPoolSize) {
             const worker = this.config.workerFactory();
-            const entry: PoolEntry = { worker, busy: false };
+            const newEntry: PoolEntry = { worker, busy: false };
 
-            this.pool.push(entry);
+            this.pool.push(newEntry);
 
-            return this.dispatch(entry, task);
+            return this.dispatch(newEntry, task);
         }
 
         return new Promise<TResult>((resolve, reject) => {

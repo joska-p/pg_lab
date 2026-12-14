@@ -91,7 +91,9 @@ describe('molecules assets', () => {
     ];
 
     it('ships one .sdf per registry entry', () => {
-        expect(assets.map((a) => a.file).sort()).toEqual(MOLECULES.map((e) => e.file).sort());
+        expect(assets.map((a) => a.file).toSorted()).toEqual(
+            MOLECULES.map((e) => e.file).toSorted(),
+        );
     });
 
     it.each(assets)(

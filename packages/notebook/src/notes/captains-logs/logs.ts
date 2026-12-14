@@ -79,5 +79,5 @@ export const CAPTAIN_LOGS: readonly CaptainLog[] = [
 ];
 
 export function sortedLogs(): readonly CaptainLog[] {
-    return [...CAPTAIN_LOGS].sort((a, b) => b.date.localeCompare(a.date));
+    return CAPTAIN_LOGS.toSorted((a, b) => b.date.localeCompare(a.date));
 }

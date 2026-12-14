@@ -116,7 +116,7 @@ function drawChar(char: string): opentype.Path {
     for (let attempt = 0; attempt < 1000; attempt++) {
         const rand = mulberry32(toSeed(`${SEED}:${char}:${String(attempt)}`));
         const { d } = buildGlyphPath(rand, 0, 0);
-        const signature = [...new Set(d.split(/(?=M)/))].sort().join('');
+        const signature = [...new Set(d.split(/(?=M)/))].toSorted().join('');
         if (seen.has(signature)) {
             continue;
         }

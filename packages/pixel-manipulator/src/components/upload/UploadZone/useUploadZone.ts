@@ -3,6 +3,11 @@ import { useRef, useState } from 'react';
 import { useImageUpload } from '../../../hooks/useImageUpload';
 import { useImageSource } from '../../../stores/manipulator/selectors';
 
+const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+};
+
 export function useUploadZone() {
     const { handleImageUpload, handleFileDrop, clearImage, fileName } = useImageUpload();
     const imageSource = useImageSource();
@@ -28,11 +33,6 @@ export function useUploadZone() {
         if (dragCounter.current === 0) {
             setIsDragging(false);
         }
-    };
-
-    const handleDragOver = (e: React.DragEvent) => {
-        e.preventDefault();
-        e.stopPropagation();
     };
 
     const handleDrop = (e: React.DragEvent) => {
