@@ -10,7 +10,6 @@ export const edgeDetect = defineManip({
         const sobelY = [-1, -2, -1, 0, 0, 0, 1, 2, 1];
         const half = 1;
 
-        // Sobel convolution for one pixel, named so the scan loops stay shallow.
         const gradientsAt = (x: number, y: number) => {
             const gradientX = [0, 0, 0];
             const gradientY = [0, 0, 0];

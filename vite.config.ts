@@ -278,9 +278,7 @@ const baseLint = {
         // would churn public signatures without preventing implementation mutation.
         'typescript/prefer-readonly-parameter-types': 'off',
 
-        // ─────────────────────────────────────────────
         // ESLint pedantic triage
-        // ─────────────────────────────────────────────
 
         // Conflicts with `promise/always-return` (error above), which requires
         // an explicit return on every `.then` path, terminal ones included.
@@ -297,9 +295,11 @@ const baseLint = {
         'eslint/eqeqeq': 'error',
 
         // Positive branch first reads as the main path; negated conditions
-        // bury it in the `else`. Single owner: `unicorn/no-negated-condition`
-        // is the duplicate, triaged in #40.
+        // bury it in the `else`. Single owner: this eslint rule.
         'eslint/no-negated-condition': 'error',
+
+        // Duplicate of `eslint/no-negated-condition` above; one owner only.
+        'unicorn/no-negated-condition': 'off',
 
         // A closure created inside a loop and invoked later can read a stale
         // loop variable. The one hit mutated an outer flag from a predicate;
@@ -319,7 +319,9 @@ const baseLint = {
 
         // All patterns parse under Unicode-aware mode (validated when adding
         // the flag); ASCII matchers keep their meaning, and invalid escapes
-        // now fail loudly instead of silently changing meaning.
+        // now fail loudly instead of silently changing meaning. This is the
+        // shared base of the regex policy; named capture groups are triaged
+        // separately in #47.
         'eslint/require-unicode-regexp': 'error',
 
         // End-of-line comments pin the *why* (unit, label, constraint) at the
@@ -431,8 +433,9 @@ const reactLint = {
         // says nothing; return the element directly.
         'react/jsx-no-useless-fragment': 'error',
 
-        // Passing both `checked` and `defaultChecked` makes React warn and
-        // silently pick one. Controlled wrappers spread exactly one of them.
+        // A `checked` input without `onChange`/`readOnly` warns and freezes,
+        // and passing both `checked` and `defaultChecked` makes React pick
+        // one silently. Controlled wrappers spread exactly one of them.
         'react/checked-requires-onchange-or-readonly': 'error',
 
         // All 214 hits are apostrophes/quotes in French prose (notebook
