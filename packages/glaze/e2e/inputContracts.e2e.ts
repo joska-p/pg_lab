@@ -152,10 +152,11 @@ test.describe('E4 input, geometry and DPR contracts (#27)', () => {
             pointerType: Reflect.get(window, 'e4TouchPointerType'),
         }));
         expect(touchPointer.pointerType).toBe('touch');
-        if (typeof touchPointer.pointerId !== 'number') {
+        const touchPointerId = touchPointer.pointerId;
+        if (typeof touchPointerId !== 'number') {
             throw new Error('No touch pointerdown reached the canvas.');
         }
-        expect(await hasCanvasPointerCapture(page, touchPointer.pointerId)).toBe(true);
+        expect(await hasCanvasPointerCapture(page, touchPointerId)).toBe(true);
 
         await client.send('Input.dispatchTouchEvent', {
             type: 'touchMove',
@@ -163,12 +164,10 @@ test.describe('E4 input, geometry and DPR contracts (#27)', () => {
         });
         await page.waitForTimeout(150);
         expect(await page.evaluate(() => Reflect.get(window, 'e4TouchCancelled'))).toBeUndefined();
-        expect(await hasCanvasPointerCapture(page, touchPointer.pointerId)).toBe(true);
+        expect(await hasCanvasPointerCapture(page, touchPointerId)).toBe(true);
 
         await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-        await expect
-            .poll(async () => hasCanvasPointerCapture(page, touchPointer.pointerId))
-            .toBe(false);
+        await expect.poll(async () => hasCanvasPointerCapture(page, touchPointerId)).toBe(false);
     });
 
     test('prevents the default wheel step on nonzero deltas only', async ({ page }) => {
