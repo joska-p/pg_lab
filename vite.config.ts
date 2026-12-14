@@ -174,6 +174,10 @@ const baseLint = {
 
         'typescript/no-inferrable-types': 'error',
 
+        // An empty class is structurally `{}`, so any object satisfies it;
+        // give marker base classes a real (often nominal) member.
+        'typescript/no-extraneous-class': 'error',
+
         'typescript/no-unnecessary-template-expression': 'error',
         'typescript/no-unnecessary-type-arguments': 'error',
         'typescript/no-unnecessary-type-assertion': 'error',

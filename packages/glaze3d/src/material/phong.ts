@@ -14,7 +14,10 @@ export function parseColor(input: number | ColorTuple): ColorTuple {
     return [input[0], input[1], input[2]];
 }
 
-export class Material {}
+export class Material {
+    /** Nominal brand: keeps Material distinct from structurally empty objects. */
+    protected readonly materialBrand = true;
+}
 
 export class PhongMaterial extends Material {
     color: ColorTuple;
