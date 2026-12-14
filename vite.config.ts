@@ -611,6 +611,13 @@ const baseLint = {
         // Grouping them (`1_663_053_145_814`) misreads ids as amounts
         // and churns data files for no readability gain.
         'unicorn/numeric-separators-style': 'off',
+
+        // `null` is what the platform hands us: DOM/WebGL APIs return it
+        // (`gl.get*`, canvas contexts), React renders/refs use it
+        // (`useRef(null)`, `children` nulls) and engine state guards on
+        // the absent pointer. Forcing `undefined` would contort every
+        // boundary; the 345 hits are those contracts.
+        'unicorn/no-null': 'off',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
