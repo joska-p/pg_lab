@@ -112,6 +112,10 @@ const baseLint = {
 
         'unicorn/empty-brace-spaces': 'error',
 
+        // `Array(n).fill(reference)` aliases every slot to one object; mutating
+        // one mutates all. Use a factory (`Array.from(..., () => value)`).
+        'unicorn/no-array-fill-with-reference-type': 'error',
+
         // Dangling underscores fake private members in JS; keep them banned.
         'eslint/no-underscore-dangle': 'error',
 

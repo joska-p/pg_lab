@@ -222,7 +222,9 @@ test.describe('W5 pipeline pixels and GPU evidence', () => {
             };
         }, HEADER);
 
-        expect([...result.targetPixels]).toEqual(Array(8).fill([128, 128, 0, 255]).flat());
+        expect([...result.targetPixels]).toEqual(
+            Array.from({ length: 8 }, () => [128, 128, 0, 255]).flat(),
+        );
         expect(result.sampled).toEqual([0, 128, 255, 255]);
         expect(result.error).toBe(0);
     });
