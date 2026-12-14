@@ -367,6 +367,13 @@ const baseLint = {
         // the 145 hits would add boilerplate `@param` restating them across
         // packages. Conventions allow comments only for the why.
         'jsdoc/require-param': 'off',
+
+        // Test conditionals here are narrowing guards, property-test
+        // preconditions, failure diagnostics, or stub implementations
+        // (clock, pointer capture) — never branches that skip assertions.
+        // Banning them would force `expect` workarounds that TS cannot
+        // narrow from in place of the throw-guards used today.
+        'vitest/no-conditional-in-test': 'off',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
