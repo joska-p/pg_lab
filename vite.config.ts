@@ -386,6 +386,11 @@ const baseLint = {
         // expectation); `TypeError` claims a type mismatch that did not
         // happen. The two genuine type checks keep their messages either way.
         'unicorn/prefer-type-error': 'off',
+
+        // These are partial parses, not coercions: CSS lengths carry a `px`
+        // unit `Number()` rejects, and `Number('')` is `0` where a missing
+        // mol coordinate must stay `NaN` for the finite guard to reject it.
+        'unicorn/prefer-number-coercion': 'off',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
