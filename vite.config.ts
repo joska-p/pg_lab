@@ -109,6 +109,11 @@ const baseLint = {
         // the previous one; parallelizing would change semantics.
         'eslint/no-await-in-loop': 'off',
 
+        // Spreading into a `map` callback is the only way to keep the
+        // immutable nested update (`{ ...step, options: { ...step.options, ...patch } }`);
+        // `new Map(...)` would not preserve the same update shape.
+        'oxc/no-map-spread': 'off',
+
         // ─────────────────────────────────────────────
         // Style — platform idioms
         // ─────────────────────────────────────────────
