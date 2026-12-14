@@ -996,6 +996,15 @@ const reactLint = {
         // captured error and remount the children. Banning it would
         // ban the boundary itself.
         'react/no-set-state': 'off',
+
+        // Restriction — React/JSX rules (#48)
+
+        // JSX text children are ordinary UI copy (button labels, overlay
+        // messages) and the notebook's prose notes; forcing them into
+        // constants or expression children adds indirection the
+        // conventions' "comments only for why" spirit does not extend to
+        // strings. No string-catalog convention exists to enforce.
+        'react/jsx-no-literals': 'off',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
