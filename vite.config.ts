@@ -374,6 +374,12 @@ const baseLint = {
         // Banning them would force `expect` workarounds that TS cannot
         // narrow from in place of the throw-guards used today.
         'vitest/no-conditional-in-test': 'off',
+
+        // Import count is not coupling: the 22 hits over the default cap of
+        // 10 are registries and catalogues by design (captain's-log notes,
+        // UI scenarios, pixel manipulations). Direction and cycles are
+        // already enforced by `import/no-cycle` and dependency-cruiser.
+        'import/max-dependencies': 'off',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
