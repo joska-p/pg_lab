@@ -410,6 +410,12 @@ const reactLint = {
         // Passing both `checked` and `defaultChecked` makes React warn and
         // silently pick one. Controlled wrappers spread exactly one of them.
         'react/checked-requires-onchange-or-readonly': 'error',
+
+        // All 214 hits are apostrophes/quotes in French prose (notebook
+        // notes); none is `>`/`}`. This oxlint build accepts no `forbid`
+        // option to narrow the rule, and escaping every apostrophe to
+        // `&apos;` would harm the prose it claims to protect.
+        'react/no-unescaped-entities': 'off',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
