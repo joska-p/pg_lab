@@ -493,6 +493,12 @@ const baseLint = {
         // and channel values as fixtures. Naming every literal would
         // scatter datasets into constant registries that say less.
         'eslint/no-magic-numbers': 'off',
+
+        // Key order in registries, configs and serialized objects is
+        // often deliberate (read order, wire order, grouping);
+        // alphabetizing ~1,958 literals churns them for zero correctness
+        // gain. The formatter does not sort keys either.
+        'eslint/sort-keys': 'off',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
