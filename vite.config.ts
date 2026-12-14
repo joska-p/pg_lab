@@ -277,6 +277,14 @@ const baseLint = {
         // Deep `Readonly<T>` propagation across engine, DOM and React callbacks
         // would churn public signatures without preventing implementation mutation.
         'typescript/prefer-readonly-parameter-types': 'off',
+
+        // ─────────────────────────────────────────────
+        // ESLint pedantic triage
+        // ─────────────────────────────────────────────
+
+        // Conflicts with `promise/always-return` (error above), which requires
+        // an explicit return on every `.then` path, terminal ones included.
+        'eslint/no-useless-return': 'off',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
