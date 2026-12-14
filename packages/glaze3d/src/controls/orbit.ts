@@ -42,8 +42,8 @@ export class OrbitControls {
     enablePan = true;
     enableZoom = true;
 
-    private camera: PerspectiveCamera;
-    private domElement: HTMLElement;
+    private readonly camera: PerspectiveCamera;
+    private readonly domElement: HTMLElement;
     private theta: number;
     private phi: number;
     private radius: number;
@@ -53,7 +53,7 @@ export class OrbitControls {
     private dragging = false;
     private lastX = 0;
     private lastY = 0;
-    private listeners = new Set<OrbitControlsListener>();
+    private readonly listeners = new Set<OrbitControlsListener>();
     // P2: reused temporaries — update() runs every frame while autoRotate
     // is on, so the two Quats must not allocate per call.
     private readonly tmpYaw = new Quat();
@@ -177,7 +177,7 @@ export class OrbitControls {
         }
     }
 
-    private onPointerDown = (event: PointerEvent): void => {
+    private readonly onPointerDown = (event: PointerEvent): void => {
         if (event.button !== 0) {
             return;
         }
@@ -197,7 +197,7 @@ export class OrbitControls {
         }
     };
 
-    private onPointerMove = (event: PointerEvent): void => {
+    private readonly onPointerMove = (event: PointerEvent): void => {
         if (!this.dragging) {
             return;
         }
@@ -209,14 +209,14 @@ export class OrbitControls {
         this.deltaPhi -= dy * ROTATE_SPEED;
     };
 
-    private onPointerUp = (): void => {
+    private readonly onPointerUp = (): void => {
         this.dragging = false;
         this.domElement.removeEventListener('pointermove', this.onPointerMove);
         this.domElement.removeEventListener('pointerup', this.onPointerUp);
         this.domElement.removeEventListener('pointercancel', this.onPointerUp);
     };
 
-    private onWheel = (event: WheelEvent): void => {
+    private readonly onWheel = (event: WheelEvent): void => {
         if (!this.enableZoom) {
             return;
         }

@@ -42,7 +42,7 @@ function runFusedPixelBatch({
 }
 
 export class FusionScheduler {
-    private batch: {
+    private readonly batch: {
         definition: ManipulationDefinition;
         options: Record<string, unknown>;
     }[] = [];

@@ -2,7 +2,7 @@ type Handler<TTask, TResult> = (task: TTask) => TResult;
 
 /** Synchronous stand-in for WorkerPool, for tests that have no Web Workers. */
 export class MockWorkerPool<TTask, TResult> {
-    private handler: Handler<TTask, TResult>;
+    private readonly handler: Handler<TTask, TResult>;
 
     constructor(handler: Handler<TTask, TResult>) {
         this.handler = handler;

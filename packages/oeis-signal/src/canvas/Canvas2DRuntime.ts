@@ -149,7 +149,7 @@ export class Canvas2DRuntime implements Canvas2DTarget {
         this.#subscribers.clear();
     }
 
-    #tick = (): void => {
+    readonly #tick = (): void => {
         if (!this.#running) {
             return;
         }

@@ -64,7 +64,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
         this.props.onError?.(error, info);
     }
 
-    private handleRetry = () => {
+    private readonly handleRetry = () => {
         this.setState({ error: null, stack: null });
     };
 

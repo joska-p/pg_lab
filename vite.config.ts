@@ -178,6 +178,9 @@ const baseLint = {
         // Prefer property signatures over method signatures for consistent variance.
         'typescript/method-signature-style': 'error',
 
+        // Enforce readonly for class members that are never reassigned.
+        'typescript/prefer-readonly': 'error',
+
         // Prefer function types for callable type declarations.
         'typescript/prefer-function-type': 'error',
 

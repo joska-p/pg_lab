@@ -14,10 +14,10 @@ interface QueuedJob<TTask, TResult> {
 }
 
 export class WorkerPool<TTask, TResult> {
-    private config: WorkerPoolConfig<TTask, TResult>;
+    private readonly config: WorkerPoolConfig<TTask, TResult>;
     private pool: PoolEntry[] = [];
-    private queue: QueuedJob<TTask, TResult>[] = [];
-    private maxPoolSize: number;
+    private readonly queue: QueuedJob<TTask, TResult>[] = [];
+    private readonly maxPoolSize: number;
 
     constructor(config: WorkerPoolConfig<TTask, TResult>) {
         this.config = config;
