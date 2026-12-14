@@ -1015,6 +1015,13 @@ const reactLint = {
         // castShadow, …) are not typos on HTML attributes; @react-three/fiber
         // types them, so this rule has nothing to verify here.
         'react/no-unknown-property': 'off',
+
+        // `style`/`className` forwarding is the composition contract of the
+        // UI primitives (`Button`, `Stack`, `Slider` spread props onto their
+        // DOM node; StyleX `stylex.props(...)` too). TypeScript already
+        // checks the spread shapes, so forbidding these props breaks the
+        // forwarding pattern for no gain.
+        'react/forbid-component-props': 'off',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
