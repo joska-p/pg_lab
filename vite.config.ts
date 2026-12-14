@@ -321,6 +321,12 @@ const baseLint = {
         // the flag); ASCII matchers keep their meaning, and invalid escapes
         // now fail loudly instead of silently changing meaning.
         'eslint/require-unicode-regexp': 'error',
+
+        // End-of-line comments pin the *why* (unit, label, constraint) at the
+        // point of use — form-factor rows are labelled `// H`, `// He`, …
+        // Floating them above would detach labels and double the table.
+        // Comment content is already policed by conventions (why only).
+        'eslint/no-inline-comments': 'off',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
