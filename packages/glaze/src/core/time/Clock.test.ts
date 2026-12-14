@@ -192,6 +192,7 @@ describe('Clock', () => {
         clock.play();
         expect(listener).toHaveBeenCalledTimes(3);
     });
+
     it('isolates listener failures, aggregates them after the round, and keeps rounds stable', () => {
         const clock = new Clock({ paused: true });
         const calls: string[] = [];

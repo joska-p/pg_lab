@@ -802,6 +802,11 @@ const baseLint = {
         // booleans (arity vs terminal family); there is no operand to
         // match directly.
         'vitest/prefer-equality-matcher': 'off',
+
+        // Single owner of the padding trio: a blank line between test
+        // blocks keeps cases delimited; the one missing site
+        // (Clock.test.ts) fixed.
+        'vitest/padding-around-test-blocks': 'error',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
