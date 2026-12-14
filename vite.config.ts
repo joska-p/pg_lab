@@ -435,6 +435,10 @@ const baseLint = {
         // Last-element access in tests reads directly as `.at(-1)` instead
         // of recomputing the final index from the length.
         'unicorn/prefer-at': 'error',
+
+        // `Blob.text()` replaces the FileReader event plumbing for the
+        // dropped-file read; rejection takes the former error branch.
+        'unicorn/prefer-blob-reading-methods': 'error',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
