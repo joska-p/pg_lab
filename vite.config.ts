@@ -371,6 +371,10 @@ const reactLint = {
         // object); React Compiler memoizes the value prop, so this rule is
         // redundant.
         'react/jsx-no-constructed-context-values': 'off',
+
+        // A fragment wrapping a single element adds a nesting level that
+        // says nothing; return the element directly.
+        'react/jsx-no-useless-fragment': 'error',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
