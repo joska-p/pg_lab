@@ -648,6 +648,14 @@ const baseLint = {
         // storage listeners) and worker `self` handlers. `globalThis`
         // would erase that signal for no semantic gain.
         'unicorn/prefer-global-this': 'off',
+
+        // Call nesting here is declarative data building, not tangled
+        // logic: 15 of the 28 hits are the identical React bootstrap
+        // (`createElement(Provider, null, createElement(App))`) in
+        // every package `main.ts`, the rest are fast-check builders
+        // and composed `Math` bounds. Extracting named intermediates
+        // would scatter one-liners across 25 files.
+        'unicorn/max-nested-calls': 'off',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
