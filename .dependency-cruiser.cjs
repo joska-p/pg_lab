@@ -23,7 +23,7 @@ const PACKAGES_ROOT = 'packages';
  *
  * @param {string} packageName - The package to build the pattern for.
  * @param {string} target - An export target such as ".../src/foo/*.ts".
- * @returns {string}
+ * @returns {string} - The anchored regex matching that target.
  */
 function targetToPattern(packageName, target) {
     const normalized = target.replace(/^\.\//u, '');
@@ -39,7 +39,7 @@ function targetToPattern(packageName, target) {
  *
  * @param {unknown} value - The exports value to walk.
  * @param {string[]} into - The string targets collected so far.
- * @returns {string[]}
+ * @returns {string[]} - Every string target collected from the value.
  */
 function collectTargets(value, into) {
     if (typeof value === 'string') {
@@ -58,7 +58,7 @@ function collectTargets(value, into) {
 
 /**
  * @param {unknown} value - The parsed package manifest.
- * @returns {unknown}
+ * @returns {unknown} - The parsed package manifest exports, or an empty object when absent.
  */
 function exportsOf(value) {
     return typeof value === 'object' && value !== null && 'exports' in value

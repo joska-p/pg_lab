@@ -352,6 +352,11 @@ const baseLint = {
         // params; the 13 hits are all in tools/lint and the root
         // dependency-cruiser config.
         'jsdoc/require-param-description': 'error',
+
+        // JSDoc present for type-checking plain JS tooling must describe its
+        // return value; the 8 hits are all in tools/lint and the root
+        // dependency-cruiser config.
+        'jsdoc/require-returns-description': 'error',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 

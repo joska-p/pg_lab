@@ -11,7 +11,7 @@ const resolver = new ResolverFactory({
 const root = process.cwd();
 /**
  * @param {string} file - A file path relative to the workspace root.
- * @returns {string}
+ * @returns {string} - The owning package directory ("packages/<name>").
  */
 const packageOf = (file) => file.split(path.sep).slice(0, 2).join(path.sep);
 /** @type {Map<string, string[]>} */
@@ -60,7 +60,7 @@ for (const file of files) {
 
 /**
  * @param {unknown} value - The value to read exports from.
- * @returns {unknown}
+ * @returns {unknown} - The package exports object, or an empty object when absent.
  */
 const exportsOf = (value) =>
     typeof value === 'object' && value !== null && 'exports' in value ? (value.exports ?? {}) : {};
@@ -68,7 +68,7 @@ const exportsOf = (value) =>
 // Un types.ts declare tel quel dans les `exports` est une API publique.
 /**
  * @param {string} target - A types.ts path relative to the workspace root.
- * @returns {boolean}
+ * @returns {boolean} - Whether the target is reachable through its package exports.
  */
 const isExported = (target) => {
     const manifest = path.join(packageOf(target), 'package.json');

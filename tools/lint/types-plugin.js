@@ -16,13 +16,13 @@
 
 /**
  * @param {ModuleExportName} name - The export name to resolve.
- * @returns {string}
+ * @returns {string} - The local name of the export.
  */
 const nameOf = (name) => (name.type === 'Identifier' ? name.name : name.value);
 
 /**
  * @param {LintContext} context - The lint context for the current file.
- * @returns {LintVisitor}
+ * @returns {LintVisitor} - The visitor of the no-type-barrel rule.
  */
 const createNoTypeBarrel = (context) => {
     if (!/[\\/]types\.ts$/u.test(context.filename)) {
