@@ -20,8 +20,8 @@ export function usePixel(sourceImageData: ImageData | null, steps: readonly Step
                 if (!cancelled) {
                     setResult(pipelineResult);
                 }
-            } catch (cause) {
-                console.error(cause);
+            } catch (error) {
+                console.error(error);
             }
         }
 

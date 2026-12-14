@@ -661,6 +661,12 @@ const baseLint = {
         // defaults and LUT keys read the same without the dead
         // fraction. The 14 hits are mechanical removals.
         'unicorn/no-zero-fractions': 'error',
+
+        // Caught values are `unknown`, and most sites immediately narrow
+        // or log them; one name (`error`) keeps the narrowing idiom
+        // greppable. The one collision (TryItOut's `error` state) takes
+        // the rule's `error_` form inside its catch block.
+        'unicorn/catch-error-name': 'error',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 

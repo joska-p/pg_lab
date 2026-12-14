@@ -88,9 +88,9 @@ function TryItOut({ sourceData, manip, paramValues, onParamChange }: TryItOutPro
                 if (!cancelled && snapshots[0]) {
                     setResult(snapshots[0]);
                 }
-            } catch (cause) {
+            } catch (error_) {
                 if (!cancelled) {
-                    setError(String(cause));
+                    setError(String(error_));
                 }
             }
         }

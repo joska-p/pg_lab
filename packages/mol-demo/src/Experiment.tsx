@@ -26,8 +26,8 @@ const stageProps = {
             }
             try {
                 applyDroppedText(text, file.name);
-            } catch (err) {
-                console.error('mol-demo: failed to parse .mol file:', err);
+            } catch (error) {
+                console.error('mol-demo: failed to parse .mol file:', error);
             }
         })();
     },

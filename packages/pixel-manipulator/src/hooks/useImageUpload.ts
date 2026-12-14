@@ -22,8 +22,8 @@ function useImageUpload() {
                 description: 'image source',
                 imageData,
             });
-        } catch (err) {
-            console.error('Failed to process image data:', err);
+        } catch (error) {
+            console.error('Failed to process image data:', error);
         }
     }
 

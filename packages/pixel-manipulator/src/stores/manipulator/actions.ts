@@ -114,8 +114,8 @@ async function executeWorkflow() {
         }
 
         setOutputs(outputs);
-    } catch (err) {
-        console.error('Pipeline execution failed:', err);
+    } catch (error) {
+        console.error('Pipeline execution failed:', error);
     } finally {
         manipulatorStore.setState({ isProcessing: false });
     }

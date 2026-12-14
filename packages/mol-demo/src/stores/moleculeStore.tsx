@@ -56,14 +56,14 @@ export async function selectMolecule(file: string): Promise<void> {
             return;
         }
         moleculeStore.setState({ current: mol, status: 'ready' });
-    } catch (err) {
+    } catch (error) {
         if (moleculeStore.getState().file !== file) {
             return;
         }
         moleculeStore.setState({
             current: null,
             status: 'error',
-            error: err instanceof Error ? err.message : String(err),
+            error: error instanceof Error ? error.message : String(error),
         });
     }
 }
@@ -76,8 +76,8 @@ export function applyDroppedText(text: string, filename: string): void {
     try {
         const mol = parseAndValidate(text, filename, maxAtoms(isMobile));
         moleculeStore.setState({ current: mol, status: 'ready', error: null });
-    } catch (err) {
-        const message = err instanceof Error ? err.message : String(err);
+    } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
         console.warn('mol-demo: dropped file refused:', message);
         const { current } = moleculeStore.getState();
         moleculeStore.setState({

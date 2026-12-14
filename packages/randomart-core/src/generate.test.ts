@@ -61,9 +61,9 @@ function checkParams(node: Node): void {
             expect(value).toBeGreaterThanOrEqual(range.min);
             expect(value).toBeLessThanOrEqual(range.max);
             expect(stepError).toBeLessThan(1e-9);
-        } catch (err) {
-            const message = err instanceof Error ? err.message : String(err);
-            throw new Error(`[${label}] ${message}`, { cause: err });
+        } catch (error) {
+            const message = error instanceof Error ? error.message : String(error);
+            throw new Error(`[${label}] ${message}`, { cause: error });
         }
     }
 }
