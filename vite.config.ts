@@ -533,6 +533,10 @@ const baseLint = {
         // CSS-escaping hazards for ids that are not valid selector fragments.
         'unicorn/prefer-query-selector': 'off',
 
+        // `Math.hypot` is preferred but the existing `Math.sqrt(a*a+b*b)`
+        // form is clearer for 2D/3D vector math at these sites.
+        'unicorn/prefer-modern-math-apis': 'off',
+
         // An explicit `undefined` return or initial state says nothing the
         // missing value does not already say; bare returns and argument-free
         // `useState<T | undefined>()` keep the same types.
