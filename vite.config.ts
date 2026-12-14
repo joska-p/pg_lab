@@ -472,6 +472,11 @@ const baseLint = {
         // rename. The ten hits now name their groups (uniform decl, hex
         // color, SVG path command, fps sample) and read `match.groups`.
         'eslint/prefer-named-capture-group': 'error',
+
+        // `${…}` inside a plain string never interpolates; the one hit
+        // was a skill-template comment naming a regex root, reworded.
+        // A real placeholder must be a template literal or it is a bug.
+        'eslint/no-template-curly-in-string': 'error',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
