@@ -456,6 +456,11 @@ const baseLint = {
         // `!array.length` hides the empty test; `length === 0` states it
         // (the `strict-boolean-expressions` off above covers the rest).
         'unicorn/explicit-length-check': 'error',
+
+        // A block whose only statement is a `return` hides the returned
+        // value behind braces; the concise body states it after `=>`.
+        // Cleanup blocks with real statements keep theirs.
+        'eslint/arrow-body-style': 'error',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 

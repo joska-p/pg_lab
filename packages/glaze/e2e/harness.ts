@@ -87,41 +87,43 @@ export function readCanvasPixelSummary(
     page: Page,
     canvasSelector = 'canvas',
 ): Promise<CanvasPixelSummary> {
-    return page.evaluate((selector) => {
-        return new Promise<CanvasPixelSummary>((resolve, reject) => {
-            requestAnimationFrame(() => {
-                const canvas = document.querySelector<HTMLCanvasElement>(selector);
-                const gl = canvas?.getContext('webgl2');
-                if (!canvas || !gl) {
-                    reject(new Error(`No WebGL2 canvas matched "${selector}".`));
-                    return;
-                }
-                if (gl.isContextLost()) {
-                    reject(new Error('Cannot read pixels from a lost context.'));
-                    return;
-                }
-                const width = gl.drawingBufferWidth;
-                const height = gl.drawingBufferHeight;
-                const pixels = new Uint8Array(width * height * 4);
-                gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
-                let litPixelCount = 0;
-                for (let offset = 0; offset < pixels.length; offset += 4) {
-                    if (
-                        pixels[offset] !== 0 ||
-                        pixels[offset + 1] !== 0 ||
-                        pixels[offset + 2] !== 0
-                    ) {
-                        litPixelCount += 1;
+    return page.evaluate(
+        (selector) =>
+            new Promise<CanvasPixelSummary>((resolve, reject) => {
+                requestAnimationFrame(() => {
+                    const canvas = document.querySelector<HTMLCanvasElement>(selector);
+                    const gl = canvas?.getContext('webgl2');
+                    if (!canvas || !gl) {
+                        reject(new Error(`No WebGL2 canvas matched "${selector}".`));
+                        return;
                     }
-                }
-                resolve({
-                    hasLitPixels: litPixelCount > 0,
-                    litPixelCount,
-                    sampledPixelCount: width * height,
+                    if (gl.isContextLost()) {
+                        reject(new Error('Cannot read pixels from a lost context.'));
+                        return;
+                    }
+                    const width = gl.drawingBufferWidth;
+                    const height = gl.drawingBufferHeight;
+                    const pixels = new Uint8Array(width * height * 4);
+                    gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+                    let litPixelCount = 0;
+                    for (let offset = 0; offset < pixels.length; offset += 4) {
+                        if (
+                            pixels[offset] !== 0 ||
+                            pixels[offset + 1] !== 0 ||
+                            pixels[offset + 2] !== 0
+                        ) {
+                            litPixelCount += 1;
+                        }
+                    }
+                    resolve({
+                        hasLitPixels: litPixelCount > 0,
+                        litPixelCount,
+                        sampledPixelCount: width * height,
+                    });
                 });
-            });
-        });
-    }, canvasSelector);
+            }),
+        canvasSelector,
+    );
 }
 
 const LOSE_CONTEXT_EXTENSION_KEY = 'glazeE4LoseContextExtension';

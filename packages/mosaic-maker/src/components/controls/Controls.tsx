@@ -33,13 +33,14 @@ function useSliderState(
     const [value, setValue] = useState(defaultValue);
     const debounceRef = useRef<ReturnType<typeof setTimeout>>(null);
 
-    useEffect(() => {
-        return () => {
+    useEffect(
+        () => () => {
             if (debounceRef.current) {
                 clearTimeout(debounceRef.current);
             }
-        };
-    }, []);
+        },
+        [],
+    );
 
     const onChange = (newValue: number) => {
         setValue(newValue);

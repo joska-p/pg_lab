@@ -30,11 +30,12 @@ function ColorPickerSpaceCanvas({
 }: ColorPickerSpaceCanvasProps) {
     const [pool] = useState(createColorPickerSpaceCanvasPool);
 
-    useEffect(() => {
-        return () => {
+    useEffect(
+        () => () => {
             pool.teardown();
-        };
-    }, [pool]);
+        },
+        [pool],
+    );
 
     useEffect(() => {
         let cancelled = false;
