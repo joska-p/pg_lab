@@ -9,9 +9,9 @@ describe('CylinderGeometry', () => {
         const geo = new CylinderGeometry(0.065, 0.065, 2, 16);
         // Side (17*2) + top cap (1+17) + bottom cap (1+17).
         expect(geo.vertexCount).toBe(34 + 18 + 18);
-        expect(geo.data.positions.length).toBe(70 * 3);
+        expect(geo.data.positions).toHaveLength(70 * 3);
         // Side 16*6 + caps 2*16*3.
-        expect(geo.data.indices.length).toBe(96 + 96);
+        expect(geo.data.indices).toHaveLength(96 + 96);
         expect(geo.data.indices).toBeInstanceOf(Uint16Array);
     });
 

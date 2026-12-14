@@ -8,7 +8,7 @@ import { Vec3 } from './vec3';
 describe('Mat4', () => {
     it('stores column-major identity', () => {
         const m = Mat4.identity();
-        expect(m.elements.length).toBe(16);
+        expect(m.elements).toHaveLength(16);
         expect([...m.elements]).toEqual([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
     });
 

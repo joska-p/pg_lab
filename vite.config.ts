@@ -779,6 +779,10 @@ const baseLint = {
         // (`expect(getByText(...)).toBeTruthy()`), where `toBe(true)` is
         // wrong; it also contradicts the two offs above.
         'vitest/prefer-strict-boolean-matchers': 'off',
+
+        // `toHaveLength` states what is measured and prints both
+        // lengths on failure; the 8 sites converted.
+        'vitest/prefer-to-have-length': 'error',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 

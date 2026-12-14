@@ -101,7 +101,12 @@ describe('molecules assets', () => {
         ({ file, text }) => {
             const mol = parseMol(text, file);
             expect(validateMolecule(mol, MAX_ATOMS_DESKTOP)).toEqual({ ok: true });
-            expect(mol.atoms.length).toBe(MOLECULES.find((e) => e.file === file)?.atoms);
+            const entry = MOLECULES.find((e) => e.file === file);
+            // The registry test above guarantees every asset is listed.
+            if (entry === undefined) {
+                throw new Error(`missing registry entry for ${file}`);
+            }
+            expect(mol.atoms).toHaveLength(entry.atoms);
         },
     );
 });

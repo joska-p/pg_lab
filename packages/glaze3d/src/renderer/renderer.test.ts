@@ -300,7 +300,7 @@ describe('Renderer', () => {
         scene.add(new Mesh(new SphereGeometry(1, 8, 6), custom));
         renderer.render(scene, camera);
 
-        expect(state.programs.length).toBe(2);
+        expect(state.programs).toHaveLength(2);
         expect(state.usedPrograms.at(-1)).toBe(state.programs[1]);
         expect(state.calls).toContain('drawElements');
     });

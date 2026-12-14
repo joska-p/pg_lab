@@ -19,9 +19,9 @@ describe('SphereGeometry', () => {
     it('matches demo tessellation counts (32x20)', () => {
         const geo = new SphereGeometry(0.35, 32, 20);
         expect(geo.vertexCount).toBe(33 * 21);
-        expect(geo.data.positions.length).toBe(33 * 21 * 3);
-        expect(geo.data.normals.length).toBe(33 * 21 * 3);
-        expect(geo.data.indices.length).toBe(32 * 20 * 6);
+        expect(geo.data.positions).toHaveLength(33 * 21 * 3);
+        expect(geo.data.normals).toHaveLength(33 * 21 * 3);
+        expect(geo.data.indices).toHaveLength(32 * 20 * 6);
         expect(geo.data.indices).toBeInstanceOf(Uint16Array);
     });
 
