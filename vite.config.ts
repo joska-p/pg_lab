@@ -667,6 +667,12 @@ const baseLint = {
         // greppable. The one collision (TryItOut's `error` state) takes
         // the rule's `error_` form inside its catch block.
         'unicorn/catch-error-name': 'error',
+
+        // Two of the 3 hits are Vite worker URLs
+        // (`new Worker(new URL('./pipeline.worker', import.meta.url))`):
+        // the `./` form is the pattern Vite's transform recognizes and
+        // rewrites. Dropping it risks silently unbundling workers.
+        'unicorn/relative-url-style': 'off',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
