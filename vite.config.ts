@@ -731,6 +731,11 @@ const baseLint = {
         // instances compared to literals); `toEqual` stays the single
         // deep-equality owner.
         'vitest/prefer-strict-equal': 'off',
+
+        // Assertion count is not density to cap (cf. the `max-lines`
+        // offs): behavior tests deliberately verify a full draw or
+        // upload sequence in one body.
+        'vitest/max-expects': 'off',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
