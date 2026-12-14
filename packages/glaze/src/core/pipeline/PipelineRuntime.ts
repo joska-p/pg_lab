@@ -50,15 +50,6 @@ const ENGINE_BUILT_IN_UNIFORM_NAMES: Record<string, true> = {
     uPointerPresent: true,
 };
 
-const ADAPTER_BUILT_IN_UNIFORM_NAMES: Record<string, true> = {
-    iResolution: true,
-    iTime: true,
-    iTimeDelta: true,
-    iFrameRate: true,
-    iFrame: true,
-    iDate: true,
-};
-
 function getArity(value: UniformValue): number {
     if (typeof value === 'number') {
         return 1;
@@ -97,10 +88,7 @@ function assertStoreUniformValues(
     samplerNames: ReadonlySet<string>,
 ): void {
     for (const [name, value] of uniforms.entries()) {
-        if (
-            ENGINE_BUILT_IN_UNIFORM_NAMES[name] === true ||
-            ADAPTER_BUILT_IN_UNIFORM_NAMES[name] === true
-        ) {
+        if (ENGINE_BUILT_IN_UNIFORM_NAMES[name] === true) {
             throw new Error(`Uniform "${name}" is a reserved built-in and cannot be stored.`);
         }
         if (samplerNames.has(name)) {
@@ -993,9 +981,6 @@ export class PipelineRuntime {
         frameUniformNames: Iterable<string>,
     ): Map<CompiledPass, ReadonlyMap<string, UniformValue>> {
         for (const name of frameUniformNames) {
-            // The adapter supplies its i* built-ins through this same callback. Engine never
-            // supplies i* values, so they are provided here rather than overridden; u* names
-            // collide with Engine/Pipeline built-ins and remain forbidden.
             if (ENGINE_BUILT_IN_UNIFORM_NAMES[name] === true) {
                 throw new Error(`frameUniforms cannot override reserved built-in "${name}".`);
             }

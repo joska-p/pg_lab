@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { exportPng } from '../../commands/exportPng';
 import { newSeed, useCompiledShader, useSeed } from '../../stores/artworkStore';
 import { reportError } from '../../stores/errorStore';
+import { getActiveEffects } from '../../stores/postProcessingStore';
 
 /** Toy-level generation/output actions: draw a new seed and export the current artwork. */
 export function ArtworkActions() {
@@ -36,6 +37,7 @@ export function ArtworkActions() {
                         fragmentShader: compiledShader.source,
                         time,
                         seed,
+                        activeEffects: getActiveEffects(),
                     })
                         .catch(reportError)
                         .finally(() => {

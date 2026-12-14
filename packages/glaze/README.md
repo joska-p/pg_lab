@@ -13,7 +13,7 @@ simulations and visual tools. There is no external audience or public deployment
 
 glaze is the GPU rendering layer for that lab. Success means the environment disappears: experiments
 load fast, switching ideas is instant, and the code stays understandable. The reference experiments
-are Conway (a cellular automaton), Fractal (a Mandelbrot viewer), Shadertoy (an adapter smoke test)
+are Conway (a cellular automaton), Fractal (a Mandelbrot viewer), Shadertoy (a wrapper smoke test)
 and the SpeedLab frame-uniform prototyping lab.
 
 ## React facade
@@ -54,6 +54,25 @@ the subscription is non-passive and calls `preventDefault()`. The Engine also ow
 monitoring (the drawing buffer is re-evaluated when rounded physical dimensions change),
 geometry observation, and context-loss detection; React keeps only the CSS `ResizeObserver`
 bridge to `engine.resize()`.
+
+## Shadertoy Image sources
+
+`wrapShadertoyFragment(source)` is the only Shadertoy-specific public surface. It accepts a minimal
+Image source that defines `void mainImage(out vec4 fragColor, in vec2 fragCoord)` and does not
+declare its own `#version`, precision, fragment output, or `main()`. The source is inserted
+verbatim into a WebGL2 fragment shader. `fragCoord` is `gl_FragCoord.xy`, and the resulting source
+alpha is always forced to 1.
+
+The wrapper declares Glaze's `uResolution` (`vec2`), `uTime` and `uFrameDelta` (`float`), and
+`uFrame` (`int`) built-ins, then initializes four GLSL global aliases at the start of `main()`:
+`iResolution = vec3(uResolution, 1.0)`, `iTime = uTime`, `iTimeDelta = uFrameDelta`, and
+`iFrame = uFrame`. `iTimeDelta` is the real, unscaled presentation delta, not a simulation timestep
+or an instantaneous performance metric. `iFrameRate` and `iDate` are not provided.
+
+Other Shadertoy names have no special handling or reserved namespace. A source may declare one as
+an ordinary Glaze uniform: an active declaration must satisfy the usual pipeline value/read rules
+and fails construction or frame preflight when they are unmet; inactive declarations are ignored.
+Only Engine/Pipeline `u*` built-ins are reserved.
 
 ## Pipeline contracts
 

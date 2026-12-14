@@ -31,10 +31,13 @@ const REMOVED_IDENTIFIERS = [
     { identifier: 'smoothFps', wave: 'W4' },
     { identifier: '...this.frameUniforms?.(context)', wave: 'W5' },
     { identifier: 'export interface ResourceDescription', wave: 'W5' },
+    { identifier: 'createShadertoyAdapter', wave: 'W6' },
+    { identifier: 'ShadertoyAdapter', wave: 'W6' },
+    { identifier: 'ShadertoyAdapterOptions', wave: 'W6' },
+    { identifier: 'ShadertoyEffect', wave: 'W6' },
+    { identifier: 'resetFrameRate', wave: 'W6' },
     // W2 also removes the CameraControls view prop and bindViewControls view parameter.
     // W5: the built-in override mode; the duplicate ResourceDescription.
-    // W6: createShadertoyAdapter, ShadertoyAdapter, ShadertoyAdapterOptions,
-    //     ShadertoyEffect, resetFrameRate.
     // W7: the SpeedLab millisecond slider; uGridSize; the post-process SIZE
     //     constant and Step button.
 ] as const satisfies readonly RemovedIdentifier[];

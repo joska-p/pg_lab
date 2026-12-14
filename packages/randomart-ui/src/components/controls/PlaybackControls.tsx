@@ -1,4 +1,4 @@
-import { useClock } from '@repo/glaze/react/hooks';
+import { useClock, useEngine } from '@repo/glaze/react/hooks';
 import { Button } from '@repo/ui/components/Button';
 import { Grid } from '@repo/ui/components/Grid';
 import { useSyncExternalStore } from 'react';
@@ -9,6 +9,7 @@ import { useIsAnimated } from '../../stores/artworkStore';
 export function PlaybackControls() {
     const isAnimated = useIsAnimated();
     const clock = useClock();
+    const engine = useEngine();
     const isPaused = useSyncExternalStore(clock.subscribe, () => clock.isPaused);
 
     return (
@@ -23,7 +24,10 @@ export function PlaybackControls() {
             </Button>
             <Button
                 title="reset the animation clock"
-                onClick={() => clock.reset()}
+                onClick={() => {
+                    clock.reset();
+                    engine?.invalidate();
+                }}
                 disabled={!isAnimated}
             >
                 Reset

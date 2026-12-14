@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
-import type { ShadertoyAdapter } from '../../core/shadertoy/types.ts';
+import type { PipelineDescription } from '../../core/pipeline/types.ts';
+import { wrapShadertoyFragment } from '../../core/shadertoy/wrap.ts';
 import { GlazeCanvas } from '../../react/GlazeCanvas.tsx';
 
 export const DEFAULT_FRAGMENT_SHADER = `
@@ -11,18 +12,24 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
 }
 `;
 
-interface SceneProps {
-    adapter: ShadertoyAdapter;
-}
+const SHADERTOY_PIPELINE: PipelineDescription = {
+    passes: [
+        {
+            id: 'shadertoy-main',
+            cadence: 'frame',
+            fragmentShader: wrapShadertoyFragment(DEFAULT_FRAGMENT_SHADER),
+            target: 'screen',
+        },
+    ],
+};
 
-export function Scene({ adapter }: SceneProps) {
+export function Scene() {
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
     return (
         <>
             <GlazeCanvas
-                pipeline={adapter.description}
-                frameUniforms={adapter.frameUniforms}
+                pipeline={SHADERTOY_PIPELINE}
                 onError={(error) => setErrorMessage(error.message)}
             />
             {errorMessage && (

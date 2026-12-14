@@ -1,10 +1,10 @@
 import { create } from 'zustand';
 
 import { POST_PROCESS_EFFECTS } from '../postProcessing/effects';
-import type { PostProcessEffectId } from '../postProcessing/effects';
+import type { ActivePostProcessEffects, PostProcessEffectId } from '../postProcessing/effects';
 
 interface PostProcessingState {
-    readonly activeEffects: Readonly<Partial<Record<PostProcessEffectId, boolean>>>;
+    readonly activeEffects: ActivePostProcessEffects;
 }
 
 function createInitialActiveEffects(): Partial<Record<PostProcessEffectId, boolean>> {
@@ -21,7 +21,7 @@ const store = create<PostProcessingState>(() => ({
     activeEffects: initialActiveEffects,
 }));
 
-export function getActiveEffects(): Readonly<Partial<Record<PostProcessEffectId, boolean>>> {
+export function getActiveEffects(): ActivePostProcessEffects {
     return store.getState().activeEffects;
 }
 
@@ -29,7 +29,7 @@ export function isEffectActive(id: PostProcessEffectId): boolean {
     return store.getState().activeEffects[id] ?? false;
 }
 
-export function useActiveEffects(): Readonly<Partial<Record<PostProcessEffectId, boolean>>> {
+export function useActiveEffects(): ActivePostProcessEffects {
     return store((state) => state.activeEffects);
 }
 

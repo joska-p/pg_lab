@@ -1,5 +1,13 @@
 {
     "$schema": "https://json.schemastore.org/tsconfig",
     "extends": "../../tsconfig.node",
-    "include": ["vite.config.ts", "src/postProcessing/effects.test.ts"]
+    "compilerOptions": {
+        "lib": ["ES2024", "DOM"]
+    },
+    "include": [
+        "vite.config.ts",
+        "playwright.config.ts",
+        "e2e",
+        "src/postProcessing/effects.test.ts"
+    ]
 }

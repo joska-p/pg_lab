@@ -1,5 +1,7 @@
 import type { Seed } from '@repo/randomart-core/seed';
 
+import type { ActivePostProcessEffects } from '../postProcessing/effects';
+import { buildEffectChain } from '../renderer/effectChain';
 import { renderToBlob } from '../renderer/renderOffscreen';
 
 /** Side of the exported square image, in pixels (capped by the GPU's viewport limits). */
@@ -26,10 +28,17 @@ export interface ExportPngOptions {
     /** Value of `iTime` in seconds; irrelevant for a static shader. */
     readonly time: number;
     readonly seed: Seed;
+    readonly activeEffects: ActivePostProcessEffects;
 }
 
 /** Render the artwork offscreen at `EXPORT_SIZE` and download it. Failures are thrown. */
-export async function exportPng({ fragmentShader, time, seed }: ExportPngOptions): Promise<void> {
-    const blob = await renderToBlob({ fragmentShader, time, size: EXPORT_SIZE });
+export async function exportPng({
+    fragmentShader,
+    time,
+    seed,
+    activeEffects,
+}: ExportPngOptions): Promise<void> {
+    const pipeline = buildEffectChain(fragmentShader, activeEffects);
+    const blob = await renderToBlob({ pipeline, time, size: EXPORT_SIZE });
     downloadBlob(blob, `randomart-${filenameSeed(seed)}.png`);
 }

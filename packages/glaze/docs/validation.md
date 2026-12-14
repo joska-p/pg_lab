@@ -45,7 +45,9 @@ decision, reviewed and finalized in W8.
   helper `smoothFps`, scoped because the bare word appears legitimately in
   unrelated packages); and **W5** (`...this.frameUniforms?.(context)`, the legacy
   built-in spread override, and `export interface ResourceDescription`, the former
-  duplicated declaration); the scanner itself is covered by fixture tests.
+  duplicated declaration); and **W6** (`createShadertoyAdapter`, `ShadertoyAdapter`,
+  `ShadertoyAdapterOptions`, `ShadertoyEffect`, and `resetFrameRate`); the scanner itself is covered
+  by fixture tests.
 - **Public exports:** `src/tests/publicExports.test.ts` asserts the public
   surface and the absence of deleted entry points.
 - **Boundaries:** `vpr lint:boundaries` remains the cross-package guard.
@@ -393,12 +395,49 @@ the four E4 pixels/GPU checks above.
 `resetFrameRate`); E3 wrapper output and randomart sources; E4 export equality
 and paused Reset.
 
+**Delivered (2026-12-14).** The adapter family is deleted without alias; `wrapShadertoyFragment`
+is the only Shadertoy surface and emits the reserved `uResolution`, `uTime`, `uFrameDelta`, and
+`uFrame` built-ins plus their four GLSL global aliases, assigned first in `main()`. `iFrameRate` and
+`iDate` are gone, and the wrapper/README document the minimal Image-source scope, unsupported-name
+behavior, and Presentation-delta semantics. The pipeline no longer reserves an adapter-era `i*`
+namespace; ordinary construction rules reject active unsupported uniforms. The Shadertoy scenario
+uses one inline wrapped pass and Reset time composes only `clock.reset()` + `invalidate()`.
+Randomart's `buildEffectChain` is shared by its live canvas and PNG export, with a canvas-matched
+`main` resource and no consumer width/height/DPR measurement. The hand-rolled offscreen host and
+obsolete render gate are deleted; export executes the same description through `PipelineRuntime`
+with export-time `uTime`, zero `uFrameDelta`, and zero `uFrame`. PlaybackControls explicitly
+invalidates after resetting a paused clock. randomart-core compiles generated sources against the
+imported production wrapper.
+
+**E1/E2 (2026-12-14).** `PipelineRuntime.behavior.test.ts` retains construction rejection of active
+unsupported user-declared uniforms and permits inactive declarations; `effectChain.test.ts` pins
+direct source rendering and ordered active effects through a canvas-matched resource. The W6
+absence identifiers and public export assertions pass. `vp check --fix` is green (633 files);
+workspace `vp test` is green (71 files, 507 tests); `vpr lint:boundaries` is green (679 modules,
+1822 dependencies).
+
+**E3 (2026-12-14).** `wrap.test.ts` compiles the exact production wrapper output with all four
+aliases, proves an undeclared unsupported name fails, and proves a declared unsupported name is
+valid GLSL for pipeline validation. `randomart-core/src/glslang.test.ts` compiles default, registry,
+and randomly drawn golden sources through the imported production wrapper (3 tests);
+`randomart-ui/src/postProcessing/effects.test.ts` compiles every touched effect shader. All run
+with real `glslangValidator` in the green workspace suite.
+
 **E4 checklist.**
 
-- [ ] Automated: PNG export pixel-equals live render at equal size with active
-      effects (M17). Date: — GPU: — Captures: —
-- [ ] Visual: paused Reset redraws the zeroed state (M16).
-      Date: — GPU: — Captures: —
+- [x] Automated: PNG export pixel-equals live render at equal 2048×2048 size with grain active
+      (M17). `packages/randomart-ui/e2e/rendering.e2e.ts` captures the live WebGL buffer before
+      export, decodes the downloaded PNG, flips the WebGL row origin, and requires zero mismatched
+      pixels across all 4,194,304 pixels. Date: 2026-12-14 GPU: SwiftShader (headless Chromium)
+      Captures: programmatic readback, no screenshot.
+- [x] Visual: paused Reset redraws the zeroed state (M16). The browser drives Play → Pause →
+      Reset and requires the composited reset capture to equal the initial zero-time capture while
+      differing from the animated capture; the final capture was visually inspected. Date:
+      2026-12-14 GPU: SwiftShader (headless Chromium) Captures:
+      `packages/randomart-ui/e2e/artifacts/randomart-paused-reset.png`. Both E4 tests pass.
+
+**Gate met (2026-12-14).** E1 construction rules, E2 absence/typecheck/boundaries, E3 production
+shader compilation, the full workspace suite, and both E4 checks above are green.
 
 ## W7 — Scenario workbench and remaining consumers
 

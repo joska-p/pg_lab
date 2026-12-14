@@ -44,3 +44,4 @@ dist-ssr
 test-results/
 playwright-report/
 packages/glaze/e2e/artifacts/
+packages/randomart-ui/e2e/artifacts/

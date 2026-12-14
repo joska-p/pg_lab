@@ -5,7 +5,6 @@ import { InputManager } from '@repo/glaze/core/input/InputManager';
 import { PipelineRuntime } from '@repo/glaze/core/pipeline/PipelineRuntime';
 import { Uniforms } from '@repo/glaze/core/pipeline/Uniforms';
 import { Pointer } from '@repo/glaze/core/pointer/Pointer';
-import { createShadertoyAdapter } from '@repo/glaze/core/shadertoy/adapter';
 import { wrapShadertoyFragment } from '@repo/glaze/core/shadertoy/wrap';
 import { Clock } from '@repo/glaze/core/time/Clock';
 import { FrameScheduler } from '@repo/glaze/core/time/FrameScheduler';
@@ -41,7 +40,6 @@ describe('public package exports', () => {
             PipelineRuntime,
             Uniforms,
             Pointer,
-            createShadertoyAdapter,
             wrapShadertoyFragment,
             Clock,
             FrameScheduler,

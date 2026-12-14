@@ -1,27 +1,37 @@
 /**
- * Enveloppe un fragment shader au format ShaderToy (`void mainImage(out vec4 fragColor, in vec2
- * fragCoord)`) dans le contrat glaze : `#version 300 es`, uniforms temporels, `out vec4
- * glazeFragColor`, et un `void main()` qui appelle `mainImage`.
+ * Wraps a minimal Shadertoy Image source that defines `void mainImage(out vec4 fragColor, in vec2
+ * fragCoord)` and no WebGL entry point, version, precision, or output declaration. The source is
+ * inserted verbatim; `fragCoord` receives `gl_FragCoord.xy`, and the output alpha is always 1.
  *
- * C'est le seul endroit où le boilerplate GLSL de glaze est défini. Tout consommateur (adapter
- * ShaderToy, rendu offscreen, etc.) doit l'appeler plutôt que de le réécrire.
+ * Only `iResolution`, `iTime`, `iTimeDelta`, and `iFrame` are aliased from Glaze's `u*` built-ins.
+ * `iTimeDelta` is the real, unscaled presentation delta, not a simulation timestep or a frame-rate
+ * measurement. Other Shadertoy names are not supplied. A source may declare them as ordinary
+ * uniforms: active declarations follow the pipeline's usual value/read validation and fail when
+ * those requirements are unmet, while inactive declarations are ignored.
  */
 export function wrapShadertoyFragment(source: string): string {
     return `#version 300 es
 precision highp float;
 
-uniform vec3 iResolution;
-uniform float iTime;
-uniform float iTimeDelta;
-uniform float iFrameRate;
-uniform int iFrame;
-uniform vec4 iDate;
+uniform vec2 uResolution;
+uniform float uTime;
+uniform float uFrameDelta;
+uniform int uFrame;
+
+vec3 iResolution;
+float iTime;
+float iTimeDelta;
+int iFrame;
 
 out vec4 glazeFragColor;
 
 ${source}
 
 void main() {
+    iResolution = vec3(uResolution, 1.0);
+    iTime = uTime;
+    iTimeDelta = uFrameDelta;
+    iFrame = uFrame;
     vec4 fragColor = vec4(0.0);
     mainImage(fragColor, gl_FragCoord.xy);
     glazeFragColor = vec4(fragColor.rgb, 1.0);

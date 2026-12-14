@@ -323,7 +323,7 @@ describe('PipelineRuntime description validation', () => {
     });
 
     it('rejects reserved built-in names and sampler collisions in the initial store', () => {
-        const cases = ['uResolution', 'uTargetResolution', 'uTime', 'uFrame', 'iTime'];
+        const cases = ['uResolution', 'uTargetResolution', 'uTime', 'uFrame'];
         for (const name of cases) {
             const { gl } = createMockWebGl2();
             expect(
@@ -628,25 +628,59 @@ describe('PipelineRuntime execution', () => {
         runtime.dispose();
     });
 
-    it('accepts adapter-provided i* built-ins while keeping them reserved against the store', () => {
+    it('treats i-prefixed names as ordinary store and frame uniforms', () => {
         const mock = createMockWebGl2();
         const runtime = new PipelineRuntime({
             gl: mock.gl,
+            uniforms: new Uniforms({ iTime: 2.5 }),
             description: {
                 passes: [
                     {
-                        id: 'adapter',
+                        id: 'ordinary-names',
                         cadence: 'frame',
-                        fragmentShader: 'uniform float iTime;',
+                        fragmentShader: 'uniform float iTime; uniform float iTimeDelta;',
                         target: 'screen',
                     },
                 ],
             },
         });
 
-        runtime.render(0, { iTime: 2.5 }, ['iTime']);
-        expect(mock.uniformUploads).toEqual([{ name: 'iTime', values: [2.5] }]);
+        runtime.render(0, { iTimeDelta: 0.25 }, ['iTimeDelta']);
+        expect(mock.uniformUploads).toEqual([
+            { name: 'iTime', values: [2.5] },
+            { name: 'iTimeDelta', values: [0.25] },
+        ]);
         runtime.dispose();
+    });
+
+    it('enforces ordinary value and read rules for unsupported Shadertoy uniforms', () => {
+        const { runtime, draws } = createRuntime({
+            passes: [
+                {
+                    id: 'missing-value',
+                    cadence: 'frame',
+                    fragmentShader: 'uniform float iFrameRate;',
+                    target: 'screen',
+                },
+            ],
+        });
+
+        expect(() => runtime.render(0)).toThrow(/iFrameRate.*receives no value/);
+        expect(draws).toHaveLength(0);
+        runtime.dispose();
+
+        expect(() =>
+            createRuntime({
+                passes: [
+                    {
+                        id: 'missing-read',
+                        cadence: 'frame',
+                        fragmentShader: 'uniform sampler2D iChannel0;',
+                        target: 'screen',
+                    },
+                ],
+            }),
+        ).toThrow(/iChannel0.*must occur exactly once in reads/);
     });
 
     it('supplies uTargetResolution independently for screen and resource passes', () => {

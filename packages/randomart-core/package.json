@@ -19,6 +19,7 @@
     },
     "devDependencies": {
         "@repo/config": "workspace:*",
+        "@repo/glaze": "workspace:*",
         "fast-check": "catalog:",
         "typescript": "catalog:",
         "vite-plus": "catalog:"

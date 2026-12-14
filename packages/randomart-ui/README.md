@@ -52,17 +52,17 @@ App
 
 ### Commands
 
-| Command     | File                    | Notes                                                                                                                                                               |
-| ----------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `exportPng` | `commands/exportPng.ts` | Renders the compiled Shadertoy shader offscreen (WebGL2 `OffscreenCanvas`, `EXPORT_SIZE` px square, capped by the GPU limits). Independent of the displayed canvas. |
+| Command     | File                    | Notes                                                                                                                                             |
+| ----------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `exportPng` | `commands/exportPng.ts` | Reuses the live effect chain in a WebGL2 `OffscreenCanvas` through Glaze's `PipelineRuntime` (`EXPORT_SIZE` px square, capped by the GPU limits). |
 
 ### Rendering
 
-`Scene` wraps `@repo/glaze/react/GlazeCanvas`, driven by a `ShadertoyAdapter` built from the compiled Shadertoy shader:
+`Scene` wraps `@repo/glaze/react/GlazeCanvas` with the pipeline built by `renderer/effectChain.ts` from the compiled Shadertoy Image source:
 
 - **Timed clock**: `Experiment.tsx` creates a scoped `Clock({ paused: true })` provided to `<GlazeProvider>`, so randomart starts paused by experiment choice.
-- **Frame uniforms**: glaze injects `iResolution`, `iTime`, `iTimeDelta`, `iFrameRate`, `iFrame`, and `iDate` each frame; `iTime` comes from `context.elapsedSeconds`. The shader's `ra_phase()` hook (from `@repo/randomart-core/glsl`) derives continuous animation time from it.
-- **Post-processing**: active effects (grain, smin, smax) run as full-screen passes reading `u_source` from an intermediate `main` resource; glaze handles the ping-pong swap automatically.
+- **Frame environment**: glaze supplies `uResolution`, `uTime`, `uFrameDelta`, and `uFrame`; the production wrapper exposes them as `iResolution`, `iTime`, `iTimeDelta`, and `iFrame`. The shader's `ra_phase()` hook (from `@repo/randomart-core/glsl`) derives continuous animation time from `iTime`.
+- **Post-processing**: active effects (grain, smin, smax) run as full-screen passes reading `u_source` from a canvas-matched `main` resource; glaze handles the ping-pong swap automatically. The consumer never measures the container or supplies a DPR.
 
 ### Post-processing
 
@@ -101,6 +101,7 @@ vp -C packages/randomart-ui dev        # Dev server
 vp -C packages/randomart-ui build      # Production build
 vp check --fix                         # Format, lint, type-check (all packages)
 vp test --exclude '.Trash-1000/**'     # All tests (skips the deleted glaze tree)
+pnpm --filter @repo/randomart-ui exec playwright test  # Browser E4: export equality + paused Reset
 ```
 
 ### Adding a grammar preset
@@ -117,10 +118,11 @@ exact rendered source for pasting into `shadertoy.com/new` (Image tab), using th
 
 ### PNG export
 
-`exportPng` renders the compiled shader offscreen in a dedicated WebGL2 `OffscreenCanvas` via
-`renderer/renderOffscreen.ts` at `EXPORT_SIZE` px square (capped by the GPU viewport limits),
-independent of the displayed canvas. It exports at the current clock `time` (the same `iTime`
-as the canvas), so the PNG matches the live image. For static shaders time is irrelevant.
+`exportPng` passes the same effect-chain description as the live canvas to a dedicated WebGL2
+`OffscreenCanvas` via `renderer/renderOffscreen.ts` at `EXPORT_SIZE` px square (capped by the GPU
+viewport limits). Active effects are included. It exports at the current clock `time` (the same
+`iTime` as the canvas), with the first-frame environment `iTimeDelta = 0` and `iFrame = 0`, so the
+PNG pixel-matches the live image at equal size. For static shaders time is irrelevant.
 Filename: `randomart-<sanitized-seed>.png`.
 
 ### Conventions
