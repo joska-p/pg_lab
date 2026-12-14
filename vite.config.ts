@@ -466,6 +466,12 @@ const baseLint = {
         // hides which binding owns the update; the five RNG/path sites
         // now assign each name on its own statement, same values.
         'eslint/no-multi-assign': 'error',
+
+        // Positional groups (`match[1]`) break silently when a group is
+        // added; named groups read at the use site and fail loudly on a
+        // rename. The ten hits now name their groups (uniform decl, hex
+        // color, SVG path command, fps sample) and read `match.groups`.
+        'eslint/prefer-named-capture-group': 'error',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 

@@ -6,8 +6,8 @@ const modules = import.meta.glob('../assets/radu-img/*.svg', {
 
 export const raduImgUrlById: Record<number, string> = Object.fromEntries(
     Object.entries(modules).map(([path, url]) => {
-        const match = path.match(/\/(\d+)\.svg$/u);
-        const id = match ? Number(match[1]) : Number.NaN;
+        const match = path.match(/\/(?<id>\d+)\.svg$/u);
+        const id = match?.groups?.id ? Number(match.groups.id) : Number.NaN;
         return [id, url];
     }),
 );

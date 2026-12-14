@@ -40,7 +40,7 @@ test('real Fps readout reaches a positive rate with throttled display changes', 
     }
 
     expect(changes.length).toBeGreaterThanOrEqual(2);
-    expect(changes[0]?.text).toMatch(/^(-|\d+) fps$/u);
+    expect(changes[0]?.text).toMatch(/^(?<fps>-|\d+) fps$/u);
     expect(changes.some((change) => isPositiveFps(change.text))).toBe(true);
     for (let index = 1; index < changes.length; index += 1) {
         const previous = changes[index - 1];

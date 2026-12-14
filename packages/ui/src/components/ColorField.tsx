@@ -28,11 +28,11 @@ interface ColorFieldProps {
 const DEFAULT_HEX = '#000000';
 
 function asHex(value: string) {
-    const match = /^#([0-9a-f]{3}|[0-9a-f]{6})$/iu.exec(value);
+    const match = /^#(?<hex>[0-9a-f]{3}|[0-9a-f]{6})$/iu.exec(value);
     if (!match) {
         return DEFAULT_HEX;
     }
-    const hex = match[1];
+    const hex = match.groups?.hex;
     if (hex === undefined) {
         // Ce cas est impossible avec cette regex (groupe de capture obligatoire),
         // mais le type system l'exige : on rend la valeur telle quelle.

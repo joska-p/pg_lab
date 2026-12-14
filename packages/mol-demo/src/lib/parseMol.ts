@@ -27,7 +27,7 @@ export function parseMol(text: string, filename?: string): Molecule {
     const name =
         rawName && !/^\d+$/u.test(rawName)
             ? rawName
-            : (filename ?? '').replace(/\.(mol|sdf)$/iu, '') || 'Unknown';
+            : (filename ?? '').replace(/\.(?<extension>mol|sdf)$/iu, '') || 'Unknown';
 
     // Counts line contains "V2000"; some files omit the comment line so it
     // lands at [2] instead of [3].

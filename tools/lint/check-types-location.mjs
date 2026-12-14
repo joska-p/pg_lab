@@ -20,7 +20,7 @@ const consumers = new Map();
 const shared = new Set();
 
 const files = globSync('{packages,apps,tools}/*/**/*.{ts,tsx}').filter(
-    (file) => !/node_modules|[\\/]dist[\\/]|\.(test|spec)\.tsx?$/u.test(file),
+    (file) => !/node_modules|[\\/]dist[\\/]|\.(?<kind>test|spec)\.tsx?$/u.test(file),
 );
 
 for (const file of files) {
