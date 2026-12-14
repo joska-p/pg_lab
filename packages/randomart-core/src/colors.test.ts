@@ -5,6 +5,10 @@ import { COLOR_SPACE_IDS, toSrgb } from './colors';
 /** Ladder of raw values covering the inside, the bounds and the outside of [-1, 1]. */
 const TRIPLETS = [-2, -1, -0.37, 0, 0.5, 1, 2] as const;
 
+function channelsOutOfRange(rgb: readonly number[]): readonly number[] {
+    return rgb.filter((channel) => !Number.isFinite(channel) || channel < 0 || channel > 1);
+}
+
 describe('toSrgb', () => {
     it('srgb: clamps [-1, 0, 1] and [-3, 0, 3] to [0, 0.5, 1]', () => {
         const cases: readonly [number, number, number][] = [
@@ -108,12 +112,7 @@ describe('toSrgb', () => {
             for (const x of TRIPLETS) {
                 for (const y of TRIPLETS) {
                     for (const z of TRIPLETS) {
-                        const [r, g, b] = toSrgb(id, [x, y, z] as const);
-                        for (const channel of [r, g, b]) {
-                            expect(Number.isFinite(channel)).toBe(true);
-                            expect(channel).toBeGreaterThanOrEqual(0);
-                            expect(channel).toBeLessThanOrEqual(1);
-                        }
+                        expect(channelsOutOfRange(toSrgb(id, [x, y, z] as const))).toEqual([]);
                     }
                 }
             }

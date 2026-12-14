@@ -10,28 +10,33 @@ export const edgeDetect = defineManip({
         const sobelY = [-1, -2, -1, 0, 0, 0, 1, 2, 1];
         const half = 1;
 
-        for (let y = 0; y < height; y++) {
-            for (let x = 0; x < width; x++) {
-                const gradientX = [0, 0, 0];
-                const gradientY = [0, 0, 0];
+        // Sobel convolution for one pixel, named so the scan loops stay shallow.
+        const gradientsAt = (x: number, y: number) => {
+            const gradientX = [0, 0, 0];
+            const gradientY = [0, 0, 0];
 
-                for (let ky = 0; ky < 3; ky++) {
-                    for (let kx = 0; kx < 3; kx++) {
-                        const wx = sobelX[ky * 3 + kx] ?? 0;
-                        const wy = sobelY[ky * 3 + kx] ?? 0;
+            for (let ky = 0; ky < 3; ky++) {
+                for (let kx = 0; kx < 3; kx++) {
+                    const wx = sobelX[ky * 3 + kx] ?? 0;
+                    const wy = sobelY[ky * 3 + kx] ?? 0;
 
-                        for (let c = 0; c < 3; c++) {
-                            gradientX[c] =
-                                (gradientX[c] ?? 0) +
-                                getPixel(source, x + kx - half, y + ky - half, width, height, c) *
-                                    wx;
-                            gradientY[c] =
-                                (gradientY[c] ?? 0) +
-                                getPixel(source, x + kx - half, y + ky - half, width, height, c) *
-                                    wy;
-                        }
+                    for (let c = 0; c < 3; c++) {
+                        gradientX[c] =
+                            (gradientX[c] ?? 0) +
+                            getPixel(source, x + kx - half, y + ky - half, width, height, c) * wx;
+                        gradientY[c] =
+                            (gradientY[c] ?? 0) +
+                            getPixel(source, x + kx - half, y + ky - half, width, height, c) * wy;
                     }
                 }
+            }
+
+            return { gradientX, gradientY };
+        };
+
+        for (let y = 0; y < height; y++) {
+            for (let x = 0; x < width; x++) {
+                const { gradientX, gradientY } = gradientsAt(x, y);
 
                 const i = (y * width + x) * 4;
 

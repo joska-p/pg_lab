@@ -311,6 +311,11 @@ const baseLint = {
         // harness over `page.evaluate`) drop `async` instead of adding an
         // `await` that changes nothing.
         'eslint/require-await': 'error',
+
+        // Nesting past four blocks hides the control flow that matters. The
+        // two hits (Sobel convolution, exhaustive color-range sweep) became
+        // named helpers instead of flattened logic.
+        'eslint/max-depth': 'error',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
