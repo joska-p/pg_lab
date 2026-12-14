@@ -416,18 +416,17 @@ export function createMockWebGl2(options: MockWebGlOptions = {}): MockWebGl2 {
     // faults throw before the mock body runs.
     const gl: Record<string, unknown> = {};
     for (const [name, implementation] of Object.entries(implementations)) {
-        if (typeof implementation === 'function') {
-            gl[name] = (...args: never[]) => {
-                calls.push({ method: name, args });
-                const fault = injection.take(name);
-                if (fault) {
-                    throw fault;
-                }
-                return implementation(...args);
-            };
-        } else {
-            gl[name] = implementation;
-        }
+        gl[name] =
+            typeof implementation === 'function'
+                ? (...args: never[]) => {
+                      calls.push({ method: name, args });
+                      const fault = injection.take(name);
+                      if (fault) {
+                          throw fault;
+                      }
+                      return implementation(...args);
+                  }
+                : implementation;
     }
 
     return {

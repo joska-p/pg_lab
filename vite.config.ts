@@ -673,6 +673,13 @@ const baseLint = {
         // the `./` form is the pattern Vite's transform recognizes and
         // rewrites. Dropping it risks silently unbundling workers.
         'unicorn/relative-url-style': 'off',
+
+        // Assignments of a two-way pick are expression-shaped; the one
+        // hit (webgl2Mock method table) assigns a wrapped function or
+        // the raw implementation. This complements, not contradicts,
+        // the `eslint/no-ternary` off above: ternaries stay allowed,
+        // and branchy assignment takes the ternary form.
+        'unicorn/prefer-ternary': 'error',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
