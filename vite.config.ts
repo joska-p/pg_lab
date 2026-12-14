@@ -746,6 +746,11 @@ const baseLint = {
         // (`isPressed`, `isRunning`); `toBeTruthy` would accept any truthy
         // value and weaken the check.
         'vitest/prefer-to-be-truthy': 'off',
+
+        // String titles are deliberate test vocabulary; passing the
+        // function reference would re-derive titles (and snapshot keys)
+        // from `Function.name`, which memo/forwardRef wrappers erase.
+        'vitest/prefer-describe-function-title': 'off',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
