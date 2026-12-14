@@ -634,6 +634,12 @@ const baseLint = {
                 },
             },
         ],
+
+        // The formatter owns hex case and normalizes to lowercase; this
+        // rule's only demand (uppercase) would fight `fmt` on all 94
+        // hits, and this oxlint build accepts no option to pin the
+        // formatter's lowercase instead. One owner: the formatter.
+        'unicorn/number-literal-case': 'off',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
