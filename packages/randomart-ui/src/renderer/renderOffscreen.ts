@@ -11,13 +11,13 @@ export interface OffscreenRenderOptions {
 }
 
 /** Largest usable square side: the request, capped by every viewport limit, at least 1. */
-export function clampExportSize(requested: number, limits: ArrayLike<number>): number {
+export function clampExportSize(requested: number, limits: Iterable<number>): number {
     let side = requested;
 
-    for (let index = 0; index < limits.length; index++) {
-        const limit = limits[index];
+    const limitList: number[] = [...limits].map((limit): number => limit ?? Infinity);
 
-        if (limit !== undefined && limit < side) {
+    for (const limit of limitList) {
+        if (limit < side) {
             side = limit;
         }
     }
@@ -25,7 +25,7 @@ export function clampExportSize(requested: number, limits: ArrayLike<number>): n
     return Math.max(1, Math.floor(side));
 }
 
-function viewportLimitsOf(value: unknown): ArrayLike<number> {
+function viewportLimitsOf(value: unknown): Iterable<number> {
     return value instanceof Int32Array || value instanceof Float32Array ? value : [1, 1];
 }
 

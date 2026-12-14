@@ -187,6 +187,9 @@ const baseLint = {
         // Prefer RegExp#exec() over String#match() when no capturing groups are needed.
         'typescript/prefer-regexp-exec': 'error',
 
+        // Prefer for...of loops over indexed for loops when index is only used to access array elements.
+        'typescript/prefer-for-of': 'error',
+
         // Prefer function types for callable type declarations.
         'typescript/prefer-function-type': 'error',
 
