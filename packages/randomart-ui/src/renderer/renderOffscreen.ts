@@ -25,6 +25,10 @@ export function clampExportSize(requested: number, limits: ArrayLike<number>): n
     return Math.max(1, Math.floor(side));
 }
 
+function arrayLikeNumberOf(value: unknown): ArrayLike<number> {
+    return value instanceof Int32Array || value instanceof Float32Array ? value : [1, 1];
+}
+
 /** Render one first-frame environment through the production pipeline and encode it as a PNG. */
 export async function renderToBlob(options: OffscreenRenderOptions): Promise<Blob> {
     const canvas = new OffscreenCanvas(1, 1);
@@ -40,11 +44,7 @@ export async function renderToBlob(options: OffscreenRenderOptions): Promise<Blo
 
     let runtime: PipelineRuntime | null = null;
     try {
-        const limitsParam = gl.getParameter(gl.MAX_VIEWPORT_DIMS);
-        const limits: ArrayLike<number> =
-            limitsParam instanceof Int32Array || limitsParam instanceof Float32Array
-                ? limitsParam
-                : [1, 1];
+        const limits = arrayLikeNumberOf(gl.getParameter(gl.MAX_VIEWPORT_DIMS));
         const side = clampExportSize(options.size, limits);
         canvas.width = side;
         canvas.height = side;

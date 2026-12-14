@@ -6,5 +6,5 @@ export interface WorkerPoolConfig<TTask, TResult> {
     /** Defaults to 4. */
     maxPoolSize?: number;
     serialize: (task: TTask) => { message: unknown; transfer?: Transferable[] };
-    deserialize: (event: MessageEvent) => WorkerResult<TResult>;
+    deserialize: (event: MessageEvent<unknown>) => WorkerResult<TResult>;
 }

@@ -78,7 +78,7 @@ export class WorkerPool<TTask, TResult> {
                 this.drainQueue();
             };
 
-            const onMessage = (event: MessageEvent) => {
+            const onMessage = (event: MessageEvent<unknown>) => {
                 cleanup();
                 const result = this.config.deserialize(event);
 

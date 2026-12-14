@@ -238,6 +238,10 @@ const baseLint = {
         // event handlers and test instrumentation such as `() => calls.push(x)`.
         'typescript/strict-void-return': 'off',
 
+        // WebGL parameters and worker messages enter as `unknown` at their
+        // boundaries and are narrowed before use; any assignment would skip that.
+        'typescript/no-unsafe-assignment': 'error',
+
         // Concise arrow callbacks are the prevailing idiom for events, cleanup
         // and tests; braces would add noise without changing their void contracts.
         'typescript/no-confusing-void-expression': 'off',
@@ -443,6 +447,9 @@ export default defineConfig({
                 files: ['**/*.test.ts', '**/*.test.tsx'],
                 rules: {
                     'eslint/no-new': 'off',
+                    // Vitest asymmetric matchers are typed `any`; assigned only
+                    // inside expected objects, never propagated as app values.
+                    'typescript/no-unsafe-assignment': 'off',
                     'typescript/no-unsafe-type-assertion': 'off',
                     'typescript/no-unsafe-class-instance-assignment': 'off',
                 },
@@ -451,6 +458,8 @@ export default defineConfig({
                 //  A .cjs config must use require.
                 files: ['**/*.cjs'],
                 rules: {
+                    // JSON.parse returns `any`; this config only reads package exports.
+                    'typescript/no-unsafe-assignment': 'off',
                     'typescript/no-require-imports': 'off',
                 },
             },
@@ -460,6 +469,9 @@ export default defineConfig({
                 files: ['**/e2e/**', '**/*.e2e.ts'],
                 rules: {
                     'eslint/no-shadow': 'off',
+                    // Playwright evaluate / Reflect.get cross the browser boundary
+                    // as `any`; values are runtime-checked immediately after.
+                    'typescript/no-unsafe-assignment': 'off',
                 },
             },
         ],

@@ -50,6 +50,10 @@ const ENGINE_BUILT_IN_UNIFORM_NAMES: Record<string, true> = {
     uPointerPresent: true,
 };
 
+function numericParameter(value: unknown): number | undefined {
+    return typeof value === 'number' ? value : undefined;
+}
+
 function getArity(value: UniformValue): number {
     if (typeof value === 'number') {
         return 1;
@@ -617,8 +621,7 @@ function collectActiveUniforms(
     passId: string,
 ): Map<string, ActiveUniform> {
     const activeUniforms = new Map<string, ActiveUniform>();
-    const countValue = gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS);
-    const uniformCount = typeof countValue === 'number' ? countValue : 0;
+    const uniformCount = numericParameter(gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS)) ?? 0;
 
     for (let index = 0; index < uniformCount; index += 1) {
         const info = gl.getActiveUniform(program, index);
@@ -1065,10 +1068,12 @@ export class PipelineRuntime {
     }
 
     private compilePasses(passes: readonly PassDescription[]): void {
-        const maxTextureUnitsParam = this.gl.getParameter(this.gl.MAX_TEXTURE_IMAGE_UNITS);
+        const maxTextureUnitsValue = numericParameter(
+            this.gl.getParameter(this.gl.MAX_TEXTURE_IMAGE_UNITS),
+        );
         const maxTextureUnits =
-            typeof maxTextureUnitsParam === 'number' && maxTextureUnitsParam > 0
-                ? maxTextureUnitsParam
+            maxTextureUnitsValue !== undefined && maxTextureUnitsValue > 0
+                ? maxTextureUnitsValue
                 : Infinity;
 
         for (const pass of passes) {

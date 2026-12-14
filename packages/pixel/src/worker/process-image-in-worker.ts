@@ -48,9 +48,9 @@ const pool = new WorkerPool<RunConfig, ImageData[]>({
         };
     },
     deserialize: (event) => {
-        const data = event.data;
+        const data: unknown = event.data;
 
-        if ('error' in data) {
+        if (typeof data === 'object' && data !== null && 'error' in data) {
             const message = typeof data.error === 'string' ? data.error : 'Unknown worker error';
 
             return { ok: false, error: new Error(message) };
