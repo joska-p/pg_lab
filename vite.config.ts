@@ -573,6 +573,12 @@ const baseLint = {
         // named export by convention, and `import/no-default-export`
         // (error above) bans the default export this rule demands.
         'import/prefer-default-export': 'off',
+
+        // Exports stay colocated with their definitions (types before the
+        // functions that use them, registries beside their entries);
+        // moving all 242 hits to a bottom block would split that reading
+        // order for no correctness gain — placement is not semantics here.
+        'import/exports-last': 'off',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
