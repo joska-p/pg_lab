@@ -546,6 +546,10 @@ const baseLint = {
         // `Number.parseInt`/`parseFloat` aliases add noise.
         'unicorn/prefer-number-properties': 'off',
 
+        // `Array#reduce`/`reduceRight` express folds cleanly (sample folding,
+        // API aggregation); rewriting to `for` loops is less clear.
+        'unicorn/no-array-reduce': 'off',
+
         // An explicit `undefined` return or initial state says nothing the
         // missing value does not already say; bare returns and argument-free
         // `useState<T | undefined>()` keep the same types.
