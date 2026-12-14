@@ -850,6 +850,13 @@ const reactLint = {
         // callback as `onChange`, which failed as a value for
         // `onValueChange` at both sliders. It is now `handleValueChange`.
         'react/jsx-handler-names': 'error',
+
+        // The sole hit is `ErrorBoundary.handleRetry`, and an error
+        // boundary must be a class component (`getDerivedStateFromError`
+        // has no hook form): `setState` is the only way to clear the
+        // captured error and remount the children. Banning it would
+        // ban the boundary itself.
+        'react/no-set-state': 'off',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
