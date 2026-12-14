@@ -271,6 +271,15 @@ const reactLint = {
 
         // jslint
         'react/react-in-jsx-scope': 'off',
+
+        // ─────────────────────────────────────────────
+        // Performance — React Compiler redundancy
+        // ─────────────────────────────────────────────
+
+        // React Compiler is enabled (`compiler: true`) and conventions forbid
+        // hand-written memoization; the compiler stabilizes props, so this rule
+        // duplicates what it already does.
+        'react-perf/jsx-no-new-function-as-prop': 'off',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
