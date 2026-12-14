@@ -618,6 +618,22 @@ const baseLint = {
         // the absent pointer. Forcing `undefined` would contort every
         // boundary; the 345 hits are those contracts.
         'unicorn/no-null': 'off',
+
+        // Conventions prescribe PascalCase component/type files and
+        // camelCase module files; kebab-case covers scripts and
+        // tooling files (`worker-pool`, `check-types-location`).
+        // All three cases together pass the current tree while still
+        // rejecting snake_case and SCREAMING_SNAKE files.
+        'unicorn/filename-case': [
+            'error',
+            {
+                cases: {
+                    camelCase: true,
+                    pascalCase: true,
+                    kebabCase: true,
+                },
+            },
+        ],
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
