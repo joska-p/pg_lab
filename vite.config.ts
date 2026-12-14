@@ -548,6 +548,13 @@ const baseLint = {
         // honest values. No arbitrary cap (cf. `max-lines` above);
         // options objects are already preferred at public boundaries.
         'eslint/max-params': 'off',
+
+        // Several sites cannot initialize honestly: branch-assigned
+        // values (resize targets, uniform values) would need dummy
+        // defaults that conventions ban, and try/catch captures would
+        // need widened `| undefined` locals. Declare-then-assign is
+        // flow-checked by TypeScript.
+        'eslint/init-declarations': 'off',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
