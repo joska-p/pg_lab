@@ -234,6 +234,10 @@ const baseLint = {
         // truthiness guards; universal explicit comparisons would obscure them.
         'typescript/strict-boolean-expressions': 'off',
 
+        // Void callbacks intentionally permit ignored results, including concise
+        // event handlers and test instrumentation such as `() => calls.push(x)`.
+        'typescript/strict-void-return': 'off',
+
         // Concise arrow callbacks are the prevailing idiom for events, cleanup
         // and tests; braces would add noise without changing their void contracts.
         'typescript/no-confusing-void-expression': 'off',
