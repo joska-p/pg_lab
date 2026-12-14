@@ -280,6 +280,10 @@ const baseLint = {
         // same boundary policy. One owner only.
         'typescript/explicit-function-return-type': 'off',
 
+        // Default `public` is the TS convention here; annotating every member
+        // would churn ~250 class sites without changing visibility or safety.
+        'typescript/explicit-member-accessibility': 'off',
+
         // Optional UI strings, timer IDs and runtime WebGL results use idiomatic
         // truthiness guards; universal explicit comparisons would obscure them.
         'typescript/strict-boolean-expressions': 'off',
