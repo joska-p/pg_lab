@@ -333,6 +333,12 @@ const baseLint = {
         // files whose cohesion conventions already govern; splitting them
         // to satisfy a threshold would scatter single-owner modules.
         'eslint/max-lines': 'off',
+
+        // No per-function line cap: conventions bound functions by one
+        // level of abstraction, not by lines. The 162 hits are coherent
+        // components, hooks, engines and e2e contracts; a threshold would
+        // force same-level 1-line helper extraction, which conventions ban.
+        'eslint/max-lines-per-function': 'off',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
