@@ -175,8 +175,9 @@ const baseLint = {
 
         'import/consistent-type-specifier-style': ['error', 'prefer-top-level'],
 
-        // Prefer property signatures over method signatures for consistent variance.
-        'typescript/method-signature-style': 'error',
+        // Prefer property signatures over method signatures for consistent variance; matches
+        // typescript/prefer-function-type, which prefers callable member types on interfaces.
+        'typescript/method-signature-style': ['error', 'property'],
 
         // Enforce readonly for class members that are never reassigned.
         'typescript/prefer-readonly': 'error',
