@@ -470,6 +470,11 @@ const baseLint = {
         // would split them at arbitrary points.
         'eslint/complexity': 'off',
 
+        // Pure helper methods that don't touch `this` (tree traversal, light
+        // resolution) are kept beside their class for cohesion; forcing
+        // `this` usage or extraction would split them arbitrarily.
+        'eslint/class-methods-use-this': 'off',
+
         // JSDoc present for type-checking plain JS tooling must describe its
         // params; the 13 hits are all in tools/lint and the root
         // dependency-cruiser config.
