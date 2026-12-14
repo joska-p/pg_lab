@@ -21,8 +21,8 @@ const PACKAGES_ROOT = 'packages';
 /**
  * Turn an export target (".../src/foo/*.ts") into a path regex.
  *
- * @param {string} packageName
- * @param {string} target
+ * @param {string} packageName - The package to build the pattern for.
+ * @param {string} target - An export target such as ".../src/foo/*.ts".
  * @returns {string}
  */
 function targetToPattern(packageName, target) {
@@ -37,8 +37,8 @@ function targetToPattern(packageName, target) {
 /**
  * Collect every string target in an `exports` value, however deeply nested.
  *
- * @param {unknown} value
- * @param {string[]} into
+ * @param {unknown} value - The exports value to walk.
+ * @param {string[]} into - The string targets collected so far.
  * @returns {string[]}
  */
 function collectTargets(value, into) {
@@ -57,7 +57,7 @@ function collectTargets(value, into) {
 }
 
 /**
- * @param {unknown} value
+ * @param {unknown} value - The parsed package manifest.
  * @returns {unknown}
  */
 function exportsOf(value) {

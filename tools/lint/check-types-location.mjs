@@ -10,7 +10,7 @@ const resolver = new ResolverFactory({
 });
 const root = process.cwd();
 /**
- * @param {string} file
+ * @param {string} file - A file path relative to the workspace root.
  * @returns {string}
  */
 const packageOf = (file) => file.split(path.sep).slice(0, 2).join(path.sep);
@@ -59,7 +59,7 @@ for (const file of files) {
 }
 
 /**
- * @param {unknown} value
+ * @param {unknown} value - The value to read exports from.
  * @returns {unknown}
  */
 const exportsOf = (value) =>
@@ -67,7 +67,7 @@ const exportsOf = (value) =>
 
 // Un types.ts declare tel quel dans les `exports` est une API publique.
 /**
- * @param {string} target
+ * @param {string} target - A types.ts path relative to the workspace root.
  * @returns {boolean}
  */
 const isExported = (target) => {

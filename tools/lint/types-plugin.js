@@ -15,13 +15,13 @@
  */
 
 /**
- * @param {ModuleExportName} name
+ * @param {ModuleExportName} name - The export name to resolve.
  * @returns {string}
  */
 const nameOf = (name) => (name.type === 'Identifier' ? name.name : name.value);
 
 /**
- * @param {LintContext} context
+ * @param {LintContext} context - The lint context for the current file.
  * @returns {LintVisitor}
  */
 const createNoTypeBarrel = (context) => {
@@ -30,17 +30,17 @@ const createNoTypeBarrel = (context) => {
     }
     /** @type {Set<string>} */
     const imported = new Set();
-    /** @param {LintNode} node */
+    /** @param {LintNode} node - The node to report. */
     const report = (node) => context.report({ node, message: 'Pas de reexport dans types.ts.' });
     return {
-        /** @param {ImportDeclaration} node */
+        /** @param {ImportDeclaration} node - The import declaration to record. */
         ImportDeclaration(node) {
             for (const specifier of node.specifiers) {
                 imported.add(specifier.local.name);
             }
         },
         ExportAllDeclaration: report,
-        /** @param {ExportNamedDeclaration} node */
+        /** @param {ExportNamedDeclaration} node - The export declaration to check. */
         ExportNamedDeclaration(node) {
             if (node.source || node.specifiers.some((s) => imported.has(nameOf(s.local)))) {
                 report(node);

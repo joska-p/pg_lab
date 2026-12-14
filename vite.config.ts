@@ -347,6 +347,11 @@ const baseLint = {
         // runtime, randomart errors). Splitting them would scatter the
         // types their methods exchange.
         'eslint/max-classes-per-file': 'off',
+
+        // JSDoc present for type-checking plain JS tooling must describe its
+        // params; the 13 hits are all in tools/lint and the root
+        // dependency-cruiser config.
+        'jsdoc/require-param-description': 'error',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
