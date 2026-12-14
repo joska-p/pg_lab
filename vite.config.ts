@@ -197,6 +197,10 @@ const baseLint = {
         // `promise/always-return` covers the missing-return risk instead.
         'promise/prefer-await-to-then': 'off',
 
+        // Callbacks are the native API for clock subscriptions, DOM listeners and canvas
+        // events; promisifying them adds indirection without benefit.
+        'promise/prefer-await-to-callbacks': 'off',
+
         // Prefer the canonical const assertion syntax.
         'typescript/prefer-as-const': 'error',
 
