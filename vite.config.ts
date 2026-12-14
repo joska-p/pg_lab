@@ -764,6 +764,11 @@ const baseLint = {
         // `toHaveBeenCalledOnce()` states the one-call contract without
         // a count literal; all 42 sites converted.
         'vitest/prefer-called-once': 'error',
+
+        // Shared `beforeEach`/`afterEach` (cleanup, store resets) across
+        // a file's tests is deliberate; inlining would duplicate the
+        // contract in every test.
+        'vitest/no-hooks': 'off',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
