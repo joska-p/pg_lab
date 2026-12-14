@@ -295,6 +295,11 @@ const reactLint = {
         // hand-written memoization; the compiler stabilizes props, so this rule
         // duplicates what it already does.
         'react-perf/jsx-no-new-array-as-prop': 'off',
+
+        // Index keys are used on static visualization lists (SVG elements,
+        // color swatches, scatter dots) whose order never changes; an index
+        // key is stable and correct here.
+        'react/no-array-index-key': 'off',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
