@@ -22,6 +22,10 @@ const baseLint = {
         // A bare `new` discards the instance; assign or compare it instead.
         'eslint/no-new': 'error',
 
+        // A ternary returning `true`/`false` from an already-boolean condition
+        // is just the condition (or its negation): use it directly.
+        'eslint/no-unneeded-ternary': 'error',
+
         // A `.then` callback that returns nothing silently feeds `undefined`
         // to the next link. Return explicitly, even when the chain is terminal.
         'promise/always-return': 'error',

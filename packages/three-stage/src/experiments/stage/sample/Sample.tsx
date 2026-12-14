@@ -56,7 +56,7 @@ export function Sample() {
     const [wireframe, setWireframe] = useState(false);
 
     const handleClick = () => {
-        setWireframe(!wireframe ? true : false);
+        setWireframe((current) => !current);
     };
 
     return (
