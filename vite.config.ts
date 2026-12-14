@@ -788,6 +788,11 @@ const baseLint = {
         // and app entries — not test setup; the rule reads any top-level
         // statement as a hook candidate.
         'vitest/require-hook': 'off',
+
+        // The sites already emit one `it` per case from a for-of
+        // (golden presets, shader compiles); the color loop batches
+        // three expects per case on purpose.
+        'vitest/prefer-each': 'off',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
