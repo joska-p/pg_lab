@@ -101,6 +101,15 @@ const baseLint = {
         'unicorn/throw-new-error': 'error',
 
         // ─────────────────────────────────────────────
+        // Performance
+        // ─────────────────────────────────────────────
+
+        // `await` inside a loop is intentional here: the e2e harness and
+        // throttling poll run sequential I/O where each iteration depends on
+        // the previous one; parallelizing would change semantics.
+        'eslint/no-await-in-loop': 'off',
+
+        // ─────────────────────────────────────────────
         // Style — platform idioms
         // ─────────────────────────────────────────────
 
