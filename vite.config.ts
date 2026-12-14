@@ -717,6 +717,10 @@ const baseLint = {
         // 522 inserted blank lines across 56 test files is formatting
         // churn the dense house style does not need.
         'vitest/padding-around-all': 'off',
+
+        // Subsumed by `padding-around-all` (same 521 sites): padding
+        // stays owned at test-block level only, one decision for the trio.
+        'vitest/padding-around-expect-groups': 'off',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
