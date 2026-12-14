@@ -443,6 +443,10 @@ const baseLint = {
         // The canvas mock only reads its default rect, so a named module
         // constant replaces the per-call object literal default.
         'unicorn/no-object-as-default-parameter': 'error',
+
+        // The light-collection branches nest a lone inner `if` repeating
+        // the unseen guard; fold it into the branch condition.
+        'unicorn/no-lonely-if': 'error',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 

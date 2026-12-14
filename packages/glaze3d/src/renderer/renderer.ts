@@ -254,16 +254,12 @@ export class Renderer {
         const visit = (object: Object3D): void => {
             if (object instanceof Mesh) {
                 meshes.push(object);
-            } else if (object instanceof AmbientLight) {
-                if (!seenLights.has(object)) {
-                    seenLights.add(object);
-                    ambient.push(object);
-                }
-            } else if (object instanceof DirectionalLight) {
-                if (!seenLights.has(object)) {
-                    seenLights.add(object);
-                    directional.push(object);
-                }
+            } else if (object instanceof AmbientLight && !seenLights.has(object)) {
+                seenLights.add(object);
+                ambient.push(object);
+            } else if (object instanceof DirectionalLight && !seenLights.has(object)) {
+                seenLights.add(object);
+                directional.push(object);
             }
             for (const child of object.children) {
                 visit(child);
