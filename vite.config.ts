@@ -229,6 +229,10 @@ const baseLint = {
 
         'typescript/dot-notation': 'error',
         'typescript/switch-exhaustiveness-check': 'error',
+
+        // Deep `Readonly<T>` propagation across engine, DOM and React callbacks
+        // would churn public signatures without preventing implementation mutation.
+        'typescript/prefer-readonly-parameter-types': 'off',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
