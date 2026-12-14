@@ -59,9 +59,10 @@ bridge to `engine.resize()`.
 
 `wrapShadertoyFragment(source)` is the only Shadertoy-specific public surface. It accepts a minimal
 Image source that defines `void mainImage(out vec4 fragColor, in vec2 fragCoord)` and does not
-declare its own `#version`, precision, fragment output, or `main()`. The source is inserted
-verbatim into a WebGL2 fragment shader. `fragCoord` is `gl_FragCoord.xy`, and the resulting source
-alpha is always forced to 1.
+declare its own `#version`, precision, fragment output, `main()`, or redeclare the injected
+`uResolution`, `uTime`, `uFrameDelta`, and `uFrame` uniforms. The source is inserted verbatim into a
+WebGL2 fragment shader. `fragCoord` is pixel `gl_FragCoord.xy` with its bottom-left origin, and the
+resulting source alpha is always forced to 1.
 
 The wrapper declares Glaze's `uResolution` (`vec2`), `uTime` and `uFrameDelta` (`float`), and
 `uFrame` (`int`) built-ins, then initializes four GLSL global aliases at the start of `main()`:
@@ -70,9 +71,9 @@ The wrapper declares Glaze's `uResolution` (`vec2`), `uTime` and `uFrameDelta` (
 or an instantaneous performance metric. `iFrameRate` and `iDate` are not provided.
 
 Other Shadertoy names have no special handling or reserved namespace. A source may declare one as
-an ordinary Glaze uniform: an active declaration must satisfy the usual pipeline value/read rules
-and fails construction or frame preflight when they are unmet; inactive declarations are ignored.
-Only Engine/Pipeline `u*` built-ins are reserved.
+an ordinary Glaze uniform: an active declaration must satisfy the usual pipeline value/read rules.
+A missing sampler read fails construction; a missing dynamic value fails whole-frame preflight
+before any draw. Inactive declarations are ignored. Only Engine/Pipeline `u*` built-ins are reserved.
 
 ## Pipeline contracts
 

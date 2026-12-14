@@ -355,8 +355,10 @@ user-declared unsupported name compiles as GLSL), randomart golden sources,
 every touched randomart effect shader. E4 automated: programmatic
 PNG-export pixel-equals the live render at equal size with active effects
 (M17). E4 visual: paused Reset redraws the zeroed state (M16). E1:
-construction rejection of user-declared unsupported uniforms (via the #25
-block). E2: absence (`createShadertoyAdapter`, `ShadertoyAdapter`,
+construction rejection of unsupported sampler reads and frame-preflight
+rejection of missing non-sampler values for user-declared unsupported uniforms
+(via the #25 block; phase amendment recorded in #34). E2: absence
+(`createShadertoyAdapter`, `ShadertoyAdapter`,
 `ShadertoyEffect`, `resetFrameRate`). Recorded in the W6 section of
 `validation.md`.
 

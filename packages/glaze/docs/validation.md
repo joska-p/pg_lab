@@ -391,7 +391,7 @@ the four E4 pixels/GPU checks above.
 
 ## W6 — Shadertoy wrapper surface and randomart
 
-**Gate.** E1 construction rejections; E2 absence (adapter family,
+**Gate.** E1 construction/preflight rejections; E2 absence (adapter family,
 `resetFrameRate`); E3 wrapper output and randomart sources; E4 export equality
 and paused Reset.
 
@@ -400,8 +400,11 @@ is the only Shadertoy surface and emits the reserved `uResolution`, `uTime`, `uF
 `uFrame` built-ins plus their four GLSL global aliases, assigned first in `main()`. `iFrameRate` and
 `iDate` are gone, and the wrapper/README document the minimal Image-source scope, unsupported-name
 behavior, and Presentation-delta semantics. The pipeline no longer reserves an adapter-era `i*`
-namespace; ordinary construction rules reject active unsupported uniforms. The Shadertoy scenario
-uses one inline wrapped pass and Reset time composes only `clock.reset()` + `invalidate()`.
+namespace; ordinary pipeline rules reject unsupported sampler reads at construction and missing
+non-sampler values at whole-frame preflight before any draw. This phase amendment is recorded in
+[#34](https://github.com/joska-p/pg_lab/issues/34#issuecomment-7693163882): construction cannot
+reject values that a dynamic `frameUniforms` callback may supply later. The Shadertoy scenario uses
+one inline wrapped pass and Reset time composes only `clock.reset()` + `invalidate()`.
 Randomart's `buildEffectChain` is shared by its live canvas and PNG export, with a canvas-matched
 `main` resource and no consumer width/height/DPR measurement. The hand-rolled offscreen host and
 obsolete render gate are deleted; export executes the same description through `PipelineRuntime`
@@ -409,9 +412,10 @@ with export-time `uTime`, zero `uFrameDelta`, and zero `uFrame`. PlaybackControl
 invalidates after resetting a paused clock. randomart-core compiles generated sources against the
 imported production wrapper.
 
-**E1/E2 (2026-12-14).** `PipelineRuntime.behavior.test.ts` retains construction rejection of active
-unsupported user-declared uniforms and permits inactive declarations; `effectChain.test.ts` pins
-direct source rendering and ordered active effects through a canvas-matched resource. The W6
+**E1/E2 (2026-12-14).** `PipelineRuntime.behavior.test.ts` retains construction rejection of an
+active unsupported sampler without `reads`, frame-preflight rejection of an active non-sampler
+without a value before any draw, and acceptance of inactive declarations; `effectChain.test.ts`
+pins direct source rendering and ordered active effects through a canvas-matched resource. The W6
 absence identifiers and public export assertions pass. `vp check --fix` is green (633 files);
 workspace `vp test` is green (71 files, 507 tests); `vpr lint:boundaries` is green (679 modules,
 1822 dependencies).
@@ -436,8 +440,8 @@ with real `glslangValidator` in the green workspace suite.
       2026-12-14 GPU: SwiftShader (headless Chromium) Captures:
       `packages/randomart-ui/e2e/artifacts/randomart-paused-reset.png`. Both E4 tests pass.
 
-**Gate met (2026-12-14).** E1 construction rules, E2 absence/typecheck/boundaries, E3 production
-shader compilation, the full workspace suite, and both E4 checks above are green.
+**Gate met (2026-12-14).** E1 construction/preflight rules, E2 absence/typecheck/boundaries, E3
+production shader compilation, the full workspace suite, and both E4 checks above are green.
 
 ## W7 — Scenario workbench and remaining consumers
 

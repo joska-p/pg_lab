@@ -11,10 +11,14 @@ interface PixelImage {
     width: number;
     height: number;
     pixels: Uint8Array | Uint8ClampedArray;
-    hasPixels: boolean;
+}
+
+interface LivePixelImage extends PixelImage {
+    hasNonZeroBytes: boolean;
 }
 
 type PixelImageHandle = JSHandle<PixelImage>;
+type LivePixelImageHandle = JSHandle<LivePixelImage>;
 
 async function setCanvasSize(page: Page, size: number): Promise<void> {
     const canvas = page.locator('canvas');
@@ -43,40 +47,37 @@ async function setCanvasSize(page: Page, size: number): Promise<void> {
         .toEqual([size, size]);
 }
 
-async function captureCanvas(page: Page): Promise<Buffer> {
-    return page.locator('canvas').screenshot();
+async function captureAfterChange(page: Page, action: () => Promise<void>): Promise<Buffer> {
+    const canvas = page.locator('canvas');
+    const before = await canvas.screenshot();
+    let capture = before;
+    await action();
+    await expect
+        .poll(async () => {
+            capture = await canvas.screenshot();
+            return capture.equals(before);
+        })
+        .toBe(false);
+    return capture;
 }
 
 async function playAndPause(page: Page): Promise<Buffer> {
-    const before = await captureCanvas(page);
-    let animated = before;
-    await page.getByRole('button', { name: 'Play', exact: true }).click();
-    await expect
-        .poll(async () => {
-            animated = await captureCanvas(page);
-            return animated.equals(before);
-        })
-        .toBe(false);
+    const animated = await captureAfterChange(page, async () => {
+        await page.getByRole('button', { name: 'Play', exact: true }).click();
+    });
     await page.getByRole('button', { name: 'Pause', exact: true }).click();
     return animated;
 }
 
 async function resetAndCapture(page: Page): Promise<Buffer> {
-    const before = await captureCanvas(page);
-    let reset = before;
-    await page.getByRole('button', { name: 'Reset', exact: true }).click();
-    await expect
-        .poll(async () => {
-            reset = await captureCanvas(page);
-            return reset.equals(before);
-        })
-        .toBe(false);
-    return reset;
+    return captureAfterChange(page, async () => {
+        await page.getByRole('button', { name: 'Reset', exact: true }).click();
+    });
 }
 
-async function readLivePixels(page: Page): Promise<PixelImageHandle> {
+async function readLivePixels(page: Page): Promise<LivePixelImageHandle> {
     return page.evaluateHandle(() => {
-        const { promise, resolve, reject } = Promise.withResolvers<PixelImage>();
+        const { promise, resolve, reject } = Promise.withResolvers<LivePixelImage>();
         requestAnimationFrame(() => {
             const canvas = document.querySelector('canvas');
             const gl = canvas?.getContext('webgl2');
@@ -92,20 +93,20 @@ async function readLivePixels(page: Page): Promise<PixelImageHandle> {
                 width,
                 height,
                 pixels,
-                hasPixels: pixels.some((byte) => byte !== 0),
+                hasNonZeroBytes: pixels.some((byte) => byte !== 0),
             });
         });
         return promise;
     });
 }
 
-async function captureRenderedPixels(page: Page): Promise<PixelImageHandle> {
-    let selected: PixelImageHandle | undefined;
+async function captureRenderedPixels(page: Page): Promise<LivePixelImageHandle> {
+    let selected: LivePixelImageHandle | undefined;
     await expect
         .poll(async () => {
             await page.getByRole('button', { name: 'Reset', exact: true }).click();
             const candidate = await readLivePixels(page);
-            if (await candidate.evaluate((image) => image.hasPixels)) {
+            if (await candidate.evaluate((image) => image.hasNonZeroBytes)) {
                 selected = candidate;
                 return true;
             }
@@ -119,24 +120,9 @@ async function captureRenderedPixels(page: Page): Promise<PixelImageHandle> {
     return selected;
 }
 
-test('PNG export pixel-equals the live render with active effects', async ({ page }) => {
-    await page.goto('/');
-    await setCanvasSize(page, EXPORT_SIZE);
-    await playAndPause(page);
-    await page.getByRole('checkbox', { name: 'grain', exact: true }).check();
-    await resetAndCapture(page);
-    const live = await captureRenderedPixels(page);
-
-    const downloadPromise = page.waitForEvent('download');
-    await page.getByRole('button', { name: 'Export PNG', exact: true }).click();
-    const download = await downloadPromise;
-    const path = await download.path();
-    if (path === null) {
-        throw new Error('The PNG download has no local path.');
-    }
-    const pngBase64 = readFileSync(path).toString('base64');
-    const exported = await page.evaluateHandle(async (base64): Promise<PixelImage> => {
-        const bytes = Uint8Array.from(atob(base64), (character) => character.charCodeAt(0));
+async function decodeExportedPng(page: Page, base64: string): Promise<PixelImageHandle> {
+    return page.evaluateHandle(async (encoded): Promise<PixelImage> => {
+        const bytes = Uint8Array.from(atob(encoded), (character) => character.charCodeAt(0));
         const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
         const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
         const context = canvas.getContext('2d');
@@ -148,11 +134,16 @@ test('PNG export pixel-equals the live render with active effects', async ({ pag
             width: bitmap.width,
             height: bitmap.height,
             pixels: context.getImageData(0, 0, bitmap.width, bitmap.height).data,
-            hasPixels: true,
         };
-    }, pngBase64);
+    }, base64);
+}
 
-    const comparison = await page.evaluate(
+async function comparePixelImages(
+    page: Page,
+    live: LivePixelImageHandle,
+    exported: PixelImageHandle,
+): Promise<{ width: number; height: number; mismatchedPixelCount: number }> {
+    return page.evaluate(
         ({ liveImage, exportImage }) => {
             if (liveImage.width !== exportImage.width || liveImage.height !== exportImage.height) {
                 return { width: 0, height: 0, mismatchedPixelCount: -1 };
@@ -179,6 +170,25 @@ test('PNG export pixel-equals the live render with active effects', async ({ pag
         },
         { liveImage: live, exportImage: exported },
     );
+}
+
+test('PNG export pixel-equals the live render with active effects', async ({ page }) => {
+    await page.goto('/');
+    await setCanvasSize(page, EXPORT_SIZE);
+    await playAndPause(page);
+    await page.getByRole('checkbox', { name: 'grain', exact: true }).check();
+    await resetAndCapture(page);
+    const live = await captureRenderedPixels(page);
+
+    const downloadPromise = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Export PNG', exact: true }).click();
+    const download = await downloadPromise;
+    const path = await download.path();
+    if (path === null) {
+        throw new Error('The PNG download has no local path.');
+    }
+    const exported = await decodeExportedPng(page, readFileSync(path).toString('base64'));
+    const comparison = await comparePixelImages(page, live, exported);
     await live.dispose();
     await exported.dispose();
 

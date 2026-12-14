@@ -1,7 +1,8 @@
 /**
  * Wraps a minimal Shadertoy Image source that defines `void mainImage(out vec4 fragColor, in vec2
- * fragCoord)` and no WebGL entry point, version, precision, or output declaration. The source is
- * inserted verbatim; `fragCoord` receives `gl_FragCoord.xy`, and the output alpha is always 1.
+ * fragCoord)` and no WebGL entry point, version, precision, output declaration, or redeclaration of
+ * the injected `u*` uniforms. The source is inserted verbatim; `fragCoord` receives pixel
+ * `gl_FragCoord.xy` with its bottom-left origin, and the output alpha is always 1.
  *
  * Only `iResolution`, `iTime`, `iTimeDelta`, and `iFrame` are aliased from Glaze's `u*` built-ins.
  * `iTimeDelta` is the real, unscaled presentation delta, not a simulation timestep or a frame-rate
