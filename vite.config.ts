@@ -475,6 +475,10 @@ const baseLint = {
         // `this` usage or extraction would split them arbitrarily.
         'eslint/class-methods-use-this': 'off',
 
+        // RNG state mutates its seed parameter by design (mulberry32, xorshift);
+        // reassigning a local parameter is the idiomatic form here.
+        'eslint/no-param-reassign': 'off',
+
         // JSDoc present for type-checking plain JS tooling must describe its
         // params; the 13 hits are all in tools/lint and the root
         // dependency-cruiser config.
