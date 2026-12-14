@@ -161,6 +161,6 @@ describe('drawStepped', () => {
     });
 
     it('returns min when the range is narrower than one step', () => {
-        expect(drawAll(0.2, 0.22, 0.1)).toEqual(Array(200).fill(0.2));
+        expect(drawAll(0.2, 0.22, 0.1)).toEqual(Array.from({ length: 200 }, () => 0.2));
     });
 });

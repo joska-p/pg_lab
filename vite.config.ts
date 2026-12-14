@@ -447,6 +447,11 @@ const baseLint = {
         // The light-collection branches nest a lone inner `if` repeating
         // the unseen guard; fold it into the branch condition.
         'unicorn/no-lonely-if': 'error',
+
+        // Bare `Array(n)` reads as a call; the one site builds its array
+        // with `Array.from({ length })`, which `no-new-array` also prefers
+        // over `new Array(n)`.
+        'unicorn/new-for-builtins': 'error',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
