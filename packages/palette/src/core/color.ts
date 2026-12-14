@@ -168,8 +168,8 @@ function toPrecision(value: number, precision: number): number {
         return 0;
     }
 
-    const integer = ~~value;
-    const digits = integer === 0 ? 0 : ~~Math.log10(Math.abs(integer)) + 1;
+    const integer = Math.trunc(value);
+    const digits = integer === 0 ? 0 : Math.trunc(Math.log10(Math.abs(integer))) + 1;
     const multiplier = 10 ** (precision - digits);
 
     return Math.floor(value * multiplier + 0.5) / multiplier;

@@ -406,6 +406,10 @@ const baseLint = {
         // missing value does not already say; bare returns and argument-free
         // `useState<T | undefined>()` keep the same types.
         'unicorn/no-useless-undefined': 'error',
+
+        // `~~x` and `x | 0` hide a truncation; at these sites (color
+        // precision, clamped bytes) `Math.trunc` is exact and says so.
+        'unicorn/prefer-math-trunc': 'error',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 

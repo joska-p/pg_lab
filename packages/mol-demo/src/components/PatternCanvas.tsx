@@ -248,12 +248,12 @@ function renderPatternOnCpu(
         if (intensity === undefined) {
             continue;
         }
-        const intensityByte = Math.min(255, ((intensity / intensityNorm) * 255) | 0);
+        const intensityByte = Math.min(255, Math.trunc((intensity / intensityNorm) * 255));
         const lutOffset = intensityByte * 3;
         pixels[pixelOffset] = XRAY_LUT[lutOffset] ?? 0;
         pixels[pixelOffset + 1] = XRAY_LUT[lutOffset + 1] ?? 0;
         pixels[pixelOffset + 2] = XRAY_LUT[lutOffset + 2] ?? 0;
-        pixels[pixelOffset + 3] = (intensityByte * (fadeBuffer[i] ?? 0)) | 0;
+        pixels[pixelOffset + 3] = Math.trunc(intensityByte * (fadeBuffer[i] ?? 0));
     }
     ctx.putImageData(imageData, 0, 0);
 }
