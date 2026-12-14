@@ -13,7 +13,7 @@ export function Sample() {
         speed: {
             label: 'Rotation speed',
             value: 0.005,
-            min: 0.0,
+            min: 0,
             max: 0.03,
             step: 0.001,
         },

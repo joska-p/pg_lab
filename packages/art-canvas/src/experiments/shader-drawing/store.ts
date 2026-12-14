@@ -2,7 +2,7 @@ import { create } from 'zustand';
 
 const DEFAULT_RADIUS = 0.32;
 const DEFAULT_AMBIENT = 0.16;
-const DEFAULT_SPECULAR_POWER = 28.0;
+const DEFAULT_SPECULAR_POWER = 28;
 const DEFAULT_SPECULAR_STRENGTH = 0.5;
 
 const DEFAULT_DEFORM_AMOUNT = 0.09;

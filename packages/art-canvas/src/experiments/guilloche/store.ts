@@ -16,7 +16,7 @@ interface StoreState {
 const store = create<StoreState>(() => ({
     pattern: DEFAULT_PATTERN_ID,
     depth: 0.6,
-    frequency: 3.0,
+    frequency: 3,
     twist: 0.6,
     anisotropy: 0.5,
     flinque: 0.35,

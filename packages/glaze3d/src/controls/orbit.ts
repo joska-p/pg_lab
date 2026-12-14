@@ -36,7 +36,7 @@ export class OrbitControls {
     enableDamping = true;
     dampingFactor = 0.05;
     autoRotate = false;
-    autoRotateSpeed = 2.0;
+    autoRotateSpeed = 2;
     // Accepted but a no-op: the target is fixed at the origin (spec section 7),
     // so there is nothing to pan. Kept mutable for demo-compat assignment.
     enablePan = true;

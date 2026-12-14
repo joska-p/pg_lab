@@ -656,6 +656,11 @@ const baseLint = {
         // and composed `Math` bounds. Extracting named intermediates
         // would scatter one-liners across 25 files.
         'unicorn/max-nested-calls': 'off',
+
+        // `1.0`/`0.0` carry no float-ness in JS: slider bounds, store
+        // defaults and LUT keys read the same without the dead
+        // fraction. The 14 hits are mechanical removals.
+        'unicorn/no-zero-fractions': 'error',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 

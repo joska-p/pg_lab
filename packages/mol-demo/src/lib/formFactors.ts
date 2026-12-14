@@ -130,7 +130,7 @@ FF_SYMS.forEach((sym, i) => {
     FF[sym] = row;
 });
 
-export const Q_MAX = 25.0;
+export const Q_MAX = 25;
 export const Q_MIN = 0.01;
 export const FF_N = 128;
 

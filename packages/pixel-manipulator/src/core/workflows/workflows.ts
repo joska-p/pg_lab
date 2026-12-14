@@ -23,7 +23,7 @@ const WORKFLOW_PRESETS: WorkflowPreset[] = [
         description: 'High-contrast black and white',
         steps: [
             { id: 'grayscale', options: {} },
-            { id: 'contrast', options: { value: 2.0 } },
+            { id: 'contrast', options: { value: 2 } },
         ],
     },
     {

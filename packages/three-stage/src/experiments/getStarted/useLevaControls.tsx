@@ -36,7 +36,7 @@ function useLevaControls() {
         radius: { label: 'Radius', value: 1.5, min: 0.5, max: 5, step: 0.1 },
         offset: {
             label: 'Offset',
-            value: 0.0,
+            value: 0,
             min: -2,
             max: 2,
             step: 0.05,

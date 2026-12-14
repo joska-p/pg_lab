@@ -136,7 +136,7 @@ export function Scene() {
         return {
             uRealElapsed: (context.timestampMilliseconds - origin) / 1000,
             // 1 when at least one tick ran this frame, 0 otherwise. Marks the simulation cadence.
-            uTickFlash: context.ticksDue > 0 ? 1.0 : 0.0,
+            uTickFlash: context.ticksDue > 0 ? 1 : 0,
         };
     }, []);
 

@@ -14,9 +14,9 @@ export function SpotLight() {
             },
             color: { value: '#ffffff', label: 'color' },
             penumbra: {
-                value: 0.0,
-                min: 0.0,
-                max: 1.0,
+                value: 0,
+                min: 0,
+                max: 1,
                 step: 0.1,
             },
             angle: {
