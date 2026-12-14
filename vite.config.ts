@@ -631,6 +631,12 @@ const baseLint = {
         // get targeted `off` overrides below.
         'import/no-nodejs-modules': 'error',
 
+        // `.cjs` config files legitimately use `require`/`module.exports`;
+        // enforcing ESM here would break Node tooling configs. Already
+        // covered by the `**/*.cjs` override below, which leaves this
+        // rule off for them.
+        'import/no-commonjs': 'off',
+
         // No path aliases exist in this monorepo (no `tsconfig` `paths`),
         // and package layout nests several directories deep. Converting
         // 752 parent-relative imports to package specifiers would require
