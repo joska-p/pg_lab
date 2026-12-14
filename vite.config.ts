@@ -195,6 +195,11 @@ const baseLint = {
         // are runtime-necessary though the lib types them as non-null.
         'typescript/no-unnecessary-condition': 'off',
 
+        // `geometry?.x` resolves a `poll` callback to `undefined === undefined`
+        // (true) when geometry is missing, ending the poll early instead of
+        // retrying — changes async test semantics, not just syntax.
+        'typescript/prefer-optional-chain': 'off',
+
         // A conversion to the expression's own type hides what it already is.
         'typescript/no-unnecessary-type-conversion': 'error',
 
