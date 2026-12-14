@@ -620,10 +620,14 @@ const baseLint = {
         'unicorn/no-null': 'off',
 
         // Conventions prescribe PascalCase component/type files and
-        // camelCase module files; kebab-case covers scripts and
-        // tooling files (`worker-pool`, `check-types-location`).
-        // All three cases together pass the current tree while still
-        // rejecting snake_case and SCREAMING_SNAKE files.
+        // camelCase module files. Kebab-case has no convention status
+        // but is grandfathered tree-wide: 65 existing files use it
+        // (pixel manipulation slugs like `gaussian-blur.ts`, dated
+        // notebook logs `stardate-2026-*.tsx`, tools entry points like
+        // `worker-pool`); renaming them is out of this ticket's scope,
+        // and per-subtree overrides for 28 scattered files would be
+        // shotgun surgery. The rule still rejects snake_case and
+        // SCREAMING_SNAKE files; drop kebab-case once they are renamed.
         'unicorn/filename-case': [
             'error',
             {
@@ -664,8 +668,8 @@ const baseLint = {
 
         // Caught values are `unknown`, and most sites immediately narrow
         // or log them; one name (`error`) keeps the narrowing idiom
-        // greppable. The one collision (TryItOut's `error` state) takes
-        // the rule's `error_` form inside its catch block.
+        // greppable. TryItOut's former `error` state is now
+        // `errorMessage` so its catch block can use `error` plainly.
         'unicorn/catch-error-name': 'error',
 
         // Two of the 3 hits are Vite worker URLs

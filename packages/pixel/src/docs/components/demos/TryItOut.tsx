@@ -61,7 +61,7 @@ interface TryItOutProps {
 
 function TryItOut({ sourceData, manip, paramValues, onParamChange }: TryItOutProps) {
     const [result, setResult] = useState<ImageData | null>(null);
-    const [error, setError] = useState<string | null>(null);
+    const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
     useEffect(() => {
         if (!sourceData) {
@@ -88,9 +88,9 @@ function TryItOut({ sourceData, manip, paramValues, onParamChange }: TryItOutPro
                 if (!cancelled && snapshots[0]) {
                     setResult(snapshots[0]);
                 }
-            } catch (error_) {
+            } catch (error) {
                 if (!cancelled) {
-                    setError(String(error_));
+                    setErrorMessage(String(error));
                 }
             }
         }
@@ -127,7 +127,7 @@ function TryItOut({ sourceData, manip, paramValues, onParamChange }: TryItOutPro
                 </div>
             )}
 
-            {error && <div {...stylex.props(styles.errorBox)}>{error}</div>}
+            {errorMessage && <div {...stylex.props(styles.errorBox)}>{errorMessage}</div>}
 
             {result && (
                 <div {...stylex.props(styles.resultRow)}>
