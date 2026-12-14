@@ -249,6 +249,10 @@ const baseLint = {
         // the invalid sentinel that must fall back.
         'typescript/prefer-nullish-coalescing': 'error',
 
+        // `async` is reserved for functions that actually await; synchronous
+        // callbacks and PromiseOrSync hooks omit it.
+        'typescript/require-await': 'error',
+
         // Concise arrow callbacks are the prevailing idiom for events, cleanup
         // and tests; braces would add noise without changing their void contracts.
         'typescript/no-confusing-void-expression': 'off',

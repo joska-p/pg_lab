@@ -46,7 +46,7 @@ test.describe('W5 pipeline pixels and GPU evidence', () => {
         page,
     }) => {
         await createContext(page, 1, 1);
-        const pixels = await page.evaluate(async (HEADER) => {
+        const pixels = await page.evaluate((HEADER) => {
             const { glazeE4PipelineRuntime: PipelineRuntime, glazeE4Gl: gl } = window;
             const runtime = new PipelineRuntime({
                 gl,
@@ -128,7 +128,7 @@ test.describe('W5 pipeline pixels and GPU evidence', () => {
         page,
     }) => {
         await createContext(page);
-        const result = await page.evaluate(async (HEADER) => {
+        const result = await page.evaluate((HEADER) => {
             const { glazeE4PipelineRuntime: PipelineRuntime, glazeE4Gl: gl } = window;
             const runtime = new PipelineRuntime({
                 gl,
@@ -231,7 +231,7 @@ test.describe('W5 pipeline pixels and GPU evidence', () => {
 
     test('reads RG32F uploads and disposes without residual GL errors', async ({ page }) => {
         await createContext(page, 1, 1);
-        const result = await page.evaluate(async (HEADER) => {
+        const result = await page.evaluate((HEADER) => {
             const { glazeE4PipelineRuntime: PipelineRuntime, glazeE4Gl: gl } = window;
             const runtime = new PipelineRuntime({
                 gl,
@@ -269,7 +269,7 @@ test.describe('W5 pipeline pixels and GPU evidence', () => {
 
     test('includes real compile and link logs in construction errors', async ({ page }) => {
         await createContext(page, 1, 1);
-        const result = await page.evaluate(async (HEADER) => {
+        const result = await page.evaluate((HEADER) => {
             const { glazeE4PipelineRuntime: PipelineRuntime, glazeE4Gl: gl } = window;
             function readConstructionError(fragmentShader: string): string {
                 try {

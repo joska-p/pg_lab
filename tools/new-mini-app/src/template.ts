@@ -213,7 +213,7 @@ export default createTemplate({
             .describe('Mini-app name (kebab-case, becomes @repo/<name>)'),
     },
 
-    async produce({ options }) {
+    produce({ options }) {
         const { name } = options;
 
         return {
