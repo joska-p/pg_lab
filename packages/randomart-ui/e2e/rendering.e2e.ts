@@ -69,13 +69,13 @@ async function playAndPause(page: Page): Promise<Buffer> {
     return animated;
 }
 
-async function resetAndCapture(page: Page): Promise<Buffer> {
+function resetAndCapture(page: Page): Promise<Buffer> {
     return captureAfterChange(page, async () => {
         await page.getByRole('button', { name: 'Reset', exact: true }).click();
     });
 }
 
-async function readLivePixels(page: Page): Promise<LivePixelImageHandle> {
+function readLivePixels(page: Page): Promise<LivePixelImageHandle> {
     return page.evaluateHandle(() => {
         const { promise, resolve, reject } = Promise.withResolvers<LivePixelImage>();
         requestAnimationFrame(() => {
@@ -120,7 +120,7 @@ async function captureRenderedPixels(page: Page): Promise<LivePixelImageHandle> 
     return selected;
 }
 
-async function decodeExportedPng(page: Page, base64: string): Promise<PixelImageHandle> {
+function decodeExportedPng(page: Page, base64: string): Promise<PixelImageHandle> {
     return page.evaluateHandle(async (encoded): Promise<PixelImage> => {
         const bytes = Uint8Array.from(atob(encoded), (character) => character.charCodeAt(0));
         const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
@@ -138,7 +138,7 @@ async function decodeExportedPng(page: Page, base64: string): Promise<PixelImage
     }, base64);
 }
 
-async function comparePixelImages(
+function comparePixelImages(
     page: Page,
     live: LivePixelImageHandle,
     exported: PixelImageHandle,

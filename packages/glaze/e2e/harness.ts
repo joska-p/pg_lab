@@ -56,7 +56,7 @@ export interface CanvasGeometry {
 }
 
 /** Reads the canvas drawing-buffer and CSS sizes. Null when the selector matches no canvas. */
-export async function readCanvasGeometry(
+export function readCanvasGeometry(
     page: Page,
     canvasSelector = 'canvas',
 ): Promise<CanvasGeometry | null> {
@@ -83,7 +83,7 @@ export async function readCanvasGeometry(
  * sees an already-cleared buffer. Resume the clock or trigger an invalidation (resize, input)
  * before reading.
  */
-export async function readCanvasPixelSummary(
+export function readCanvasPixelSummary(
     page: Page,
     canvasSelector = 'canvas',
 ): Promise<CanvasPixelSummary> {
@@ -131,7 +131,7 @@ const LOSE_CONTEXT_EXTENSION_KEY = 'glazeE4LoseContextExtension';
  * missing extension never reads as success. The extension is retained on the canvas for
  * {@linkcode restoreWebGlContext}.
  */
-export async function loseWebGlContext(page: Page, canvasSelector = 'canvas'): Promise<boolean> {
+export function loseWebGlContext(page: Page, canvasSelector = 'canvas'): Promise<boolean> {
     return page.evaluate(
         ({ selector, extensionKey }) => {
             const canvas = document.querySelector<HTMLCanvasElement>(selector);
@@ -151,7 +151,7 @@ export async function loseWebGlContext(page: Page, canvasSelector = 'canvas'): P
 }
 
 /** Whether the canvas WebGL2 context is currently lost. Throws when the canvas has no context. */
-export async function isContextLost(page: Page, canvasSelector = 'canvas'): Promise<boolean> {
+export function isContextLost(page: Page, canvasSelector = 'canvas'): Promise<boolean> {
     return page.evaluate((selector) => {
         const gl = document.querySelector<HTMLCanvasElement>(selector)?.getContext('webgl2');
         if (!gl) {
@@ -225,7 +225,7 @@ export async function pointerStroke(
 }
 
 /** Whether the canvas currently holds native pointer capture for `pointerId`. */
-export async function hasCanvasPointerCapture(
+export function hasCanvasPointerCapture(
     page: Page,
     pointerId: number,
     canvasSelector = 'canvas',

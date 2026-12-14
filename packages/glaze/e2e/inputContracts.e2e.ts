@@ -167,7 +167,7 @@ test.describe('E4 input, geometry and DPR contracts (#27)', () => {
         expect(await hasCanvasPointerCapture(page, touchPointerId)).toBe(true);
 
         await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-        await expect.poll(async () => hasCanvasPointerCapture(page, touchPointerId)).toBe(false);
+        await expect.poll(() => hasCanvasPointerCapture(page, touchPointerId)).toBe(false);
     });
 
     test('prevents the default wheel step on nonzero deltas only', async ({ page }) => {

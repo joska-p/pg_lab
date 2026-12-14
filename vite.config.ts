@@ -305,6 +305,12 @@ const baseLint = {
         // loop variable. The one hit mutated an outer flag from a predicate;
         // the loop became `.every` with the flag local to each channel.
         'eslint/no-loop-func': 'error',
+
+        // Complements `typescript/require-await`, which misses async
+        // functions that merely `return` a promise. Those wrappers (e2e
+        // harness over `page.evaluate`) drop `async` instead of adding an
+        // `await` that changes nothing.
+        'eslint/require-await': 'error',
     },
 } satisfies Omit<OxlintOverride, 'files'>;
 
