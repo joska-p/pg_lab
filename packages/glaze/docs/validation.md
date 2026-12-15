@@ -33,6 +33,11 @@ decision, reviewed and finalized in W8.
 | 4   | Real hidden-tab RAF throttling timing                                       | The timestamp contract is proven in E1; real browser timing stays bounded.       |
 | 5   | Hardware-specific performance and precision (aliasing, float precision)     | Outside the remediation strategy's scope.                                        |
 
+**W8 review (2026-12-15).** Finalized unchanged as the five bounded claims fixed by #24. The W8
+manual checks may supply the named observations for claims 2 and 3, but do not generalize them to
+all hardware or gestures. W4's browser check proves display throttling, not hidden-tab timing, so
+claim 4 remains bounded. No bounded claim is promoted without the required E4 evidence.
+
 ## E2 migration proofs
 
 - **Absence suite:** `src/tests/absence.test.ts` scans `packages/*/src` and
@@ -48,10 +53,13 @@ decision, reviewed and finalized in W8.
   duplicated declaration); and **W6** (`createShadertoyAdapter`, `ShadertoyAdapter`,
   `ShadertoyAdapterOptions`, `ShadertoyEffect`, and `resetFrameRate`); and **W7**
   (`uGridSize`, `const SIZE = 512`, `label="Tick interval ms"`, and
-  `Math.round(1000 / tickRate)`). The scanner itself is covered
-  by fixture tests.
-- **Public exports:** `src/tests/publicExports.test.ts` asserts the public
-  surface and the absence of deleted entry points.
+  `Math.round(1000 / tickRate)`). W8 completes the ledger with W6's removed `RenderKey`/`needsRender`
+  gate and file-scoped randomart assertions for the hand-written GL host and container/DPR
+  measurement, plus a file-scoped W7 assertion for Post-process Step. File scoping keeps legitimate
+  identical identifiers in other consumers permitted. The scanner and its scoped behavior are
+  covered by fixture tests.
+- **Public exports:** `src/tests/publicExports.test.ts` asserts the exact final package export map,
+  resolves every documented entry point, and excludes deleted named exports by compilation.
 - **Boundaries:** `vpr lint:boundaries` remains the cross-package guard.
 - **Copy items** (English scenario copy, README): human-reviewed and recorded
   in the owning wave's section, without a test.
@@ -520,6 +528,15 @@ hardware-GPU rerun and final human copy review.
 **Gate.** Full E4 checklist re-run on real hardware GPU plus the manual
 checklist; bounded-claims register finalized; absence ledger complete;
 `publicExports.test.ts` asserts the final surface; closure note.
+
+**E2 completeness (2026-12-15).** The absence ledger now covers every removal in roadmap section 5,
+including file-scoped randomart host/measurement and Post-process Step assertions.
+`publicExports.test.ts` also pins the exact final package export map. The two focused suites pass
+(7 tests), and Glaze formatting, lint, and typechecking pass (90 files). The bounded-claims register
+is finalized above. Final `pnpm ready` is green: formatting (847 files), lint/typechecking
+(657 files), 86 test files / 542 tests, the playground build, `vpr lint:boundaries`
+(704 modules, 1887 dependencies), and `vpr lint:types`. The build retains its pre-existing warning
+about chunks larger than 500 kB; it is unrelated to this remediation.
 
 **E4 checklist (hardware).**
 

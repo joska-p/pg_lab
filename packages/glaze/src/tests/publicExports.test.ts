@@ -30,7 +30,24 @@ import {
 } from '@repo/glaze/react/hooks';
 import { describe, expect, it } from 'vite-plus/test';
 
+import packageJson from '../../package.json';
+
 describe('public package exports', () => {
+    it('matches the final package export map', () => {
+        expect(packageJson.exports).toEqual({
+            './react/*': './src/react/*.tsx',
+            './react/hooks': './src/react/hooks.ts',
+            './core/engine/*': './src/core/engine/*.ts',
+            './core/input/*': './src/core/input/*.ts',
+            './core/pipeline/*': './src/core/pipeline/*.ts',
+            './core/pointer/*': './src/core/pointer/*.ts',
+            './core/shadertoy/*': './src/core/shadertoy/*.ts',
+            './core/time/*': './src/core/time/*.ts',
+            './core/view/*': './src/core/view/*.ts',
+            './core/errors': './src/core/errors.ts',
+        });
+    });
+
     it('resolves every documented entry point', () => {
         const runtimeExports = [
             GlazeFault,

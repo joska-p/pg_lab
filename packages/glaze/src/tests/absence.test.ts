@@ -8,6 +8,8 @@ import { describe, expect, it } from 'vite-plus/test';
 interface RemovedIdentifier {
     /** Literal source text whose reappearance fails this suite. */
     readonly identifier: string;
+    /** Workspace-relative owning file when the same text remains legitimate elsewhere. */
+    readonly path?: string;
     /** Roadmap wave that removed it (roadmap section 5). */
     readonly wave: string;
 }
@@ -36,14 +38,42 @@ const REMOVED_IDENTIFIERS = [
     { identifier: 'ShadertoyAdapterOptions', wave: 'W6' },
     { identifier: 'ShadertoyEffect', wave: 'W6' },
     { identifier: 'resetFrameRate', wave: 'W6' },
+    { identifier: 'RenderKey', wave: 'W6' },
+    { identifier: 'needsRender', wave: 'W6' },
+    {
+        identifier: 'createProgram(',
+        path: 'packages/randomart-ui/src/renderer/renderOffscreen.ts',
+        wave: 'W6',
+    },
+    {
+        identifier: 'containerHeight',
+        path: 'packages/randomart-ui/src/components/Scene.tsx',
+        wave: 'W6',
+    },
+    {
+        identifier: 'containerWidth',
+        path: 'packages/randomart-ui/src/components/Scene.tsx',
+        wave: 'W6',
+    },
+    {
+        identifier: 'devicePixelRatio',
+        path: 'packages/randomart-ui/src/components/Scene.tsx',
+        wave: 'W6',
+    },
+    {
+        identifier: 'ResizeObserver',
+        path: 'packages/randomart-ui/src/components/Scene.tsx',
+        wave: 'W6',
+    },
     { identifier: 'uGridSize', wave: 'W7' },
     { identifier: 'const SIZE = 512', wave: 'W7' },
     { identifier: 'label="Tick interval ms"', wave: 'W7' },
     { identifier: 'Math.round(1000 / tickRate)', wave: 'W7' },
-    // W2 also removes the CameraControls view prop and bindViewControls view parameter.
-    // W5: the built-in override mode; the duplicate ResourceDescription.
-    // W7: the SpeedLab millisecond slider; uGridSize; the post-process SIZE
-    //     constant and Step button.
+    {
+        identifier: 'clock.step()',
+        path: 'packages/glaze/src/scenarios/post-process/Controls.tsx',
+        wave: 'W7',
+    },
 ] as const satisfies readonly RemovedIdentifier[];
 
 interface SourceFile {
@@ -68,6 +98,9 @@ function findIdentifierMatches(
         const lines = source.text.split('\n');
         for (const [index, line] of lines.entries()) {
             for (const removed of identifiers) {
+                if (removed.path !== undefined && removed.path !== source.path) {
+                    continue;
+                }
                 if (line.includes(removed.identifier)) {
                     matches.push({
                         file: source.path,
@@ -190,6 +223,37 @@ describe('absence scanner', () => {
         );
 
         expect(matches).toEqual([]);
+    });
+
+    it('limits scoped removals to their owning file', () => {
+        const matches = findIdentifierMatches(
+            [
+                {
+                    identifier: 'clock.step()',
+                    path: 'packages/glaze/src/scenarios/post-process/Controls.tsx',
+                    wave: 'W7',
+                },
+            ],
+            [
+                {
+                    path: 'packages/glaze/src/scenarios/post-process/Controls.tsx',
+                    text: 'clock.step();\n',
+                },
+                {
+                    path: 'packages/glaze/src/scenarios/speedlab/Controls.tsx',
+                    text: 'clock.step();\n',
+                },
+            ],
+        );
+
+        expect(matches).toEqual([
+            {
+                file: 'packages/glaze/src/scenarios/post-process/Controls.tsx',
+                line: 1,
+                identifier: 'clock.step()',
+                wave: 'W7',
+            },
+        ]);
     });
 });
 
