@@ -10,16 +10,14 @@ import type { ScenarioProps } from '../types.ts';
 import { Controls } from './Controls.tsx';
 import { Scene } from './Scene.tsx';
 
-const GRID_SIZE = 128;
-
-// 8 ticks par seconde : assez lent pour suivre les générations à l'œil.
+// Eight ticks per second: slow enough to follow each generation by eye.
 const TICK_INTERVAL_SECONDS = 1 / 8;
 
-/** Scénario Conway minimal validant les cadences init/tick/frame et le ping-pong. */
+/** Minimal Conway scenario demonstrating init/tick/frame cadences and ping-pong. */
 export function Scenario({ selector }: ScenarioProps) {
     const [clock] = useState(() => new Clock({ tickIntervalSeconds: TICK_INTERVAL_SECONDS }));
     const [uniforms] = useState(
-        () => new Uniforms({ uGridSize: [GRID_SIZE, GRID_SIZE], uBrushRadius: 1.5, uShowGrid: 0 }),
+        () => new Uniforms({ uBrushRadius: 1.5, uBrushErase: 0, uShowGrid: 0 }),
     );
 
     return (

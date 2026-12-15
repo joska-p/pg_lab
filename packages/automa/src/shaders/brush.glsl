@@ -6,6 +6,7 @@ uniform vec2 uResolution;
 uniform vec2 uGridDims;
 uniform vec2 uCellSize;
 uniform float uBrushRadius; // rayon du pinceau, en cellules
+uniform float uBrushErase;
 uniform vec2 uPointerPosition;
 uniform vec2 uPointerPreviousPosition;
 uniform float uPointerPressed;
@@ -37,5 +38,6 @@ void main() {
         uPointerPressed > 0.5 &&
             distanceToSegment(gl_FragCoord.xy, previousPointerCell, pointerCell) < uBrushRadius;
 
-    fragColor = vec4(vec3(paints ? 1.0 : alive), 1.0);
+    float brushedValue = uBrushErase > 0.5 ? 0.0 : 1.0;
+    fragColor = vec4(vec3(paints ? brushedValue : alive), 1.0);
 }

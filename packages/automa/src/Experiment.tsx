@@ -31,6 +31,7 @@ export function Experiment() {
         const cellSizePhys = Math.max(1, DEFAULT_CELL_SIZE * dpr);
         return new Uniforms({
             uBrushRadius: 0.5,
+            uBrushErase: 0,
             uShowGrid: 0,
             uGridDims: [DEFAULT_COLS, DEFAULT_ROWS],
             uCellSize: [cellSizePhys, cellSizePhys],

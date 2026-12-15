@@ -28,6 +28,7 @@ export function Controls() {
     const cellSize = useCellSize();
     const edgeBehaviour = useEdgeBehaviour();
     const [brushRadius, setBrushRadius] = useState(0.5);
+    const [isBrushErased, setIsBrushErased] = useState(false);
     const [isGridVisible, setIsGridVisible] = useState(false);
     const [speed, setSpeed] = useState(8);
     const clock = useClock();
@@ -56,6 +57,11 @@ export function Controls() {
         uniforms.set('uShowGrid', isVisible ? 1 : 0);
     }
 
+    function handleBrushEraseChange(isErased: boolean): void {
+        setIsBrushErased(isErased);
+        uniforms.set('uBrushErase', isErased ? 1 : 0);
+    }
+
     function handleReset(): void {
         engine?.resetPipeline();
     }
@@ -81,7 +87,7 @@ export function Controls() {
                 Step
             </Button>
             <Button color="amber" onClick={handleReset}>
-                Reset
+                Reseed
             </Button>
             <Slider
                 label="size"
@@ -104,6 +110,12 @@ export function Controls() {
                 color="neutral"
                 checked={isGridVisible}
                 onCheckedChange={handleGridVisibilityChange}
+            />
+            <Checkbox
+                label="Erase brush"
+                color="neutral"
+                checked={isBrushErased}
+                onCheckedChange={handleBrushEraseChange}
             />
             <RadioGroup
                 label="edges"

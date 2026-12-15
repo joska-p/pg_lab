@@ -4,7 +4,7 @@ import { Stack } from '@repo/ui/components/Stack';
 import { useSyncExternalStore } from 'react';
 
 import { Fps } from '../../react/Fps.tsx';
-import { useClock } from '../../react/hooks.ts';
+import { useClock, useEngine } from '../../react/hooks.ts';
 import { Readout } from './Readout.tsx';
 
 const MIN_TICK_RATE = 1;
@@ -14,7 +14,7 @@ const MAX_SPEED = 4;
 const SPEED_STEP = 0.05;
 
 /**
- * Controls of the speed lab: pause, manual step, tick interval and speed.
+ * Controls of the speed lab: pause, manual step, tick rate and speed.
  *
  * The scheduler renders at a fixed presentation cadence (every animation frame) whenever the clock
  * is running. Ticks drive the simulation independently: the tick pass runs `ticksDue` times per
@@ -22,6 +22,7 @@ const SPEED_STEP = 0.05;
  */
 export function Controls() {
     const clock = useClock();
+    const engine = useEngine();
     const paused = useSyncExternalStore(clock.subscribe, () => clock.isPaused);
     const tickIntervalSeconds = useSyncExternalStore(
         clock.subscribe,
@@ -42,6 +43,11 @@ export function Controls() {
         clock.setSpeed(nextSpeed);
     }
 
+    function handleResetTime(): void {
+        clock.reset();
+        engine?.invalidate();
+    }
+
     return (
         <>
             <Button type="button" onClick={handleTogglePause}>
@@ -50,14 +56,17 @@ export function Controls() {
             <Button type="button" onClick={() => clock.step()}>
                 Step
             </Button>
+            <Button type="button" onClick={handleResetTime}>
+                Reset time
+            </Button>
             <Fps style={{ alignSelf: 'center', opacity: 0.85 }} />
 
             <Slider
-                label="Tick interval ms"
+                label="Tick rate (Hz)"
                 min={MIN_TICK_RATE}
                 max={MAX_TICK_RATE}
                 step={1}
-                value={Math.round(1000 / tickRate)}
+                value={tickRate}
                 onValueChange={handleTickRateChange}
             />
 
@@ -87,26 +96,26 @@ export function Controls() {
                 </span>
 
                 <span>
-                    <span style={{ color: 'rgb(255, 255, 255)' }}>flash blanc</span> = un tick a eu
-                    lieu cette frame
+                    <span style={{ color: 'rgb(255, 255, 255)' }}>white flash</span> = a tick ran
+                    during this frame
                 </span>
 
                 <span>
-                    <strong>Tick interval</strong> = à quelle fréquence la simulation avance.
+                    <strong>Tick rate</strong> = how often the simulation advances.
                 </span>
 
                 <span>
-                    Change-le seulement : le ruban (ticks) change de vitesse, le disque (temps
-                    simulé) garde le même rythme.
+                    Change only this: the tape (ticks) changes pace while the disk (simulated time)
+                    keeps the same rhythm.
                 </span>
 
                 <span>
-                    <strong>Speed</strong> = multiplicateur global du temps simulé.
+                    <strong>Speed</strong> = global simulated-time multiplier.
                 </span>
 
                 <span>
-                    Change-le seulement : le ruban <em>et</em> le disque ralentissent ou accélèrent
-                    ensemble. Le rendu reste fluide à 60 fps, même au ralenti.
+                    Change only this: both the tape <em>and</em> the disk slow down or speed up
+                    together. Rendering stays smooth at 60 fps, even at low speed.
                 </span>
             </Stack>
         </>

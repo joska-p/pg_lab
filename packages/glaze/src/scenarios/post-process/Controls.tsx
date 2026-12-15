@@ -22,10 +22,7 @@ export function Controls() {
     return (
         <>
             <button type="button" onClick={handleTogglePause}>
-                {paused ? 'Reprendre' : 'Pause'}
-            </button>
-            <button type="button" onClick={() => clock.step()}>
-                Step
+                {paused ? 'Resume' : 'Pause'}
             </button>
             <Fps style={{ alignSelf: 'center', opacity: 0.85 }} />
 
@@ -39,12 +36,14 @@ export function Controls() {
             />
 
             <p>
-                <strong>Pipeline déclaratif</strong> : init → vignette → display.
+                <strong>Frame pipeline:</strong>{' '}
+                <code>render-source → apply-vignette → display</code>
             </p>
+            <p>Every pass runs once per frame.</p>
             <p>
-                {`Chaque passe lit la ressource précédente via \`reads\` et écrit dans la
-                    suivante via \`target: { resource }\`. Aucun accès impératif au GPU n'est
-                    nécessaire.`}
+                Both offscreen resources are fixed at 512 × 512 pixels with linear filtering. Larger
+                canvases upscale the result, while <code>uTargetResolution</code> keeps each
+                offscreen pass at its target size.
             </p>
         </>
     );

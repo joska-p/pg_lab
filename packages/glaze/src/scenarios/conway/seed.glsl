@@ -1,12 +1,13 @@
 #version 300 es
 precision highp float;
 
-uniform vec2 uGridSize;
+uniform sampler2D uState;
 
 out vec4 fragColor;
 
 void main() {
-    // R-pentomino : motif classique de Conway qui évolue longtemps avant de se stabiliser.
+    // This 128² torus starts with a mirrored R-pentomino, equivalent by symmetry; its gliders
+    // wrap around the edges and re-enter as the pattern evolves toward stability.
     vec2 pattern[5] = vec2[5](
             vec2(0.0, 0.0),
             vec2(1.0, 0.0),
@@ -15,7 +16,7 @@ void main() {
             vec2(0.0, 2.0)
         );
 
-    vec2 origin = floor(0.5 * uGridSize);
+    vec2 origin = floor(0.5 * vec2(textureSize(uState, 0)));
     vec2 cell = floor(gl_FragCoord.xy) - origin;
     float alive = 0.0;
 

@@ -66,7 +66,7 @@ const scenarioEntryById = new Map<string, ScenarioEntry>(
     SCENARIO_ENTRIES.map((entry) => [entry.id, entry]),
 );
 
-export function getScenarioEntry(id: ScenarioEntryId): ScenarioEntry {
+export function getScenarioEntry(id: string): ScenarioEntry {
     return scenarioEntryById.get(id) ?? DEFAULT_SCENARIO_ENTRY;
 }
 

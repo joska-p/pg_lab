@@ -14,9 +14,9 @@ export function Controls() {
     return (
         <ControlPanel>
             <Button color="orange" onClick={handleResetView}>
-                Réinitialiser la vue
+                Reset view
             </Button>
-            <span>Molette : zoom · Bouton du milieu : déplacer</span>
+            <span>Wheel: zoom · Middle button: pan</span>
             <Fps />
         </ControlPanel>
     );

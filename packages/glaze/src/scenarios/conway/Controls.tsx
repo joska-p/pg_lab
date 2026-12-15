@@ -8,6 +8,7 @@ import { useClock, useEngine, useUniforms } from '../../react/hooks.ts';
 
 export function Controls() {
     const [brushRadius, setBrushRadius] = useState(1.5);
+    const [isBrushErase, setIsBrushErase] = useState(false);
     const [isGridVisible, setIsGridVisible] = useState(false);
     const clock = useClock();
     const engine = useEngine();
@@ -21,6 +22,11 @@ export function Controls() {
     function handleBrushRadiusChange(value: number): void {
         setBrushRadius(value);
         uniforms.set('uBrushRadius', value);
+    }
+
+    function handleBrushEraseChange(isErase: boolean): void {
+        setIsBrushErase(isErase);
+        uniforms.set('uBrushErase', isErase ? 1 : 0);
     }
 
     function handleGridVisibilityChange(isVisible: boolean): void {
@@ -39,16 +45,16 @@ export function Controls() {
     return (
         <>
             <Button color="aurora" onClick={handleTogglePause}>
-                {paused ? 'Reprendre' : 'Pause'}
+                {paused ? 'Resume' : 'Pause'}
             </Button>
             <Button color="aqua" onClick={() => clock.step()}>
                 Step
             </Button>
             <Button color="amber" onClick={handleReset}>
-                Reset
+                Reseed
             </Button>
             <Slider
-                label="pinceau"
+                label="Brush radius"
                 min={0.1}
                 max={10}
                 step={0.1}
@@ -56,7 +62,13 @@ export function Controls() {
                 onValueChange={handleBrushRadiusChange}
             />
             <Checkbox
-                label="grille"
+                label="Erase brush"
+                color="aqua"
+                checked={isBrushErase}
+                onCheckedChange={handleBrushEraseChange}
+            />
+            <Checkbox
+                label="Show grid"
                 color="aqua"
                 checked={isGridVisible}
                 onCheckedChange={handleGridVisibilityChange}

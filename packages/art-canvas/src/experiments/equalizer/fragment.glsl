@@ -49,9 +49,9 @@ void main() {
     vec2 uv = gl_FragCoord.xy / uResolution.xy;
     float columnId = floor(uv.x * uDivisions);
 
-    float aspect = uResolution.x / uResolution.y;
-    vec2 pointer = (uPointerPosition / aspect) * 0.5 + 0.5;
-    float pointerColumnId = clamp(floor(pointer.x * uDivisions), 0.0, uDivisions - 1.0);
+    float m = min(uResolution.x, uResolution.y);
+    vec2 pointerUvBottom = 0.5 + 0.5 * uPointerPosition * (m / uResolution);
+    float pointerColumnId = clamp(floor(pointerUvBottom.x * uDivisions), 0.0, uDivisions - 1.0);
 
     bool isTop = uv.y > 0.5;
     bool isInPointerCol = columnId == pointerColumnId;
@@ -68,8 +68,8 @@ void main() {
         return;
     }
 
-    // Même condition que isInPointerCol pour masquer la ligne à la sortie
-    if (abs(uv.x - pointer.x) < 0.002) {
+    // Same condition as isInPointerCol to mask the line outside it.
+    if (abs(uv.x - pointerUvBottom.x) < 0.002) {
         fragColor = vec4(1.0);
         return;
     }

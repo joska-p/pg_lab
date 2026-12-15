@@ -2,8 +2,8 @@
 precision highp float;
 
 uniform sampler2D uState;
-uniform vec2 uGridSize;
-uniform float uBrushRadius; // rayon du pinceau, en cellules
+uniform float uBrushRadius;
+uniform float uBrushErase;
 uniform vec2 uPointerPosition;
 uniform vec2 uPointerPreviousPosition;
 uniform float uPointerPressed;
@@ -24,14 +24,14 @@ void main() {
     ivec2 cell = ivec2(gl_FragCoord.xy);
     float alive = texelFetch(uState, cell, 0).r;
 
-    // Le pinceau couvre le segment parcouru depuis la frame précédente : même à cadence lente,
-    // le trait reste continu au lieu de laisser des trous entre deux positions.
-    // uBrushRadius est exprime en cellules ; la scene occupe [-1, 1], donc 1 cellule = 2 / uGridSize.
-    vec2 world = 2.0 * gl_FragCoord.xy / uGridSize - 1.0;
-    float brushRadius = uBrushRadius * 2.0 / uGridSize.x;
+    // The brush covers the segment traveled since the previous frame, keeping strokes continuous
+    // even at low frame rates. uBrushRadius is in cells; scene coordinates span [-1, 1].
+    vec2 gridSize = vec2(textureSize(uState, 0));
+    vec2 world = 2.0 * gl_FragCoord.xy / gridSize - 1.0;
+    float brushRadius = uBrushRadius * 2.0 / gridSize.x;
 
-    // Le pointeur est fourni en coordonnees ecran, independantes de la view. On lui applique la
-    // meme transformation que la passe display pour le ramener dans l'espace de la grille.
+    // Pointer positions are supplied in scene coordinates, independent of the view. Apply the
+    // same view transform as the display pass to bring them into grid space.
     vec2 pointer = uViewCenter + uPointerPosition / uViewZoom;
     vec2 previousPointer = uViewCenter + uPointerPreviousPosition / uViewZoom;
 
@@ -39,5 +39,6 @@ void main() {
         uPointerPressed > 0.5 &&
             distanceToSegment(world, previousPointer, pointer) < brushRadius;
 
-    fragColor = vec4(vec3(paints ? 1.0 : alive), 1.0);
+    float next = paints ? (uBrushErase > 0.5 ? 0.0 : 1.0) : alive;
+    fragColor = vec4(vec3(next), 1.0);
 }

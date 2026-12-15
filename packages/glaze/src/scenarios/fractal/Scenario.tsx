@@ -9,7 +9,7 @@ import type { ScenarioProps } from '../types.ts';
 import { Controls } from './Controls.tsx';
 import { Scene } from './Scene.tsx';
 
-/** Scénario Fractale (Mandelbrot) validant View, pan/zoom et le rendu à la demande. */
+/** Mandelbrot scenario covering View pan/zoom and render-on-demand. */
 export function Scenario({ selector }: ScenarioProps) {
     const [view] = useState(() => new View({ center: { x: -0.5, y: 0 }, zoom: 0.75 }));
 

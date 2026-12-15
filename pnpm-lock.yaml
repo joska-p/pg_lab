@@ -458,6 +458,9 @@ importers:
       '@repo/config':
         specifier: workspace:*
         version: link:../../tools/config
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.11
       '@types/react':
         specifier: 'catalog:'
         version: 19.3.3

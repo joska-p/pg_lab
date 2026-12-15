@@ -9,8 +9,8 @@ uniform float uViewZoom;
 out vec4 fragColor;
 
 void main() {
-    // La grille reste carrée et centrée : elle occupe [-1, 1] sur le plus petit côté de l'écran.
-    // La view déplace et zoome la scène affichée (uViewCenter / uViewZoom).
+    // The square grid stays centered and spans [-1, 1] on the screen's shorter axis.
+    // The view pans and zooms the displayed scene (uViewCenter / uViewZoom).
     float halfScale = 0.5 * min(uResolution.x, uResolution.y);
     vec2 scene = (gl_FragCoord.xy - 0.5 * uResolution) / halfScale;
     vec2 world = uViewCenter + scene / uViewZoom;

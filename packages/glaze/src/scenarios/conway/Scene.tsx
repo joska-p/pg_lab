@@ -24,6 +24,7 @@ const CONWAY_PIPELINE: PipelineDescription = {
             id: 'seed',
             cadence: 'init',
             fragmentShader: SEED_FRAGMENT_SHADER,
+            reads: [{ uniform: 'uState', resource: 'state' }],
             target: { resource: 'state' },
         },
         {
@@ -51,6 +52,7 @@ const CONWAY_PIPELINE: PipelineDescription = {
             id: 'grid',
             cadence: 'frame',
             fragmentShader: GRID_FRAGMENT_SHADER,
+            reads: [{ uniform: 'uState', resource: 'state' }],
             target: 'screen',
             blend: 'alpha',
         },

@@ -12,9 +12,14 @@ PG_LAB is a personal creative-coding lab. The author explores generative art, da
 simulations and visual tools. There is no external audience or public deployment.
 
 glaze is the GPU rendering layer for that lab. Success means the environment disappears: experiments
-load fast, switching ideas is instant, and the code stays understandable. The reference experiments
-are Conway (a cellular automaton), Fractal (a Mandelbrot viewer), Shadertoy (a wrapper smoke test)
-and the SpeedLab frame-uniform prototyping lab.
+load fast, switching ideas is instant, and the code stays understandable. The scenario workbench
+contains five focused cases:
+
+- **Conway** — cellular automaton with init/tick/frame cadences, ping-pong, drawing, and erasing.
+- **Fractal** — Mandelbrot rendering with View pan/zoom and render-on-demand.
+- **Shadertoy** — wrapper-based Image source with a consumer-owned, canvas-matched effect chain.
+- **SpeedLab** — tick-rate, simulation-speed, and presentation-time instrumentation.
+- **Post-process** — fixed-size offscreen resources, per-pass target resolution, and vignetting.
 
 ## React facade
 

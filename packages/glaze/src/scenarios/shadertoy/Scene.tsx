@@ -1,35 +1,19 @@
 import { useState } from 'react';
 
-import type { PipelineDescription } from '../../core/pipeline/types.ts';
-import { wrapShadertoyFragment } from '../../core/shadertoy/wrap.ts';
 import { GlazeCanvas } from '../../react/GlazeCanvas.tsx';
+import { SHADERTOY_DIRECT_PIPELINE, SHADERTOY_EFFECTS_PIPELINE } from './pipeline.ts';
 
-export const DEFAULT_FRAGMENT_SHADER = `
-void mainImage(out vec4 fragColor, in vec2 fragCoord) {
-    vec2 uv = fragCoord / iResolution.xy;
-    vec3 color = 0.5 + 0.5 * cos(iTime + uv.xyx + vec3(0.0, 2.0, 4.0));
-    fragColor = vec4(color, 1.0);
+interface SceneProps {
+    readonly isEffectsEnabled: boolean;
 }
-`;
 
-const SHADERTOY_PIPELINE: PipelineDescription = {
-    passes: [
-        {
-            id: 'shadertoy-main',
-            cadence: 'frame',
-            fragmentShader: wrapShadertoyFragment(DEFAULT_FRAGMENT_SHADER),
-            target: 'screen',
-        },
-    ],
-};
-
-export function Scene() {
+export function Scene({ isEffectsEnabled }: SceneProps) {
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
     return (
         <>
             <GlazeCanvas
-                pipeline={SHADERTOY_PIPELINE}
+                pipeline={isEffectsEnabled ? SHADERTOY_EFFECTS_PIPELINE : SHADERTOY_DIRECT_PIPELINE}
                 onError={(error) => setErrorMessage(error.message)}
             />
             {errorMessage && (

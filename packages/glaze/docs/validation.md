@@ -46,7 +46,8 @@ decision, reviewed and finalized in W8.
   unrelated packages); and **W5** (`...this.frameUniforms?.(context)`, the legacy
   built-in spread override, and `export interface ResourceDescription`, the former
   duplicated declaration); and **W6** (`createShadertoyAdapter`, `ShadertoyAdapter`,
-  `ShadertoyAdapterOptions`, `ShadertoyEffect`, and `resetFrameRate`); the scanner itself is covered
+  `ShadertoyAdapterOptions`, `ShadertoyEffect`, and `resetFrameRate`); and **W7**
+  (`uGridSize`, `const SIZE = 512`, and `label="Tick interval ms"`). The scanner itself is covered
   by fixture tests.
 - **Public exports:** `src/tests/publicExports.test.ts` asserts the public
   surface and the absence of deleted entry points.
@@ -448,15 +449,62 @@ production shader compilation, the full workspace suite, and both E4 checks abov
 **Gate.** E1 #26 block; E3 scenario shaders; E4 visual captures judged and
 recorded; E4 lazy-loading fallback.
 
-**E4 checklist.**
+**Delivered (2026-12-15).** SpeedLab displays and applies hertz (1–30, step 1, default 8) and gains
+Reset time with explicit invalidation. Conway derives brush, step, and grid dimensions from
+`textureSize(uState, 0)`, drops `uGridSize`, and gains `uBrushErase`; Automa replicates the erase
+store toggle. Both expose Reseed. Post-process keeps fixed 512² linear-filtered resources, uses
+`uTargetResolution` in every pass, aspect-corrects the vignette against the canvas, documents the
+real all-frame pipeline and upscaling consequence, and removes Step and Reset. The scenario root
+has a localized Suspense fallback. Shadertoy gains a stable-identity direct/effects pipeline pair:
+the effects chain uses one canvas-matched `main` resource and an inverting `u_source` screen pass,
+so toggling recreates the Engine while retaining the Clock. Reset view, Reset time, English scenario
+copy, honest Conway seed/brush comments, and the five-scenario README are in place. Equalizer uses
+the canonical scene-to-UV formula for both its pointer column and line.
 
-- [ ] Visual: Equalizer portrait placement (M15). Date: — GPU: — Captures: —
-- [ ] Visual: post-process circular vignette on a non-square canvas with honest
-      text (SCN-3/SCN-4). Date: — GPU: — Captures: —
-- [ ] Visual: Shadertoy chain at canvas size after resizes (SCN-10); Fractal
-      Reset view. Date: — GPU: — Captures: —
-- [ ] Automated: localized lazy-loading fallback, no blank root.
-      Date: — GPU: — Captures: —
+**E1.** `registry.test.ts` covers unknown-id fallback and option projection; `Scenario.test.tsx`
+covers the localized fallback and selector handoff; `scenarioSmoke.test.tsx` mounts all five
+scenarios, asserts program construction, error-overlay behavior, and program disposal. Conway's
+suites cover erase/radius store writes and Reseed without stepping. SpeedLab covers the hertz
+round-trip and paused Reset time invalidation. Shadertoy covers Engine recreation with controller
+continuity and Reset time; Fractal covers Reset view. Post-process covers fixed 512²/linear resource
+invariants, absent stateful controls, honest copy, and equal physical offsets having equal vignette
+distance on a non-square canvas. Shadertoy's description test pins the canvas-matched `main` and
+`u_source` chain.
+
+**E2 (2026-12-15).** The W7 absence identifiers pass. `vp check --fix` is green (657 files). The
+final `pnpm ready` is green: 86 test files / 539 tests, the playground build, `vpr lint:boundaries`
+(703 modules, 1885 dependencies), and `vpr lint:types`. English copy and the five-scenario README
+were source-reviewed; final human copy review remains the explicit W8 integration check.
+
+**E3 (2026-12-15).** Real `glslangValidator` compiles all five Conway production shaders
+(`conway/shaders.test.ts`), all three post-process passes (`post-process/Scene.test.ts`), the wrapped
+Shadertoy source and inversion effect (`shadertoy/Scene.test.ts`), Equalizer's exact production
+shader (`art-canvas/.../equalizer/fragment.test.ts`), and Automa's exact production brush shader
+(`automa/src/shaders/brush.test.ts`). No E3 check skipped.
+
+**E4 checklist (automated, `e2e/scenarioContracts.e2e.ts`).** All five checks pass on 2026-12-15
+with headless Chromium and SwiftShader. Every capture below was visually inspected.
+
+- [x] Visual: Equalizer portrait placement (M15): a trusted pointer at 75% width / 25% bottom
+      produces a white line at the same normalized canvas position; the portrait capture confirms
+      the highlighted column and line alignment. GPU: SwiftShader Captures:
+      `e2e/artifacts/w7-equalizer-portrait.png`.
+- [x] Visual: post-process circular vignette on a non-square canvas with honest text
+      (SCN-3/SCN-4): the radial darkening and 512²/upscaling explanation are visible; Step and Reset
+      are absent. GPU: SwiftShader Captures: `e2e/artifacts/w7-post-process-vignette.png`.
+- [x] Visual: Shadertoy chain at canvas size after resizes (SCN-10): with Effects enabled the
+      drawing buffer follows the resized CSS canvas and the inverted source keeps rendering. GPU:
+      SwiftShader Captures: `e2e/artifacts/w7-shadertoy-chain-resized.png`.
+- [x] Visual: Fractal Reset view: wheel zoom changes the canvas pixels and Reset view restores the
+      exact initial canvas screenshot. GPU: SwiftShader Captures:
+      `e2e/artifacts/w7-fractal-reset-view.png`.
+- [x] Automated: localized lazy-loading fallback, no blank root: the Conway module request is held
+      while `Loading scenario…` is visible, then released and the canvas mounts. GPU: SwiftShader
+      Captures: `e2e/artifacts/w7-lazy-loading-fallback.png`.
+
+**Gate met (2026-12-15).** E1 #26 block, E2 absence/typecheck/boundaries/build, E3 production
+shaders, the full workspace suite, and all assigned E4 checks are green. W8 retains the real
+hardware-GPU rerun and final human copy review.
 
 ## W8 — Final integration validation and closure
 
