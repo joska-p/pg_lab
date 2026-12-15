@@ -8,7 +8,7 @@ uniform vec2 uResolution;
 uniform vec2 uViewCenter;
 uniform float uViewZoom;
 
-// Orbite de référence Z_n calculée en BigInt côté CPU, RG32F, rangée par lignes de la largeur réelle de la texture.
+// Reference orbit Z_n computed in BigInt on the CPU, RG32F, laid out in rows of the texture's actual width.
 uniform sampler2D uRefOrbit;
 uniform int uRefLength; // nombre de points valides dans l'orbite (n + 1)
 uniform int uMaxIterations;
@@ -16,7 +16,7 @@ uniform int uMaxIterations;
 out vec4 fragColor;
 
 vec2 ref(int n) {
-    // Largeur dérivée de la texture uploadée : aucune constante dupliquée ne peut diverger.
+    // Derived from the uploaded texture width: no duplicated constant can drift apart.
     int texW = textureSize(uRefOrbit, 0).x;
     return texelFetch(uRefOrbit, ivec2(n % texW, n / texW), 0).rg;
 }

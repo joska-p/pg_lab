@@ -1,6 +1,6 @@
 /**
- * Largeur des rangées de la texture d'orbite uploadée. Le shader en dérive la largeur réelle via
- * textureSize(uRefOrbit, 0) : aucune constante dupliquée côté GLSL ne peut diverger.
+ * Row width of the uploaded orbit texture. The shader derives the actual width via
+ * textureSize(uRefOrbit, 0): no duplicated GLSL constant can drift apart.
  */
 export const ORBIT_TEXTURE_WIDTH = 11;
 

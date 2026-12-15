@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
 
 import {
     computeReferenceOrbit as computeMandelbrootOrbit,
@@ -28,7 +29,7 @@ const MANDELBROT_FRAGMENT = readFileSync(
 );
 
 interface OrbitUpload {
-    readonly data: readonly number[];
+    readonly texels: readonly number[];
     readonly width: number;
     readonly height: number;
     readonly length: number;
@@ -51,7 +52,10 @@ interface RenderResult {
 /**
  * Browser-side GL plumbing (E4): uploads the orbit as an RG32F texture, renders the given
  * production fragment shader into an RGBA32F framebuffer and reads the pixels back as floats.
- * Self-contained on purpose: Playwright serializes this function into the page.
+ * Self-contained on purpose: Playwright serializes this function into the page. The upload mirrors
+ * `CompiledDataResource.upload` (RG32F, NEAREST, clamp-to-edge) used by the production
+ * `uploadResource` path. Rendering is software SwiftShader (see playwright.config.ts); in sandboxes
+ * where headless Chromium exposes no WebGL2, run headed under Xvfb (`--headed`).
  */
 function renderInBrowser(args: RenderArgs): RenderResult {
     const canvas = document.createElement('canvas');
@@ -120,7 +124,7 @@ function renderInBrowser(args: RenderArgs): RenderResult {
         0,
         gl.RG,
         gl.FLOAT,
-        new Float32Array(args.orbit.data),
+        new Float32Array(args.orbit.texels),
     );
 
     const targetTexture = gl.createTexture();
@@ -199,12 +203,17 @@ function renderInBrowser(args: RenderArgs): RenderResult {
     return result;
 }
 
+/** Node-side entry point: serializes {@linkcode renderInBrowser} (and its args) into the page. */
+function renderShader(page: Page, args: RenderArgs): Promise<RenderResult> {
+    return page.evaluate(renderInBrowser, args);
+}
+
 /**
  * Test main appended to the exact production shader source: the production `main` is renamed (dead
  * code) and each fragment dumps `ref(n)` for its own index, so the fetch under test is the
  * production indexing code, not a copy of it. The canvas is `length` x 1: fragment x is n.
  */
-function makeOrbitFetchShader(productionSource: string): string {
+function buildOrbitFetchShader(productionSource: string): string {
     const renamed = productionSource.replace('void main()', 'void productionMainUnused()');
     if (renamed === productionSource) {
         throw new Error('Production shader has no `void main()` to rename for the fetch dump.');
@@ -212,9 +221,9 @@ function makeOrbitFetchShader(productionSource: string): string {
     return `${renamed}\nvoid main() {\n    fragColor = vec4(ref(int(gl_FragCoord.x)), 7.0, 1.0);\n}\n`;
 }
 
-function asUpload(orbit: ReferenceOrbit): OrbitUpload {
+function serializeOrbit(orbit: ReferenceOrbit): OrbitUpload {
     return {
-        data: [...orbit.data],
+        texels: [...orbit.data],
         width: orbit.width,
         height: orbit.height,
         length: orbit.length,
@@ -224,9 +233,9 @@ function asUpload(orbit: ReferenceOrbit): OrbitUpload {
 /** Packs the same CPU sequence into rows of the given width, zero-padded past `length`. */
 function repackOrbit(orbit: ReferenceOrbit, width: number): OrbitUpload {
     const height = Math.max(1, Math.ceil(orbit.length / width));
-    const data = new Float32Array(width * height * 2);
-    data.set(orbit.data.subarray(0, orbit.length * 2));
-    return { data: [...data], width, height, length: orbit.length };
+    const texels = new Float32Array(width * height * 2);
+    texels.set(orbit.data.subarray(0, orbit.length * 2));
+    return { texels: [...texels], width, height, length: orbit.length };
 }
 
 interface FetchCase {
@@ -296,40 +305,40 @@ test.describe('reference-orbit fetch through the production shader (#60)', () =>
         const cases: FetchCase[] = [
             {
                 label: `mandelclaude production width ${orbitMandelclaude.width} (multi-row)`,
-                fragmentSource: makeOrbitFetchShader(MANDELCLAUDE_FRAGMENT),
-                upload: asUpload(orbitMandelclaude),
+                fragmentSource: buildOrbitFetchShader(MANDELCLAUDE_FRAGMENT),
+                upload: serializeOrbit(orbitMandelclaude),
             },
             {
                 label: 'mandelclaude repacked width 2048 (single row)',
-                fragmentSource: makeOrbitFetchShader(MANDELCLAUDE_FRAGMENT),
+                fragmentSource: buildOrbitFetchShader(MANDELCLAUDE_FRAGMENT),
                 upload: repackOrbit(orbitMandelclaude, 2048),
             },
             {
                 label: 'mandelclaude repacked width 3 (many rows)',
-                fragmentSource: makeOrbitFetchShader(MANDELCLAUDE_FRAGMENT),
+                fragmentSource: buildOrbitFetchShader(MANDELCLAUDE_FRAGMENT),
                 upload: repackOrbit(orbitMandelclaude, 3),
             },
             {
                 label: `mandelbroot production width ${orbitMandelbroot.width}`,
-                fragmentSource: makeOrbitFetchShader(MANDELBROT_FRAGMENT),
-                upload: asUpload(orbitMandelbroot),
+                fragmentSource: buildOrbitFetchShader(MANDELBROT_FRAGMENT),
+                upload: serializeOrbit(orbitMandelbroot),
             },
             {
                 label: 'mandelbroot repacked width 11 (multi-row)',
-                fragmentSource: makeOrbitFetchShader(MANDELBROT_FRAGMENT),
+                fragmentSource: buildOrbitFetchShader(MANDELBROT_FRAGMENT),
                 upload: repackOrbit(orbitMandelbroot, 11),
             },
         ];
 
         for (const fetchCase of cases) {
-            const result = await page.evaluate(renderInBrowser, {
+            const result = await renderShader(page, {
                 fragmentSource: fetchCase.fragmentSource,
                 orbit: fetchCase.upload,
                 targetWidth: fetchCase.upload.length,
                 targetHeight: 1,
                 viewZoom: INITIAL_ZOOM,
                 maxIterations: FETCH_MAX_ITERATIONS,
-            } satisfies RenderArgs);
+            });
 
             expect(result.error, `${fetchCase.label}: unexpected GL error`).toBe(0);
 
@@ -337,8 +346,8 @@ test.describe('reference-orbit fetch through the production shader (#60)', () =>
             for (let n = 0; n < fetchCase.upload.length; n += 1) {
                 const gotX = result.pixels[4 * n];
                 const gotY = result.pixels[4 * n + 1];
-                const expectedX = fetchCase.upload.data[2 * n];
-                const expectedY = fetchCase.upload.data[2 * n + 1];
+                const expectedX = fetchCase.upload.texels[2 * n];
+                const expectedY = fetchCase.upload.texels[2 * n + 1];
                 if (
                     gotX === undefined ||
                     gotY === undefined ||
@@ -363,7 +372,8 @@ test.describe('reference-orbit fetch through the production shader (#60)', () =>
         await page.goto('/');
 
         const size = 96;
-        const maxIterations = 500;
+        // Production iteration cap at the initial zoom (maxIterationsForZoom(0.75) = 160).
+        const maxIterations = FETCH_MAX_ITERATIONS;
         const orbitMandelclaude = computeMandelclaudeOrbit(
             createMandelclaudeAnchor(INITIAL_ANCHOR_X, INITIAL_ANCHOR_Y),
             INITIAL_ZOOM,
@@ -375,22 +385,22 @@ test.describe('reference-orbit fetch through the production shader (#60)', () =>
             maxIterations,
         );
 
-        const claudeResult = await page.evaluate(renderInBrowser, {
+        const claudeResult = await renderShader(page, {
             fragmentSource: MANDELCLAUDE_FRAGMENT,
-            orbit: asUpload(orbitMandelclaude),
+            orbit: serializeOrbit(orbitMandelclaude),
             targetWidth: size,
             targetHeight: size,
             viewZoom: INITIAL_ZOOM,
             maxIterations,
-        } satisfies RenderArgs);
-        const brootResult = await page.evaluate(renderInBrowser, {
+        });
+        const brootResult = await renderShader(page, {
             fragmentSource: MANDELBROT_FRAGMENT,
-            orbit: asUpload(orbitMandelbroot),
+            orbit: serializeOrbit(orbitMandelbroot),
             targetWidth: size,
             targetHeight: size,
             viewZoom: INITIAL_ZOOM,
             maxIterations,
-        } satisfies RenderArgs);
+        });
         expect(claudeResult.error, 'mandelclaude render: unexpected GL error').toBe(0);
         expect(brootResult.error, 'mandelbroot render: unexpected GL error').toBe(0);
 
