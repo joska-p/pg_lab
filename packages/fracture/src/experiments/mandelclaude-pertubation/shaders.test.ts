@@ -4,7 +4,12 @@ import { spawnSync } from 'node:child_process';
 import { describe, expect, it } from 'vite-plus/test';
 
 import MANDELBROT_FRAGMENT_SHADER from '../mandelbroot-pertubation/fragment.glsl?raw';
+import DEBUG_FIELD_FRAGMENT_SHADER from './debugField.glsl?raw';
 import MANDELCLAUDE_FRAGMENT_SHADER from './fragment.glsl?raw';
+
+const DEBUG_VIEW_SHADERS = {
+    debugField: DEBUG_FIELD_FRAGMENT_SHADER,
+} as const;
 
 // Both perturbation Experiments share the orbit fetch path: the uploaded
 // ReferenceOrbit width is the only source of truth, so neither shader may
@@ -22,6 +27,17 @@ describe('perturbation fragment shaders: orbit fetch width', () => {
             expect(source).not.toContain('TEX_W');
         });
     }
+});
+
+// The mandelclaude pass renders offscreen into the field resource: its
+// projection must follow the target resolution supplied per pass by the
+// runtime, never the canvas resolution, which differs whenever the target
+// size differs from the drawing buffer.
+describe('mandelclaude field pass: target resolution', () => {
+    it('declares uTargetResolution and never reads the canvas uResolution', () => {
+        expect(MANDELCLAUDE_FRAGMENT_SHADER).toContain('uniform vec2 uTargetResolution;');
+        expect(MANDELCLAUDE_FRAGMENT_SHADER).not.toMatch(/\buResolution\b/u);
+    });
 });
 
 describe('perturbation fragment shaders: GLSL compilation (E3)', () => {
@@ -43,7 +59,7 @@ describe('perturbation fragment shaders: GLSL compilation (E3)', () => {
         return;
     }
 
-    for (const [name, source] of Object.entries(PRODUCTION_SHADERS)) {
+    for (const [name, source] of Object.entries({ ...PRODUCTION_SHADERS, ...DEBUG_VIEW_SHADERS })) {
         it(`compiles the exact ${name} shader`, () => {
             const result = spawnSync(glslang, ['--stdin', '-S', 'frag'], {
                 input: source,

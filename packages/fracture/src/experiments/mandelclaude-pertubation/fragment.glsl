@@ -3,7 +3,10 @@ precision highp float;
 // Par défaut sampler2D est en lowp dans un fragment shader : on force highp pour lire les floats 32 bits.
 precision highp sampler2D;
 
-uniform vec2 uResolution;
+// Size of this pass's target (the field resource), supplied per pass by the runtime: the
+// projection follows the viewport bound for the target, never the canvas size, so it stays
+// correct whenever a target size differs from the drawing buffer.
+uniform vec2 uTargetResolution;
 // Décalage du centre de la vue par rapport à l'ancre BigInt (donc petit et précis en float).
 uniform vec2 uViewCenter;
 uniform float uViewZoom;
@@ -33,8 +36,8 @@ vec2 cmul(vec2 a, vec2 b) {
 }
 
 void main() {
-    float halfScale = 0.5 * min(uResolution.x, uResolution.y);
-    vec2 scene = (gl_FragCoord.xy - 0.5 * uResolution) / halfScale;
+    float halfScale = 0.5 * min(uTargetResolution.x, uTargetResolution.y);
+    vec2 scene = (gl_FragCoord.xy - 0.5 * uTargetResolution) / halfScale;
 
     // c = C_ancre + dc, avec dc petit : seule cette différence est calculée en float.
     vec2 dc = uViewCenter + scene / uViewZoom;

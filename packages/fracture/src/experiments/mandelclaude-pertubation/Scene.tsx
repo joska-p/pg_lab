@@ -1,91 +1,13 @@
-import type { PipelineDescription } from '@repo/glaze/core/pipeline/types';
 import { GlazeCanvas } from '@repo/glaze/react/GlazeCanvas';
 import { useEngine, useUniforms, useView } from '@repo/glaze/react/hooks';
 import { useEffect } from 'react';
 import type { RefObject } from 'react';
 
-import CDF_FRAGMENT_SHADER from './cdf.glsl?raw';
-import COLORIZE_FRAGMENT_SHADER from './colorize.glsl?raw';
-import MANDELBROT_FRAGMENT_SHADER from './fragment.glsl?raw';
-import RANGE_FRAGMENT_SHADER from './range.glsl?raw';
-import {
-    computeReferenceOrbit,
-    maxIterationsForZoom,
-    offsetAnchor,
-    ORBIT_TEXTURE_WIDTH,
-} from './referenceOrbit.ts';
+import { FRACTAL_PIPELINE, REF_ORBIT_RESOURCE_ID } from './pipeline.ts';
+import { computeReferenceOrbit, maxIterationsForZoom, offsetAnchor } from './referenceOrbit.ts';
 import type { Anchor } from './referenceOrbit.ts';
 
-const BINS = 256; // doit correspondre à BINS dans cdf.glsl
-
-const REF_ORBIT_RESOURCE_ID = 'refOrbit';
 const REANCHOR_DRIFT_THRESHOLD = 0.25;
-
-const FRACTAL_PIPELINE: PipelineDescription = {
-    resources: [
-        {
-            id: REF_ORBIT_RESOURCE_ID,
-            width: ORBIT_TEXTURE_WIDTH,
-            height: 1,
-            wrap: 'clamp',
-            format: 'rg32f',
-        },
-        {
-            id: 'field',
-            width: ORBIT_TEXTURE_WIDTH,
-            height: 1,
-            format: 'rgba8',
-            filter: 'nearest',
-            wrap: 'clamp',
-        },
-        {
-            id: 'range',
-            width: ORBIT_TEXTURE_WIDTH,
-            height: 1,
-            format: 'rgba8',
-            filter: 'nearest',
-            wrap: 'clamp',
-        },
-        { id: 'cdf', width: BINS, height: 1, format: 'rgba8', filter: 'nearest', wrap: 'clamp' },
-    ],
-    passes: [
-        {
-            id: 'mandelbrot',
-            cadence: 'frame', // idéalement "quand la vue change", si glaze le permet
-            fragmentShader: MANDELBROT_FRAGMENT_SHADER,
-            target: { resource: 'field' },
-            reads: [{ uniform: 'uRefOrbit', resource: REF_ORBIT_RESOURCE_ID }],
-        },
-        {
-            id: 'range',
-            cadence: 'frame',
-            fragmentShader: RANGE_FRAGMENT_SHADER,
-            reads: [{ uniform: 'uField', resource: 'field' }],
-            target: { resource: 'range' },
-        },
-        {
-            id: 'cdf',
-            cadence: 'frame',
-            fragmentShader: CDF_FRAGMENT_SHADER,
-            reads: [
-                { uniform: 'uField', resource: 'field' },
-                { uniform: 'uRange', resource: 'range' },
-            ],
-            target: { resource: 'cdf' },
-        },
-        {
-            id: 'colorize',
-            cadence: 'frame',
-            fragmentShader: COLORIZE_FRAGMENT_SHADER,
-            reads: [
-                { uniform: 'uField', resource: 'field' },
-                { uniform: 'uCdf', resource: 'cdf' },
-                { uniform: 'uRange', resource: 'range' },
-            ],
-            target: 'screen',
-        },
-    ],
-};
 
 export interface SceneProps {
     readonly anchorRef: RefObject<Anchor>;

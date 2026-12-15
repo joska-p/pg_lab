@@ -162,6 +162,10 @@ function renderInBrowser(args: RenderArgs): RenderResult {
         if (resolution !== null) {
             gl.uniform2f(resolution, args.targetWidth, args.targetHeight);
         }
+        const targetResolution = gl.getUniformLocation(program, 'uTargetResolution');
+        if (targetResolution !== null) {
+            gl.uniform2f(targetResolution, args.targetWidth, args.targetHeight);
+        }
         const viewCenter = gl.getUniformLocation(program, 'uViewCenter');
         if (viewCenter !== null) {
             gl.uniform2f(viewCenter, 0, 0);
