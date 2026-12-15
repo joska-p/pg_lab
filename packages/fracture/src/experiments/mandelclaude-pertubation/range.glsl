@@ -2,8 +2,11 @@
 precision highp float;
 precision highp sampler2D;
 
-// Réduction -> ressource 'range' (1x1, RG32F) : [min, max] du compte lissé hors intérieur.
-// On échantillonne une grille régulière G x G de 'field' (suffisant pour des statistiques).
+// Range reduction -> 'range' resource (1x1 RGBA32F): [min, max] of the smoothed
+// count over exterior pixels (r >= 0 only; r < 0 is the interior sentinel and
+// never enters the statistics). Samples a regular G x G grid of the field,
+// which is enough for colour statistics. An empty or uniform sample falls
+// back to [0, 1] so the span downstream stays positive.
 uniform sampler2D uField;
 out vec4 fragColor;
 
@@ -23,6 +26,6 @@ void main() {
             }
         }
     }
-    if (!(mx > mn)) { mn = 0.0; mx = 1.0; } // image vide ou uniforme
+    if (!(mx > mn)) { mn = 0.0; mx = 1.0; } // empty or uniform image
     fragColor = vec4(mn, mx, 0.0, 1.0);
 }

@@ -2,19 +2,30 @@
 precision highp float;
 precision highp sampler2D;
 
-// Histogramme cumulé -> ressource 'cdf' (BINS x 1, R32F).
-// Le texel i vaut la fraction des pixels dont le compte lissé est <= borne haute du bin i.
-// Pas besoin de passe de cumul : chaque texel compte directement "tout ce qui est en dessous".
+// Cumulative histogram -> 'cdf' resource (BINS x 1 RGBA16F, where BINS is this
+// pass's target width, supplied as uTargetResolution): texel i is the fraction
+// of exterior pixels whose smoothed count is <= the upper bound of bin i.
+// Each texel counts everything below its own threshold directly, so no
+// cumulative-sum pass is needed. Interior pixels (r < 0) are excluded from
+// both the numerator and the total.
+// A degenerate span (non-positive or NaN, from an empty, uniform or broken
+// range) yields 0 everywhere: the output stays finite and monotonic.
+uniform vec2 uTargetResolution;
 uniform sampler2D uField;
 uniform sampler2D uRange;
 out vec4 fragColor;
 
 const int G = 64;
-const float BINS = 256.0; // doit correspondre à la largeur de la ressource 'cdf'
 
 void main() {
     vec2 range = texelFetch(uRange, ivec2(0), 0).rg;
-    float threshold = range.x + (floor(gl_FragCoord.x) + 1.0) / BINS * (range.y - range.x);
+    float span = range.y - range.x;
+    if (!(span > 0.0)) {
+        fragColor = vec4(0.0, 0.0, 0.0, 1.0);
+        return;
+    }
+    float bins = uTargetResolution.x;
+    float threshold = range.x + (floor(gl_FragCoord.x) + 1.0) / bins * span;
 
     vec2 size = vec2(textureSize(uField, 0));
     float below = 0.0;

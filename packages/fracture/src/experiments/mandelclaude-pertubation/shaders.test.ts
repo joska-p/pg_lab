@@ -4,11 +4,23 @@ import { spawnSync } from 'node:child_process';
 import { describe, expect, it } from 'vite-plus/test';
 
 import MANDELBROT_FRAGMENT_SHADER from '../mandelbroot-pertubation/fragment.glsl?raw';
+import CDF_FRAGMENT_SHADER from './cdf.glsl?raw';
 import DEBUG_FIELD_FRAGMENT_SHADER from './debugField.glsl?raw';
+import DEBUG_STATS_FRAGMENT_SHADER from './debugStats.glsl?raw';
 import MANDELCLAUDE_FRAGMENT_SHADER from './fragment.glsl?raw';
+import RANGE_FRAGMENT_SHADER from './range.glsl?raw';
 
 const DEBUG_VIEW_SHADERS = {
     debugField: DEBUG_FIELD_FRAGMENT_SHADER,
+    debugStats: DEBUG_STATS_FRAGMENT_SHADER,
+} as const;
+
+// The statistics passes (#62): range reduces the field to its exterior
+// min/max, cdf histograms those counts. They are not orbit shaders, so they
+// compile through the same glslang gate without the orbit-fetch pins below.
+const STATISTICS_SHADERS = {
+    range: RANGE_FRAGMENT_SHADER,
+    cdf: CDF_FRAGMENT_SHADER,
 } as const;
 
 // Both perturbation Experiments share the orbit fetch path: the uploaded
@@ -40,6 +52,30 @@ describe('mandelclaude field pass: target resolution', () => {
     });
 });
 
+// The statistics passes sample a regular grid over the field resource. Both
+// must skip interior pixels (negative smoothed count, the field sentinel),
+// and the cdf pass must stay finite when the range is degenerate: it derives
+// its bin count from the runtime-supplied target resolution (the resource
+// width is the single source of that number) and guards the span before
+// dividing the counts by it.
+describe('mandelclaude statistics passes: sampling and degenerate range (#62)', () => {
+    it('range excludes interior pixels and falls back on an empty or uniform field', () => {
+        expect(RANGE_FRAGMENT_SHADER).toContain('if (s >= 0.0)');
+        expect(RANGE_FRAGMENT_SHADER).toContain('if (!(mx > mn))');
+    });
+
+    it('cdf excludes interior pixels and guards the degenerate span', () => {
+        expect(CDF_FRAGMENT_SHADER).toContain('if (s >= 0.0)');
+        expect(CDF_FRAGMENT_SHADER).toContain('if (!(span > 0.0))');
+    });
+
+    it('cdf derives its bin count from uTargetResolution, not a duplicated literal', () => {
+        expect(CDF_FRAGMENT_SHADER).toContain('uniform vec2 uTargetResolution;');
+        expect(CDF_FRAGMENT_SHADER).toContain('uTargetResolution.x');
+        expect(CDF_FRAGMENT_SHADER).not.toMatch(/const float BINS/u);
+    });
+});
+
 describe('perturbation fragment shaders: GLSL compilation (E3)', () => {
     const glslang = 'glslangValidator';
     const checkAvailable = () => {
@@ -59,7 +95,11 @@ describe('perturbation fragment shaders: GLSL compilation (E3)', () => {
         return;
     }
 
-    for (const [name, source] of Object.entries({ ...PRODUCTION_SHADERS, ...DEBUG_VIEW_SHADERS })) {
+    for (const [name, source] of Object.entries({
+        ...PRODUCTION_SHADERS,
+        ...STATISTICS_SHADERS,
+        ...DEBUG_VIEW_SHADERS,
+    })) {
         it(`compiles the exact ${name} shader`, () => {
             const result = spawnSync(glslang, ['--stdin', '-S', 'frag'], {
                 input: source,
