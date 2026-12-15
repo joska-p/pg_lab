@@ -1,0 +1,66 @@
+import type { PipelineDescription } from '@repo/glaze/core/pipeline/types';
+import { GlazeCanvas } from '@repo/glaze/react/GlazeCanvas';
+import { useMemo } from 'react';
+
+import CDF_FRAGMENT_SHADER from '../shaders/cdf.glsl?raw';
+import COLORIZE_FRAGMENT_SHADER from '../shaders/colorize.glsl?raw';
+import MANDELBROT_FRAGMENT_SHADER from '../shaders/fragment.glsl?raw';
+import RANGE_FRAGMENT_SHADER from '../shaders/range.glsl?raw';
+
+const BINS = 256; // doit correspondre à BINS dans cdf.glsl
+
+// ⚠️ À adapter à l'API réelle de glaze : noms de `format` / `filter`, taille de 'field'
+// (idéalement "taille du canvas"), et passage des uniforms/textures custom du Mandelbrot
+// (uViewCenter, uViewZoom, uRefLength, uMaxIterations, texture uRefOrbit).
+export function MandelbrotScene({ width, height }: { width: number; height: number }) {
+    const pipeline = useMemo<PipelineDescription>(
+        () => ({
+            resources: [
+                // Passe 1 : { compte lissé, distance en px }. NEAREST obligatoire (flag -1).
+                { id: 'field', width, height, format: 'rgba32f', filter: 'nearest' },
+                { id: 'range', width: 1, height: 1, format: 'rg32f', filter: 'nearest' },
+                { id: 'cdf', width: BINS, height: 1, format: 'r32f', filter: 'nearest' },
+            ],
+            passes: [
+                {
+                    id: 'mandelbrot',
+                    cadence: 'frame', // idéalement "quand la vue change", si glaze le permet
+                    fragmentShader: MANDELBROT_FRAGMENT_SHADER,
+                    target: { resource: 'field' },
+                    // + uniforms custom et texture uRefOrbit selon l'API de glaze
+                },
+                {
+                    id: 'range',
+                    cadence: 'frame',
+                    fragmentShader: RANGE_FRAGMENT_SHADER,
+                    reads: [{ uniform: 'uField', resource: 'field' }],
+                    target: { resource: 'range' },
+                },
+                {
+                    id: 'cdf',
+                    cadence: 'frame',
+                    fragmentShader: CDF_FRAGMENT_SHADER,
+                    reads: [
+                        { uniform: 'uField', resource: 'field' },
+                        { uniform: 'uRange', resource: 'range' },
+                    ],
+                    target: { resource: 'cdf' },
+                },
+                {
+                    id: 'colorize',
+                    cadence: 'frame',
+                    fragmentShader: COLORIZE_FRAGMENT_SHADER,
+                    reads: [
+                        { uniform: 'uField', resource: 'field' },
+                        { uniform: 'uCdf', resource: 'cdf' },
+                        { uniform: 'uRange', resource: 'range' },
+                    ],
+                    target: 'screen',
+                },
+            ],
+        }),
+        [width, height],
+    );
+
+    return <GlazeCanvas pipeline={pipeline} />;
+}
