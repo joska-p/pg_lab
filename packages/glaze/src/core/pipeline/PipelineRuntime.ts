@@ -201,21 +201,21 @@ function assertColorBufferFloatSupported(
     gl: WebGL2RenderingContext,
     resources: readonly ResourceDescription[],
 ): void {
-    const floatResource = resources.find(
+    const extensionRequiringResource = resources.find(
         (resource) =>
             getResourceFormat(resource.format ?? DEFAULT_RESOURCE_FORMAT)
                 ?.requiresColorBufferFloatExtension === true,
     );
-    if (floatResource === undefined) {
+    if (extensionRequiringResource === undefined) {
         return;
     }
     if (
         typeof gl.getExtension !== 'function' ||
         gl.getExtension('EXT_color_buffer_float') === null
     ) {
-        const format = floatResource.format ?? DEFAULT_RESOURCE_FORMAT;
+        const format = extensionRequiringResource.format ?? DEFAULT_RESOURCE_FORMAT;
         throw new Error(
-            `Resource "${floatResource.id}" has format ${format.toUpperCase()}, which requires ` +
+            `Resource "${extensionRequiringResource.id}" has format ${format.toUpperCase()}, which requires ` +
                 'the EXT_color_buffer_float extension to render into a float framebuffer; ' +
                 'the extension is unavailable on this WebGL2 context.',
         );

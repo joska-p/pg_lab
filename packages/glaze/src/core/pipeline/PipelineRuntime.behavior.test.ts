@@ -11,6 +11,15 @@ function createRuntime(description: PipelineDescription, maxTextureUnits?: numbe
     return { ...mock, runtime };
 }
 
+function minFilterModes(mock: ReturnType<typeof createMockWebGl2>): unknown[] {
+    return mock.calls
+        .filter(
+            (call) =>
+                call.method === 'texParameteri' && call.args[1] === mock.gl.TEXTURE_MIN_FILTER,
+        )
+        .map((call) => call.args[2]);
+}
+
 function invalidPipelineDescription(description: unknown): PipelineDescription {
     // Boundary cast: malformed JavaScript inputs intentionally bypass TypeScript to test runtime
     // construction validation.
@@ -881,126 +890,87 @@ describe('PipelineRuntime resources and lifecycle', () => {
         runtime.dispose();
     });
 
-    it('targets an RGBA16F resource with linear filtering and reads it in a later pass', () => {
-        const mock = createMockWebGl2();
-        const runtime = new PipelineRuntime({
-            gl: mock.gl,
-            description: {
-                resources: [
-                    {
-                        id: 'state',
-                        width: 2,
-                        height: 1,
-                        wrap: 'clamp',
-                        format: 'rgba16f',
-                        filter: 'linear',
-                    },
-                ],
-                passes: [
-                    {
-                        id: 'write',
-                        cadence: 'frame',
-                        fragmentShader: 'write-state',
-                        target: { resource: 'state' },
-                    },
-                    {
-                        id: 'read',
-                        cadence: 'frame',
-                        fragmentShader: 'uniform sampler2D uState;',
-                        reads: [{ uniform: 'uState', resource: 'state' }],
-                        target: 'screen',
-                    },
-                ],
-            },
-        });
+    it.each([
+        {
+            format: 'rgba16f',
+            filter: 'linear',
+            internalFormat: (gl: WebGL2RenderingContext) => gl.RGBA16F,
+            expectedFilter: (gl: WebGL2RenderingContext) => gl.LINEAR,
+        },
+        {
+            format: 'rgba16f',
+            filter: undefined,
+            internalFormat: (gl: WebGL2RenderingContext) => gl.RGBA16F,
+            expectedFilter: (gl: WebGL2RenderingContext) => gl.NEAREST,
+        },
+        {
+            format: 'rgba32f',
+            filter: undefined,
+            internalFormat: (gl: WebGL2RenderingContext) => gl.RGBA32F,
+            expectedFilter: (gl: WebGL2RenderingContext) => gl.NEAREST,
+        },
+    ] as const)(
+        'targets a $format resource with the expected filtering and reads it in a later pass',
+        ({ format, filter, internalFormat, expectedFilter }) => {
+            const mock = createMockWebGl2();
+            const runtime = new PipelineRuntime({
+                gl: mock.gl,
+                description: {
+                    resources: [
+                        {
+                            id: 'state',
+                            width: 2,
+                            height: 1,
+                            wrap: 'clamp',
+                            format,
+                            ...(filter === undefined ? {} : { filter }),
+                        },
+                    ],
+                    passes: [
+                        {
+                            id: 'write',
+                            cadence: 'frame',
+                            fragmentShader: 'write-state',
+                            target: { resource: 'state' },
+                        },
+                        {
+                            id: 'read',
+                            cadence: 'frame',
+                            fragmentShader: 'uniform sampler2D uState;',
+                            reads: [{ uniform: 'uState', resource: 'state' }],
+                            target: 'screen',
+                        },
+                    ],
+                },
+            });
 
-        runtime.render(0);
+            runtime.render(0);
 
-        expect(
-            mock.textureUploads.map(({ internalFormat, format, type }) => [
-                internalFormat,
-                format,
-                type,
-            ]),
-        ).toEqual([
-            [mock.gl.RGBA16F, mock.gl.RGBA, mock.gl.FLOAT],
-            [mock.gl.RGBA16F, mock.gl.RGBA, mock.gl.FLOAT],
-        ]);
-        const filters = mock.calls
-            .filter(
-                (call) =>
-                    call.method === 'texParameteri' && call.args[1] === mock.gl.TEXTURE_MIN_FILTER,
-            )
-            .map((call) => call.args[2]);
-        expect(filters).toEqual([mock.gl.LINEAR, mock.gl.LINEAR]);
-        expect(mock.draws).toHaveLength(2);
-        const writeTarget = mock.draws[0]?.targetTextureId;
-        expect(writeTarget).not.toBeNull();
-        expect(mock.draws[1]?.textureUnitIds.get(0)).toBe(writeTarget);
-        expect(mock.draws[1]?.targetTextureId).toBeNull();
+            expect(
+                mock.textureUploads.map(
+                    ({ internalFormat: uploadInternalFormat, format: uploadFormat, type }) => [
+                        uploadInternalFormat,
+                        uploadFormat,
+                        type,
+                    ],
+                ),
+            ).toEqual([
+                [internalFormat(mock.gl), mock.gl.RGBA, mock.gl.FLOAT],
+                [internalFormat(mock.gl), mock.gl.RGBA, mock.gl.FLOAT],
+            ]);
+            expect(minFilterModes(mock)).toEqual([
+                expectedFilter(mock.gl),
+                expectedFilter(mock.gl),
+            ]);
+            expect(mock.draws).toHaveLength(2);
+            const writeTarget = mock.draws[0]?.targetTextureId;
+            expect(writeTarget).not.toBeNull();
+            expect(mock.draws[1]?.textureUnitIds.get(0)).toBe(writeTarget);
+            expect(mock.draws[1]?.targetTextureId).toBeNull();
 
-        runtime.dispose();
-    });
-
-    it('targets an RGBA32F resource with nearest filtering by default and reads it in a later pass', () => {
-        const mock = createMockWebGl2();
-        const runtime = new PipelineRuntime({
-            gl: mock.gl,
-            description: {
-                resources: [
-                    {
-                        id: 'state',
-                        width: 2,
-                        height: 1,
-                        wrap: 'clamp',
-                        format: 'rgba32f',
-                    },
-                ],
-                passes: [
-                    {
-                        id: 'write',
-                        cadence: 'frame',
-                        fragmentShader: 'write-state',
-                        target: { resource: 'state' },
-                    },
-                    {
-                        id: 'read',
-                        cadence: 'frame',
-                        fragmentShader: 'uniform sampler2D uState;',
-                        reads: [{ uniform: 'uState', resource: 'state' }],
-                        target: 'screen',
-                    },
-                ],
-            },
-        });
-
-        runtime.render(0);
-
-        expect(
-            mock.textureUploads.map(({ internalFormat, format, type }) => [
-                internalFormat,
-                format,
-                type,
-            ]),
-        ).toEqual([
-            [mock.gl.RGBA32F, mock.gl.RGBA, mock.gl.FLOAT],
-            [mock.gl.RGBA32F, mock.gl.RGBA, mock.gl.FLOAT],
-        ]);
-        const filters = mock.calls
-            .filter(
-                (call) =>
-                    call.method === 'texParameteri' && call.args[1] === mock.gl.TEXTURE_MIN_FILTER,
-            )
-            .map((call) => call.args[2]);
-        expect(filters).toEqual([mock.gl.NEAREST, mock.gl.NEAREST]);
-        expect(mock.draws).toHaveLength(2);
-        const writeTarget = mock.draws[0]?.targetTextureId;
-        expect(writeTarget).not.toBeNull();
-        expect(mock.draws[1]?.textureUnitIds.get(0)).toBe(writeTarget);
-        expect(mock.draws[1]?.targetTextureId).toBeNull();
-
-        runtime.dispose();
-    });
+            runtime.dispose();
+        },
+    );
 
     it.each([
         ['rgba16f', 'RGBA16F'],
@@ -1008,7 +978,7 @@ describe('PipelineRuntime resources and lifecycle', () => {
     ] as const)(
         'fails %s construction with an explicit error when EXT_color_buffer_float is unavailable',
         (format, formatName) => {
-            const mock = createMockWebGl2({ colorBufferFloat: false });
+            const mock = createMockWebGl2({ hasColorBufferFloatExtension: false });
 
             expect(
                 () =>
@@ -1028,7 +998,7 @@ describe('PipelineRuntime resources and lifecycle', () => {
     );
 
     it('does not require EXT_color_buffer_float for RGBA8 and RG32F resources', () => {
-        const mock = createMockWebGl2({ colorBufferFloat: false });
+        const mock = createMockWebGl2({ hasColorBufferFloatExtension: false });
         const runtime = new PipelineRuntime({
             gl: mock.gl,
             description: {
@@ -1076,13 +1046,12 @@ describe('PipelineRuntime resources and lifecycle', () => {
                 passes: [],
             },
         });
-        const filters = mock.calls
-            .filter(
-                (call) =>
-                    call.method === 'texParameteri' && call.args[1] === mock.gl.TEXTURE_MIN_FILTER,
-            )
-            .map((call) => call.args[2]);
-        expect(filters).toEqual([mock.gl.NEAREST, mock.gl.NEAREST, mock.gl.LINEAR, mock.gl.LINEAR]);
+        expect(minFilterModes(mock)).toEqual([
+            mock.gl.NEAREST,
+            mock.gl.NEAREST,
+            mock.gl.LINEAR,
+            mock.gl.LINEAR,
+        ]);
         runtime.dispose();
     });
 

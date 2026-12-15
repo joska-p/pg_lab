@@ -6,8 +6,8 @@ export type ResourceWrap = 'repeat' | 'clamp';
 
 /**
  * Sampling filter for a resource, applied to minification and magnification. `nearest` is the
- * default; mipmapping is out of scope. RG32F data resources and RGBA32F render targets stay
- * nearest-only and reject `linear`; RGBA8 and RGBA16F accept both filters.
+ * default; mipmapping is out of scope. Per-format acceptance is defined on
+ * {@linkcode ResourceFormat}.
  */
 export type ResourceFilter = 'nearest' | 'linear';
 
@@ -29,12 +29,7 @@ interface ResourceDescriptionBase {
     readonly filter?: ResourceFilter;
 }
 
-/**
- * Fixed-size resource. `rg32f` is CPU-uploaded, sampler-readable only, never a pass target.
- * `rgba16f` and `rgba32f` are float render targets that preserve values outside `[0, 1]` and
- * require the `EXT_color_buffer_float` extension at runtime; `rgba16f` accepts `linear` while
- * `rgba32f` stays nearest-only.
- */
+/** Fixed-size resource. Per-format policies are defined on {@linkcode ResourceFormat}. */
 export interface FixedResourceDescription extends ResourceDescriptionBase {
     readonly canvasMatched?: false;
     readonly width: number;

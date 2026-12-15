@@ -274,14 +274,23 @@ test.describe('W5 pipeline pixels and GPU evidence', () => {
         const result = await page.evaluate((HEADER) => {
             const { glazeE4PipelineRuntime: PipelineRuntime, glazeE4Gl: gl } = window;
             const cases = [
-                { format: 'rgba16f', value: '3.5' },
-                { format: 'rgba32f', value: '123.456' },
+                { format: 'rgba16f', value: '3.5', linearFiltered: true },
+                { format: 'rgba32f', value: '123.456', linearFiltered: false },
             ] as const;
-            return cases.map(({ format, value }) => {
+            return cases.map(({ format, value, linearFiltered }) => {
                 const runtime = new PipelineRuntime({
                     gl,
                     description: {
-                        resources: [{ id: 'state', width: 1, height: 1, wrap: 'clamp', format }],
+                        resources: [
+                            {
+                                id: 'state',
+                                width: 1,
+                                height: 1,
+                                wrap: 'clamp',
+                                format,
+                                ...(linearFiltered ? { filter: 'linear' as const } : {}),
+                            },
+                        ],
                         passes: [
                             {
                                 id: 'write',
@@ -298,7 +307,7 @@ test.describe('W5 pipeline pixels and GPU evidence', () => {
                                 fragmentShader: `${HEADER}
                                     uniform sampler2D uState;
                                     void main() {
-                                        vec4 texel = texelFetch(uState, ivec2(0), 0);
+                                        vec4 texel = ${linearFiltered ? 'texture(uState, vec2(0.5))' : 'texelFetch(uState, ivec2(0), 0)'};
                                         fragColor = vec4(texel.r / ${value}, -texel.g / ${value}, 0.0, 1.0);
                                     }`,
                             },
