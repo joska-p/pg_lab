@@ -539,13 +539,27 @@ is finalized above. Final `pnpm ready` is green: formatting (847 files), lint/ty
 (705 modules, 1874 dependencies), and `vpr lint:types`. The build retains its pre-existing warning
 about chunks larger than 500 kB; it is unrelated to this remediation.
 
-**E4 checklist (hardware).**
+**E4 checklist (manual hardware, 2026-12-15).** The operator completed and approved
+`.scratch/w8-manual-validation.md`. The form records Intel hardware rendering through ANGLE/Mesa
+Intel UHD Graphics 630 (OpenGL ES 3.2) and Firefox Intel HD Graphics 400 (or similar). These are
+manual hardware checks, not an automated hardware Playwright run; no such run is claimed.
 
-- [ ] Full automated and visual E4 checklist re-run on real hardware GPU.
-      Date: — GPU: — Captures: —
-- [ ] Manual: multi-monitor DPR transitions, physical touch feel.
-      Date: — GPU: — Captures: —
-- [ ] Randomart live-vs-export equality on hardware; English copy and
-      five-scenario README review. Date: — GPU: — Captures: —
+- [x] Full visual and interactive E4 checklist: lazy fallback, scenario rendering, pointer capture
+      and release, zoom/resets, Effects after resize, circular vignette, positive real RAF/FPS,
+      contained context loss, and valid rendering after scenario remount. Evidence: operator-checked
+      manual form and retained browser observations.
+- [x] Physical touch on a smartphone: one active contact, ignored extra contact, complete
+      termination/cancellation, no unwanted browser gesture, and no stuck capture. No stylus was
+      available, so no stylus-feel claim is made.
+- [x] Randomart paused Reset plus live-vs-export equality with Grain active at 2048×2048 and zero
+      mismatched pixels, as attested by the operator's checked hardware assertion. English copy and
+      the five-scenario README passed the final human review.
+- [x] Single-display DPR check: Firefox reported DPR 1 with drawing-buffer dimensions 1269×491,
+      exactly matching CSS dimensions × DPR. Multi-monitor transitions were not tested because the
+      operator has only one display; the operator explicitly approved skipping this check. This is
+      an owner-approved exception to the original manual gate, not a passing multi-monitor test.
 
-**Closure note.** Pending.
+**Closure note (2026-12-15).** E1, E2, E3, the full workspace suite, SwiftShader browser checks,
+and the operator-approved hardware/manual checklist are complete. Every bounded claim is backed by
+its recorded evidence or explicitly limited above. W8 closes with the documented multi-monitor
+waiver and without a stylus-feel claim; no broader hardware, driver, or gesture coverage is implied.
