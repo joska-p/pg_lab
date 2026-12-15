@@ -836,7 +836,7 @@ describe('PipelineRuntime resources and lifecycle', () => {
         runtime.dispose();
     });
 
-    it('allocates each resource format from its descriptor', () => {
+    it('allocates RGBA8 and RG32F textures with their format GL enums', () => {
         const mock = createMockWebGl2();
         const runtime = new PipelineRuntime({
             gl: mock.gl,
