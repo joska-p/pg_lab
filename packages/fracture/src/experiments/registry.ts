@@ -22,6 +22,15 @@ export const DEFAULT_EXPERIMENT_ENTRY = {
 const EXPERIMENT_ENTRIES = [
     DEFAULT_EXPERIMENT_ENTRY,
     {
+        id: 'mandelbroot-perturbation',
+        label: 'mandelbroot-perturbation',
+        Experiment: lazy(() =>
+            import('./mandelbroot-pertubation/Experiment').then((m) => ({
+                default: m.Experiment,
+            })),
+        ),
+    },
+    {
         id: 'mandelclaude-naive',
         label: 'mandelclaude-naive',
         Experiment: lazy(() =>
@@ -31,10 +40,10 @@ const EXPERIMENT_ENTRIES = [
         ),
     },
     {
-        id: 'mandelbroot-perturbation',
-        label: 'mandelbroot-perturbation',
+        id: 'mandelclaude-perturbation',
+        label: 'mandelclaude-perturbation',
         Experiment: lazy(() =>
-            import('./mandelbroot-pertubation/Experiment').then((m) => ({
+            import('./mandelclaude-pertubation/Experiment').then((m) => ({
                 default: m.Experiment,
             })),
         ),
