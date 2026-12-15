@@ -47,7 +47,8 @@ decision, reviewed and finalized in W8.
   built-in spread override, and `export interface ResourceDescription`, the former
   duplicated declaration); and **W6** (`createShadertoyAdapter`, `ShadertoyAdapter`,
   `ShadertoyAdapterOptions`, `ShadertoyEffect`, and `resetFrameRate`); and **W7**
-  (`uGridSize`, `const SIZE = 512`, and `label="Tick interval ms"`). The scanner itself is covered
+  (`uGridSize`, `const SIZE = 512`, `label="Tick interval ms"`, and
+  `Math.round(1000 / tickRate)`). The scanner itself is covered
   by fixture tests.
 - **Public exports:** `src/tests/publicExports.test.ts` asserts the public
   surface and the absence of deleted entry points.
@@ -468,12 +469,12 @@ suites cover erase/radius store writes and Reseed without stepping. SpeedLab cov
 round-trip and paused Reset time invalidation. Shadertoy covers Engine recreation with controller
 continuity and Reset time; Fractal covers Reset view. Post-process covers fixed 512²/linear resource
 invariants, absent stateful controls, honest copy, and equal physical offsets having equal vignette
-distance on a non-square canvas. Shadertoy's description test pins the canvas-matched `main` and
-`u_source` chain.
+distance on a non-square canvas, plus the Vignette intensity slider-to-store round-trip.
+Shadertoy's description test pins the canvas-matched `main` and `u_source` chain.
 
 **E2 (2026-12-15).** The W7 absence identifiers pass. `vp check --fix` is green (657 files). The
-final `pnpm ready` is green: 86 test files / 539 tests, the playground build, `vpr lint:boundaries`
-(703 modules, 1885 dependencies), and `vpr lint:types`. English copy and the five-scenario README
+final `pnpm ready` is green: 86 test files / 540 tests, the playground build, `vpr lint:boundaries`
+(703 modules, 1886 dependencies), and `vpr lint:types`. English copy and the five-scenario README
 were source-reviewed; final human copy review remains the explicit W8 integration check.
 
 **E3 (2026-12-15).** Real `glslangValidator` compiles all five Conway production shaders
@@ -481,6 +482,14 @@ were source-reviewed; final human copy review remains the explicit W8 integratio
 Shadertoy source and inversion effect (`shadertoy/Scene.test.ts`), Equalizer's exact production
 shader (`art-canvas/.../equalizer/fragment.test.ts`), and Automa's exact production brush shader
 (`automa/src/shaders/brush.test.ts`). No E3 check skipped.
+
+**Review fixes (2026-12-15).** The unit-tested vignette formula and its GLSL projection now come
+from one `computeVignetteDistance` definition, so the E1 test cannot drift independently from the
+shader. Post-process gained its missing `uIntensity` round-trip, and the absence ledger pins the
+removed millisecond conversion as well as its label. Reseed handlers and erase-state names are
+consistent in Conway and Automa. The E4 harness uses compositor screenshots for render-on-demand
+scenarios instead of invalid post-presentation GL reads; two consecutive full W7 E4 runs passed
+(10/10 checks).
 
 **E4 checklist (automated, `e2e/scenarioContracts.e2e.ts`).** All five checks pass on 2026-12-15
 with headless Chromium and SwiftShader. Every capture below was visually inspected.

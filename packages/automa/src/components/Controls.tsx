@@ -28,7 +28,7 @@ export function Controls() {
     const cellSize = useCellSize();
     const edgeBehaviour = useEdgeBehaviour();
     const [brushRadius, setBrushRadius] = useState(0.5);
-    const [isBrushErased, setIsBrushErased] = useState(false);
+    const [isBrushEraseEnabled, setIsBrushEraseEnabled] = useState(false);
     const [isGridVisible, setIsGridVisible] = useState(false);
     const [speed, setSpeed] = useState(8);
     const clock = useClock();
@@ -57,12 +57,12 @@ export function Controls() {
         uniforms.set('uShowGrid', isVisible ? 1 : 0);
     }
 
-    function handleBrushEraseChange(isErased: boolean): void {
-        setIsBrushErased(isErased);
-        uniforms.set('uBrushErase', isErased ? 1 : 0);
+    function handleBrushEraseChange(isEnabled: boolean): void {
+        setIsBrushEraseEnabled(isEnabled);
+        uniforms.set('uBrushErase', isEnabled ? 1 : 0);
     }
 
-    function handleReset(): void {
+    function handleReseed(): void {
         engine?.resetPipeline();
     }
 
@@ -86,7 +86,7 @@ export function Controls() {
             <Button color="aqua" onClick={() => clock.step()}>
                 Step
             </Button>
-            <Button color="amber" onClick={handleReset}>
+            <Button color="amber" onClick={handleReseed}>
                 Reseed
             </Button>
             <Slider
@@ -114,7 +114,7 @@ export function Controls() {
             <Checkbox
                 label="Erase brush"
                 color="neutral"
-                checked={isBrushErased}
+                checked={isBrushEraseEnabled}
                 onCheckedChange={handleBrushEraseChange}
             />
             <RadioGroup

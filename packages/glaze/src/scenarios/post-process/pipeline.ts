@@ -1,4 +1,5 @@
 import type { PipelineDescription } from '../../core/pipeline/types.ts';
+import { VIGNETTE_DISTANCE_GLSL } from './vignette.ts';
 
 const SOURCE_SHADER = `#version 300 es
 precision highp float;
@@ -30,8 +31,7 @@ void main() {
     vec4 color = texture(uSource, uv);
 
     // Scale both axes by the smallest canvas dimension so the vignette stays circular on screen.
-    vec2 centered = (uv - 0.5) * uResolution / min(uResolution.x, uResolution.y);
-    float dist = length(centered);
+    float dist = ${VIGNETTE_DISTANCE_GLSL};
     float vignetteAmount = smoothstep(0.3, 0.8, dist) * uIntensity;
 
     fragColor = mix(color, vec4(0.0, 0.0, 0.0, 1.0), vignetteAmount);

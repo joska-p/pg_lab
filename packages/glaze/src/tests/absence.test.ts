@@ -39,6 +39,7 @@ const REMOVED_IDENTIFIERS = [
     { identifier: 'uGridSize', wave: 'W7' },
     { identifier: 'const SIZE = 512', wave: 'W7' },
     { identifier: 'label="Tick interval ms"', wave: 'W7' },
+    { identifier: 'Math.round(1000 / tickRate)', wave: 'W7' },
     // W2 also removes the CameraControls view prop and bindViewControls view parameter.
     // W5: the built-in override mode; the duplicate ResourceDescription.
     // W7: the SpeedLab millisecond slider; uGridSize; the post-process SIZE
