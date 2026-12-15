@@ -187,7 +187,7 @@ const RESOURCE_FORMAT_REGISTRY = new Map<string, ResourceFormatDescriptor>(
     Object.entries(RESOURCE_FORMAT_ENTRIES),
 );
 
-/** Canvas format: the default for fixed resources and the only canvas-matched format. */
+/** Format assumed when a resource description omits `format`. */
 const DEFAULT_RESOURCE_FORMAT: ResourceFormat = 'rgba8';
 
 const RESOURCE_FILTERS: Record<string, true> = { nearest: true, linear: true };
@@ -251,9 +251,13 @@ function assertValidResource(resource: ResourceDescription): void {
                 `Resource "${resource.id}" is canvas-matched and must not declare width/height.`,
             );
         }
-        if (format !== DEFAULT_RESOURCE_FORMAT) {
+        if (descriptor.kind !== 'render-target') {
+            const renderTargetFormats = [...RESOURCE_FORMAT_REGISTRY]
+                .filter(([, entry]) => entry.kind === 'render-target')
+                .map(([formatName]) => formatName.toUpperCase())
+                .join(', ');
             throw new Error(
-                `Resource "${resource.id}" is canvas-matched and must be ${DEFAULT_RESOURCE_FORMAT.toUpperCase()}, not "${format}".`,
+                `Resource "${resource.id}" is canvas-matched and must use a render-target format (${renderTargetFormats}), not "${format.toUpperCase()}".`,
             );
         }
         return;
@@ -1022,7 +1026,10 @@ export class PipelineRuntime {
         this.onInvalidate?.();
     }
 
-    /** Reallocates canvas-matched resources from the current drawing buffer. */
+    /**
+     * Reallocates canvas-matched resources from the current drawing buffer; content is not
+     * preserved.
+     */
     resizeCanvasMatchedResources(): boolean {
         if (this.disposed) {
             return false;

@@ -92,14 +92,18 @@ a finite scalar or vector value of the declared arity; a whole-frame preflight c
 the first draw.
 
 Resources are fixed-size (`width`/`height`) or canvas-matched (`canvasMatched: true`). A
-canvas-matched RGBA8 resource follows the drawing buffer on `engine.resize()`; its contents are
-not preserved and initialization passes are re-armed. RGBA8 and RGBA16F support
+canvas-matched resource follows the drawing buffer on `engine.resize()`: it is sized from the
+drawing buffer at construction and reallocated when the buffer changes, its contents are not
+preserved and initialization passes are re-armed, so a pass targeting it renders at the new
+target resolution and later passes read the new size. Canvas-matched resources accept the
+render-target formats RGBA8 (the default), RGBA16F and RGBA32F; RG32F is rejected there because
+it is a CPU-uploaded data texture. RGBA8 and RGBA16F support
 `filter: 'nearest' | 'linear'` (default `nearest`); RGBA32F stays nearest-only, like RG32F.
-RGBA16F and RGBA32F are fixed-size float render targets readable by later passes at full float
-precision, preserving values outside `[0, 1]`; both require the `EXT_color_buffer_float`
-extension, and construction fails with an explicit error when it is unavailable. RG32F is
-CPU-uploaded, sampler-readable, nearest-only, and never a pass target. `uploadResource` accepts
-positive integer dimensions and exactly `width * height * 2` floats.
+RGBA16F and RGBA32F are float render targets — fixed-size or canvas-matched — readable by later
+passes at full float precision, preserving values outside `[0, 1]`; both require the
+`EXT_color_buffer_float` extension, and construction fails with an explicit error when it is
+unavailable. RG32F is CPU-uploaded, sampler-readable, nearest-only, and never a pass target.
+`uploadResource` accepts positive integer dimensions and exactly `width * height * 2` floats.
 
 ## Development
 

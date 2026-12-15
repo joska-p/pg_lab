@@ -330,6 +330,87 @@ test.describe('W5 pipeline pixels and GPU evidence', () => {
         }
     });
 
+    test('renders into canvas-matched float resources before and after a drawing-buffer resize', async ({
+        page,
+    }) => {
+        await createContext(page, 2, 2);
+        const result = await page.evaluate((HEADER) => {
+            const { glazeE4PipelineRuntime: PipelineRuntime, glazeE4Gl: gl } = window;
+            const cases = [{ format: 'rgba16f' }, { format: 'rgba32f' }] as const;
+            return cases.map(({ format }) => {
+                gl.canvas.width = 2;
+                gl.canvas.height = 2;
+                const runtime = new PipelineRuntime({
+                    gl,
+                    description: {
+                        resources: [{ id: 'state', canvasMatched: true, wrap: 'clamp', format }],
+                        passes: [
+                            {
+                                id: 'write',
+                                cadence: 'frame',
+                                target: { resource: 'state' },
+                                fragmentShader: `${HEADER}
+                                    uniform vec2 uTargetResolution;
+                                    void main() {
+                                        fragColor = vec4(
+                                            uTargetResolution.x,
+                                            uTargetResolution.y,
+                                            3.5,
+                                            -3.5
+                                        );
+                                    }`,
+                            },
+                            {
+                                id: 'read',
+                                cadence: 'frame',
+                                target: 'screen',
+                                reads: [{ uniform: 'uState', resource: 'state' }],
+                                fragmentShader: `${HEADER}
+                                    uniform sampler2D uState;
+                                    uniform vec2 uTargetResolution;
+                                    void main() {
+                                        vec4 texel = texelFetch(
+                                            uState,
+                                            ivec2(uTargetResolution) - ivec2(1),
+                                            0
+                                        );
+                                        fragColor = vec4(
+                                            texel.r / 8.0,
+                                            texel.g / 8.0,
+                                            texel.b / 3.5,
+                                            -texel.a / 3.5
+                                        );
+                                    }`,
+                            },
+                        ],
+                    },
+                });
+                function readScreenPixel(width: number, height: number): number[] {
+                    const pixels = new Uint8Array(width * height * 4);
+                    gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+                    return [...pixels].slice(0, 4);
+                }
+                runtime.render(0);
+                const before = readScreenPixel(2, 2);
+                gl.canvas.width = 4;
+                gl.canvas.height = 4;
+                const resized = runtime.resizeCanvasMatchedResources();
+                runtime.render(0);
+                const after = readScreenPixel(4, 4);
+                const error = gl.getError();
+                runtime.dispose();
+                return { before, after, resized, error };
+            });
+        }, HEADER);
+
+        for (const { before, after, resized, error } of result) {
+            expect(resized).toBe(true);
+            expect(before).toEqual([64, 64, 255, 255]);
+            expect(after).toEqual([128, 128, 255, 255]);
+            expect(error).toBe(0);
+        }
+    });
+
     test('includes real compile and link logs in construction errors', async ({ page }) => {
         await createContext(page, 1, 1);
         const result = await page.evaluate((HEADER) => {

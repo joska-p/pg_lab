@@ -14,11 +14,12 @@ export type ResourceFilter = 'nearest' | 'linear';
 /**
  * Resource texel formats and their policies:
  *
- * - `rgba8`: ping-pong render target (also the only canvas-matched format); `nearest` or `linear`.
+ * - `rgba8`: ping-pong render target; `nearest` or `linear`; canvas-matched eligible.
  * - `rgba16f`: float ping-pong render target preserving values outside `[0, 1]`; `nearest` or
- *   `linear`; requires `EXT_color_buffer_float` at runtime.
+ *   `linear`; canvas-matched eligible; requires `EXT_color_buffer_float` at runtime.
  * - `rgba32f`: float ping-pong render target preserving values outside `[0, 1]`; nearest-only (32-bit
- *   float filtering is not guaranteed); requires `EXT_color_buffer_float` at runtime.
+ *   float filtering is not guaranteed); canvas-matched eligible; requires `EXT_color_buffer_float`
+ *   at runtime.
  * - `rg32f`: CPU-uploaded data texture, sampler-readable only and never a pass target; nearest-only.
  */
 export type ResourceFormat = 'rgba8' | 'rgba16f' | 'rgba32f' | 'rg32f';
@@ -40,14 +41,15 @@ export interface FixedResourceDescription extends ResourceDescriptionBase {
 /**
  * Resource whose size follows the canvas drawing buffer: sized from
  * `drawingBufferWidth`/`drawingBufferHeight` at construction and reallocated on
- * `PipelineRuntime.resizeCanvasMatchedResources` (called by `Engine.resize()`). RGBA8 only; content
- * is not preserved across a resize.
+ * `PipelineRuntime.resizeCanvasMatchedResources` (called by `Engine.resize()`). Content is not
+ * preserved across a resize. Accepts the render-target formats `rgba8` (the default), `rgba16f` and
+ * `rgba32f`; the CPU-uploaded `rg32f` data format is rejected.
  */
 export interface CanvasMatchedResourceDescription extends ResourceDescriptionBase {
     readonly canvasMatched: true;
     readonly width?: never;
     readonly height?: never;
-    readonly format?: 'rgba8';
+    readonly format?: 'rgba8' | 'rgba16f' | 'rgba32f';
 }
 
 /** Declarative GPU resource description, without state or WebGL reference. */
