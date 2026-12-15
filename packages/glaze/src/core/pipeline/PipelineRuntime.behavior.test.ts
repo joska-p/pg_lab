@@ -161,7 +161,7 @@ describe('PipelineRuntime description validation', () => {
                 resources: [{ id: 'state', width: 1, height: 1, wrap: 'clamp', format: 'rgba16f' }],
                 passes: [],
             }),
-            error: /unknown format/u,
+            error: /Resource "state" has an unknown format: "rgba16f"/u,
         },
         {
             name: 'unknown resource filter',
@@ -832,6 +832,34 @@ describe('PipelineRuntime resources and lifecycle', () => {
         expect(() => runtime.uploadResource('samples', new Float32Array(2), 2, 1)).toThrow(
             /exactly width \* height \* 2/u,
         );
+
+        runtime.dispose();
+    });
+
+    it('allocates each resource format from its descriptor', () => {
+        const mock = createMockWebGl2();
+        const runtime = new PipelineRuntime({
+            gl: mock.gl,
+            description: {
+                resources: [
+                    { id: 'state', width: 1, height: 1, wrap: 'clamp' },
+                    { id: 'samples', width: 1, height: 1, wrap: 'clamp', format: 'rg32f' },
+                ],
+                passes: [],
+            },
+        });
+
+        expect(
+            mock.textureUploads.map(({ internalFormat, format, type }) => [
+                internalFormat,
+                format,
+                type,
+            ]),
+        ).toEqual([
+            [mock.gl.RGBA8, mock.gl.RGBA, mock.gl.UNSIGNED_BYTE],
+            [mock.gl.RGBA8, mock.gl.RGBA, mock.gl.UNSIGNED_BYTE],
+            [mock.gl.RG32F, mock.gl.RG, mock.gl.FLOAT],
+        ]);
 
         runtime.dispose();
     });

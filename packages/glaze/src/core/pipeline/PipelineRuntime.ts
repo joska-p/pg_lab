@@ -134,17 +134,69 @@ function passReadsTarget(pass: Pick<PassDescription, 'reads' | 'target'>): boole
     return (pass.reads ?? []).some((read) => read.resource === targetResource);
 }
 
-const RESOURCE_FORMATS: Record<string, true> = { rgba8: true, rg32f: true };
+/**
+ * GPU life cycle of a resource format: render targets get a ping-pong pair of framebuffers, data
+ * resources get a single CPU-uploaded texture that is sampler-readable only.
+ */
+type ResourceKind = 'target' | 'data';
+
+/**
+ * Everything the runtime needs to know about one GPU resource format: storage enums, upload enums,
+ * whether it is a render target or a CPU-uploaded data resource, and the filters it accepts. Adding
+ * a format is a single entry in this table.
+ */
+interface ResourceFormatDescriptor {
+    readonly internalFormat: (gl: WebGL2RenderingContext) => number;
+    readonly uploadFormat: (gl: WebGL2RenderingContext) => number;
+    readonly uploadType: (gl: WebGL2RenderingContext) => number;
+    readonly kind: ResourceKind;
+    readonly filters: readonly ResourceFilter[];
+}
+
+const DEFAULT_RESOURCE_FORMAT: ResourceFormat = 'rgba8';
+
+const RESOURCE_FORMAT_DESCRIPTORS: Readonly<Record<string, ResourceFormatDescriptor>> = {
+    rgba8: {
+        internalFormat: (gl) => gl.RGBA8,
+        uploadFormat: (gl) => gl.RGBA,
+        uploadType: (gl) => gl.UNSIGNED_BYTE,
+        kind: 'target',
+        filters: ['nearest', 'linear'],
+    },
+    rg32f: {
+        internalFormat: (gl) => gl.RG32F,
+        uploadFormat: (gl) => gl.RG,
+        uploadType: (gl) => gl.FLOAT,
+        kind: 'data',
+        filters: ['nearest'],
+    },
+} satisfies Record<ResourceFormat, ResourceFormatDescriptor>;
+
 const RESOURCE_FILTERS: Record<string, true> = { nearest: true, linear: true };
 const RESOURCE_WRAPS: Record<string, true> = { repeat: true, clamp: true };
+
+function findResourceFormat(format: string): ResourceFormatDescriptor | undefined {
+    return Object.hasOwn(RESOURCE_FORMAT_DESCRIPTORS, format)
+        ? RESOURCE_FORMAT_DESCRIPTORS[format]
+        : undefined;
+}
+
+function requireResourceFormat(format: ResourceFormat): ResourceFormatDescriptor {
+    const descriptor = findResourceFormat(format);
+    if (descriptor === undefined) {
+        throw new Error(`Resource format "${format}" has no descriptor.`);
+    }
+    return descriptor;
+}
 
 function assertValidResource(resource: ResourceDescription): void {
     if (resource.id.length === 0) {
         throw new Error('A resource must have a non-empty id.');
     }
 
-    const format = resource.format ?? 'rgba8';
-    if (RESOURCE_FORMATS[format] !== true) {
+    const format = resource.format ?? DEFAULT_RESOURCE_FORMAT;
+    const descriptor = findResourceFormat(format);
+    if (descriptor === undefined) {
         throw new Error(`Resource "${resource.id}" has an unknown format: "${format}".`);
     }
     if (resource.filter !== undefined && RESOURCE_FILTERS[resource.filter] !== true) {
@@ -153,9 +205,10 @@ function assertValidResource(resource: ResourceDescription): void {
     if (RESOURCE_WRAPS[resource.wrap] !== true) {
         throw new Error(`Resource "${resource.id}" has an unknown wrap: "${resource.wrap}".`);
     }
-    if (format === 'rg32f' && resource.filter === 'linear') {
+    const filter = resource.filter ?? 'nearest';
+    if (!descriptor.filters.includes(filter)) {
         throw new Error(
-            `Resource "${resource.id}" is RG32F and stays nearest-only; linear filtering is rejected.`,
+            `Resource "${resource.id}" is ${format.toUpperCase()} and stays ${descriptor.filters.join('/')}-only; ${filter} filtering is rejected.`,
         );
     }
 
@@ -165,9 +218,9 @@ function assertValidResource(resource: ResourceDescription): void {
                 `Resource "${resource.id}" is canvas-matched and must not declare width/height.`,
             );
         }
-        if (format !== 'rgba8') {
+        if (format !== DEFAULT_RESOURCE_FORMAT) {
             throw new Error(
-                `Resource "${resource.id}" is canvas-matched and must be RGBA8, not "${format}".`,
+                `Resource "${resource.id}" is canvas-matched and must be ${DEFAULT_RESOURCE_FORMAT.toUpperCase()}, not "${format}".`,
             );
         }
         return;
@@ -204,7 +257,7 @@ function resolveResourceDescription(
         id: resource.id,
         wrap: resource.wrap,
         filter: resource.filter ?? ('nearest' as const),
-        format: resource.format ?? 'rgba8',
+        format: resource.format ?? DEFAULT_RESOURCE_FORMAT,
     };
     if ('canvasMatched' in resource && resource.canvasMatched === true) {
         const width = gl.drawingBufferWidth;
@@ -288,7 +341,12 @@ function assertValidReads(pass: PassDescription, resourceIds: ReadonlySet<string
 function assertValidPipelineDescription(description: PipelineDescription): void {
     const resourceIds = collectResourceIds(description.resources ?? []);
     const dataIds = new Set(
-        (description.resources ?? []).filter((r) => r.format === 'rg32f').map((r) => r.id),
+        (description.resources ?? [])
+            .filter(
+                (resource) =>
+                    findResourceFormat(resource.format ?? DEFAULT_RESOURCE_FORMAT)?.kind === 'data',
+            )
+            .map((resource) => resource.id),
     );
 
     assertUniquePassIds(description.passes);
@@ -326,6 +384,7 @@ function createTexture(
     gl: WebGL2RenderingContext,
     description: ResolvedResourceDescription,
 ): WebGLTexture {
+    const descriptor = requireResourceFormat(description.format);
     const texture = gl.createTexture();
     if (!texture) {
         throw new Error(`Failed to create texture for resource "${description.id}".`);
@@ -335,15 +394,18 @@ function createTexture(
     gl.texImage2D(
         gl.TEXTURE_2D,
         0,
-        gl.RGBA8,
+        descriptor.internalFormat(gl),
         description.width,
         description.height,
         0,
-        gl.RGBA,
-        gl.UNSIGNED_BYTE,
+        descriptor.uploadFormat(gl),
+        descriptor.uploadType(gl),
         null,
     );
-    const filterMode = description.filter === 'linear' ? gl.LINEAR : gl.NEAREST;
+    const filterMode =
+        description.filter === 'linear' && descriptor.filters.includes('linear')
+            ? gl.LINEAR
+            : gl.NEAREST;
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filterMode);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filterMode);
 
@@ -411,8 +473,8 @@ function createTexturePair(
 }
 
 /**
- * Ping-pong pair of RGBA8 textures and framebuffers for a pipeline resource. Passes always read
- * from `front` and write to `back` when feeding back into the same resource.
+ * Ping-pong pair of render-target textures and framebuffers for a pipeline resource. Passes always
+ * read from `front` and write to `back` when feeding back into the same resource.
  */
 class CompiledResource {
     width: number;
@@ -467,37 +529,16 @@ class CompiledResource {
     }
 }
 
-/** Texture RG32F en lecture seule, alimentée depuis le CPU. */
+/** Single CPU-uploaded data texture, sampler-readable only. */
 class CompiledDataResource {
     private readonly gl: WebGL2RenderingContext;
     private readonly texture: WebGLTexture;
+    private readonly format: ResourceFormatDescriptor;
 
     constructor(gl: WebGL2RenderingContext, description: ResolvedResourceDescription) {
         this.gl = gl;
-        const texture = gl.createTexture();
-        if (!texture) {
-            throw new Error(`Failed to create texture for resource "${description.id}".`);
-        }
-        this.texture = texture;
-
-        gl.bindTexture(gl.TEXTURE_2D, texture);
-        gl.texImage2D(
-            gl.TEXTURE_2D,
-            0,
-            gl.RG32F,
-            description.width,
-            description.height,
-            0,
-            gl.RG,
-            gl.FLOAT,
-            null,
-        );
-        // NEAREST obligatoire : le filtrage linéaire des floats 32 bits n'est pas garanti.
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-        const wrapMode = resolveWrapMode(gl, description.wrap);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrapMode);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrapMode);
+        this.format = requireResourceFormat(description.format);
+        this.texture = createTexture(gl, description);
     }
 
     get readingTexture(): WebGLTexture {
@@ -507,13 +548,21 @@ class CompiledDataResource {
     /** Réalloue la texture à la taille demandée ; `data` contient width × height × 2 floats. */
     upload(data: Float32Array, width: number, height: number): void {
         if (data.length !== width * height * 2) {
-            throw new Error(
-                `Data length ${data.length} does not match ${width}×${height} RG texels.`,
-            );
+            throw new Error(`Data length ${data.length} does not match ${width}×${height} texels.`);
         }
         const { gl } = this;
         gl.bindTexture(gl.TEXTURE_2D, this.texture);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG32F, width, height, 0, gl.RG, gl.FLOAT, data);
+        gl.texImage2D(
+            gl.TEXTURE_2D,
+            0,
+            this.format.internalFormat(gl),
+            width,
+            height,
+            0,
+            this.format.uploadFormat(gl),
+            this.format.uploadType(gl),
+            data,
+        );
     }
 
     dispose(): void {
@@ -1058,9 +1107,10 @@ export class PipelineRuntime {
     private compileResources(resources: readonly ResourceDescription[]): void {
         for (const resource of resources) {
             const resolved = resolveResourceDescription(this.gl, resource);
+            const descriptor = requireResourceFormat(resolved.format);
             this.resources.set(
                 resource.id,
-                resolved.format === 'rg32f'
+                descriptor.kind === 'data'
                     ? new CompiledDataResource(this.gl, resolved)
                     : new CompiledResource(this.gl, resolved),
             );
