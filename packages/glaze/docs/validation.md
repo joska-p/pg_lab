@@ -59,7 +59,8 @@ claim 4 remains bounded. No bounded claim is promoted without the required E4 ev
   identical identifiers in other consumers permitted. The scanner and its scoped behavior are
   covered by fixture tests.
 - **Public exports:** `src/tests/publicExports.test.ts` asserts the exact final package export map,
-  resolves every documented entry point, and excludes deleted named exports by compilation.
+  the complete recursive public-module inventory, and every named export (including types) through
+  the TypeScript compiler's module symbol tables.
 - **Boundaries:** `vpr lint:boundaries` remains the cross-package guard.
 - **Copy items** (English scenario copy, README): human-reviewed and recorded
   in the owning wave's section, without a test.
@@ -532,10 +533,10 @@ checklist; bounded-claims register finalized; absence ledger complete;
 **E2 completeness (2026-12-15).** The absence ledger now covers every removal in roadmap section 5,
 including file-scoped randomart host/measurement and Post-process Step assertions.
 `publicExports.test.ts` also pins the exact final package export map. The two focused suites pass
-(7 tests), and Glaze formatting, lint, and typechecking pass (90 files). The bounded-claims register
+(9 tests), and Glaze formatting, lint, and typechecking pass (90 files). The bounded-claims register
 is finalized above. Final `pnpm ready` is green: formatting (847 files), lint/typechecking
-(657 files), 86 test files / 542 tests, the playground build, `vpr lint:boundaries`
-(704 modules, 1887 dependencies), and `vpr lint:types`. The build retains its pre-existing warning
+(657 files), 86 test files / 544 tests, the playground build, `vpr lint:boundaries`
+(705 modules, 1874 dependencies), and `vpr lint:types`. The build retains its pre-existing warning
 about chunks larger than 500 kB; it is unrelated to this remediation.
 
 **E4 checklist (hardware).**
