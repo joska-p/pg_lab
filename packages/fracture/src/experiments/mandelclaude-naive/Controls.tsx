@@ -9,7 +9,7 @@ import { useSyncExternalStore } from 'react';
 import {
     useIterBase,
     setIterBase,
-    useIterBaseOctave,
+    useIterPerOctave,
     setIterBaseOctave,
     useAA,
     setAA,
@@ -35,7 +35,7 @@ const AA_OPTIONS = [
 export function Controls() {
     const view = useView();
     const uIterBase = useIterBase();
-    const uIterBaseOctave = useIterBaseOctave();
+    const uIterPerOctave = useIterPerOctave();
     const uAA = useAA();
     const uBailout = useBailout();
     const uColorDensity = useColorDensity();
@@ -71,7 +71,7 @@ export function Controls() {
                 min={0}
                 max={150}
                 step={5}
-                value={uIterBaseOctave}
+                value={uIterPerOctave}
                 onValueChange={setIterBaseOctave}
             />
             <Segmented

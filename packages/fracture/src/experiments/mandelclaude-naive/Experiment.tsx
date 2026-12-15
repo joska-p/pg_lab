@@ -11,7 +11,7 @@ import { Controls } from './Controls.tsx';
 import { Scene } from './Scene';
 import {
     useIterBase,
-    useIterBaseOctave,
+    useIterPerOctave,
     useAA,
     useBailout,
     useColorDensity,
@@ -22,23 +22,26 @@ import {
 
 export function Experiment({ selector }: ExperimentProps) {
     const uIterBase = useIterBase();
-    const uIterBaseOctave = useIterBaseOctave();
+    const uIterPerOctave = useIterPerOctave();
     const uAA = useAA();
     const uBailout = useBailout();
     const uColorDensity = useColorDensity();
     const uPhase = usePhase();
     const uEdgeWidth = useEdgeWidth();
-    const uEdgeGama = useEdgeGamma();
-    const uniforms = new Uniforms({
-        uIterBase,
-        uIterBaseOctave,
-        uAA,
-        uBailout,
-        uColorDensity,
-        uPhase,
-        uEdgeWidth,
-        uEdgeGama,
-    });
+    const uEdgeGamma = useEdgeGamma();
+    const [uniforms] = useState(
+        () =>
+            new Uniforms({
+                uIterBase,
+                uIterPerOctave,
+                uAA,
+                uBailout,
+                uColorDensity,
+                uPhase,
+                uEdgeWidth,
+                uEdgeGamma,
+            }),
+    );
     const [view] = useState(() => new View({ center: { x: -0.5, y: 0 }, zoom: 0.75 }));
 
     return (

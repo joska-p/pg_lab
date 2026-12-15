@@ -4,7 +4,7 @@ type Phase = [number, number, number];
 
 interface Store {
     uIterBase: number;
-    uIterBaseOctave: number;
+    uIterPerOctave: number;
     uAA: number;
     uBailout: number;
     uColorDensity: number;
@@ -14,7 +14,7 @@ interface Store {
 }
 
 export const DEFAULT_ITERBASE = 160;
-export const DEFAULT_ITERBASE_OCTAVE = 40;
+export const DEFAULT_ITER_PER_OCTAVE = 40;
 export const DEFAULT_AA = 2;
 export const DEFAULT_BAILOUT = 16;
 export const DEFAULT_COLOR_DENSITY = 3;
@@ -24,7 +24,7 @@ export const DEFAULT_EDGE_GAMMA = 0.5;
 
 const store = create<Store>(() => ({
     uIterBase: DEFAULT_ITERBASE,
-    uIterBaseOctave: DEFAULT_ITERBASE_OCTAVE,
+    uIterPerOctave: DEFAULT_ITER_PER_OCTAVE,
     uAA: DEFAULT_AA,
     uBailout: DEFAULT_BAILOUT,
     uColorDensity: DEFAULT_COLOR_DENSITY,
@@ -41,12 +41,12 @@ export function setIterBase(uIterBase: number) {
     store.setState({ uIterBase });
 }
 
-export function useIterBaseOctave() {
-    return store((state) => state.uIterBaseOctave);
+export function useIterPerOctave() {
+    return store((state) => state.uIterPerOctave);
 }
 
-export function setIterBaseOctave(uIterBaseOctave: number) {
-    store.setState({ uIterBaseOctave });
+export function setIterBaseOctave(uIterPerOctave: number) {
+    store.setState({ uIterPerOctave });
 }
 
 export function useAA() {
