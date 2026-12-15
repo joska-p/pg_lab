@@ -62,11 +62,17 @@ describe('mandelclaude statistics passes: sampling and degenerate range (#62)', 
     it('range excludes interior pixels and falls back on an empty or uniform field', () => {
         expect(RANGE_FRAGMENT_SHADER).toContain('if (s >= 0.0)');
         expect(RANGE_FRAGMENT_SHADER).toContain('if (!(mx > mn))');
+        // A uniform sample keeps its real min instead of inventing [0, 1].
+        expect(RANGE_FRAGMENT_SHADER).toContain('mx = mn + 1.0');
     });
 
     it('cdf excludes interior pixels and guards the degenerate span', () => {
         expect(CDF_FRAGMENT_SHADER).toContain('if (s >= 0.0)');
-        expect(CDF_FRAGMENT_SHADER).toContain('if (!(span > 0.0))');
+        expect(CDF_FRAGMENT_SHADER).toContain('!(span > 0.0)');
+        // Infinite bounds pass the span test ([-Inf, finite] spans +Inf), so
+        // they need their own rejection before any threshold is computed.
+        expect(CDF_FRAGMENT_SHADER).toContain('isinf(range.x)');
+        expect(CDF_FRAGMENT_SHADER).toContain('isnan(range.x)');
     });
 
     it('cdf derives its bin count from uTargetResolution, not a duplicated literal', () => {

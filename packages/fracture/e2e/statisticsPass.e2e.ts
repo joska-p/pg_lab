@@ -209,6 +209,22 @@ function renderStatisticsInBrowser(args: StatisticsRenderArgs): StatisticsRender
         gl.deleteFramebuffer(framebuffer);
     }
 
+    function readbackTexture<TBuffer extends Float32Array | Uint16Array>(
+        target: WebGLTexture,
+        width: number,
+        height: number,
+        type: number,
+        buffer: TBuffer,
+    ): TBuffer {
+        const framebuffer = gl.createFramebuffer();
+        gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, target, 0);
+        gl.readPixels(0, 0, width, height, gl.RGBA, type, buffer);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        gl.deleteFramebuffer(framebuffer);
+        return buffer;
+    }
+
     function setSampler(program: WebGLProgram, name: string, unit: number): void {
         const location = gl.getUniformLocation(program, name);
         if (location !== null) {
@@ -234,7 +250,7 @@ function renderStatisticsInBrowser(args: StatisticsRenderArgs): StatisticsRender
         }
     }
 
-    // --- Field: rendered by the production mandelbrot shader, or uploaded. ---
+    // Field: rendered by the production mandelbrot shader, or uploaded.
     // RG upload for the orbit, matching CompiledDataResource.upload.
     const orbitTexture = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, orbitTexture);
@@ -279,15 +295,15 @@ function renderStatisticsInBrowser(args: StatisticsRenderArgs): StatisticsRender
             'RGBA32F field',
         );
     }
-    const fieldFramebuffer = gl.createFramebuffer();
-    gl.bindFramebuffer(gl.FRAMEBUFFER, fieldFramebuffer);
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, fieldTexture, 0);
-    const fieldPixels = new Float32Array(args.fieldWidth * args.fieldHeight * 4);
-    gl.readPixels(0, 0, args.fieldWidth, args.fieldHeight, gl.RGBA, gl.FLOAT, fieldPixels);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    gl.deleteFramebuffer(fieldFramebuffer);
+    const fieldPixels = readbackTexture(
+        fieldTexture,
+        args.fieldWidth,
+        args.fieldHeight,
+        gl.FLOAT,
+        new Float32Array(args.fieldWidth * args.fieldHeight * 4),
+    );
 
-    // --- Range: 1x1 RGBA32F reduction, or an uploaded synthetic texel. ---
+    // Range: 1x1 RGBA32F reduction, or an uploaded synthetic texel.
     const rangeTexture = createFloatTexture(
         gl.RGBA32F,
         1,
@@ -304,23 +320,10 @@ function renderStatisticsInBrowser(args: StatisticsRenderArgs): StatisticsRender
         gl.bindTexture(gl.TEXTURE_2D, fieldTexture);
         renderToTexture(rangeProgram, rangeTexture, 1, 1, 'RGBA32F range');
     }
-    const rangeFramebuffer = gl.createFramebuffer();
-    gl.bindFramebuffer(gl.FRAMEBUFFER, rangeFramebuffer);
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, rangeTexture, 0);
-    const rangePixels = new Float32Array(4);
-    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.FLOAT, rangePixels);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    gl.deleteFramebuffer(rangeFramebuffer);
+    const rangePixels = readbackTexture(rangeTexture, 1, 1, gl.FLOAT, new Float32Array(4));
 
-    // --- CDF: BINS x 1 RGBA16F histogram over the sampled exterior counts. ---
+    // CDF: BINS x 1 RGBA16F histogram over the sampled exterior counts.
     const cdfTexture = createFloatTexture(gl.RGBA16F, args.bins, 1, gl.HALF_FLOAT, null);
-    const cdfFramebuffer = gl.createFramebuffer();
-    gl.bindFramebuffer(gl.FRAMEBUFFER, cdfFramebuffer);
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, cdfTexture, 0);
-    if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) {
-        throw new Error('RGBA16F cdf framebuffer is incomplete.');
-    }
-    gl.viewport(0, 0, args.bins, 1);
     gl.useProgram(cdfProgram);
     setSampler(cdfProgram, 'uField', 0);
     setSampler(cdfProgram, 'uRange', 1);
@@ -329,13 +332,16 @@ function renderStatisticsInBrowser(args: StatisticsRenderArgs): StatisticsRender
     gl.bindTexture(gl.TEXTURE_2D, fieldTexture);
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_2D, rangeTexture);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
-    const cdfHalfBits = new Uint16Array(args.bins * 4);
-    gl.readPixels(0, 0, args.bins, 1, gl.RGBA, gl.HALF_FLOAT, cdfHalfBits);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    gl.deleteFramebuffer(cdfFramebuffer);
+    renderToTexture(cdfProgram, cdfTexture, args.bins, 1, 'RGBA16F cdf');
+    const cdfHalfBits = readbackTexture(
+        cdfTexture,
+        args.bins,
+        1,
+        gl.HALF_FLOAT,
+        new Uint16Array(args.bins * 4),
+    );
 
-    // --- Debug views on the visible canvas: field, then stats overlay. ---
+    // Debug views on the visible canvas: field, then stats overlay.
     gl.viewport(0, 0, args.fieldWidth, args.fieldHeight);
     gl.useProgram(debugFieldProgram);
     setSampler(debugFieldProgram, 'uField', 0);
@@ -434,8 +440,8 @@ interface CpuStatistics {
 /**
  * CPU twin of range.glsl + cdf.glsl over the same readback field: same GRID x GRID sampling lattice
  * (texel = floor((i + 0.5) / GRID * size), the truncation `ivec2(vec2)` performs on positive
- * values), interior sentinel (r < 0) excluded, same [0, 1] fallback for an empty/uniform sample,
- * same degenerate-span guard (all-zero CDF).
+ * values), interior sentinel (r < 0) excluded, same fallbacks ([0, 1] when nothing was sampled,
+ * real min with span 1 when uniform), same degenerate-range guard (all-zero CDF).
  */
 function computeCpuStatistics(
     fieldPixels: readonly number[],
@@ -460,15 +466,17 @@ function computeCpuStatistics(
         mn = Math.min(mn, s);
         mx = Math.max(mx, s);
     }
-    if (!(mx > mn)) {
+    if (sampled.length === 0) {
         mn = 0;
         mx = 1;
+    } else if (!(mx > mn)) {
+        mx = mn + 1;
     }
 
     const span = mx - mn;
     const cdf: number[] = [];
     for (let bin = 0; bin < CDF_BINS; bin += 1) {
-        if (!(span > 0) || sampled.length === 0) {
+        if (!(span > 0) || !Number.isFinite(mn) || !Number.isFinite(mx) || sampled.length === 0) {
             cdf.push(0);
             continue;
         }
@@ -636,7 +644,7 @@ test.describe('statistics passes: range and CDF (#62)', () => {
         }
     });
 
-    test('uniform exterior field: range falls back to [0, 1] and the CDF stays finite', async ({
+    test('uniform exterior field: range keeps the real min and the CDF saturates', async ({
         page,
     }) => {
         await page.goto('/');
@@ -652,15 +660,15 @@ test.describe('statistics passes: range and CDF (#62)', () => {
         );
 
         expect(result.glError, 'statistics render: unexpected GL error').toBe(0);
-        // mx == mn == 42 triggers the range fallback; every count is above
-        // the [0, 1] thresholds, so the CDF is uniformly zero (still finite
-        // and monotonic rather than NaN).
-        expect(result.rangePixels[0]).toBe(0);
-        expect(result.rangePixels[1]).toBe(1);
+        // mx == mn == 42: the range keeps the real min and spans 1 (no
+        // invented [0, 1]); every threshold is then >= 42, so the CDF is
+        // uniformly 1 (finite and monotonic rather than NaN).
+        expect(result.rangePixels[0]).toBe(42);
+        expect(result.rangePixels[1]).toBe(43);
         const cdf = decodeCdfRedChannel(result.cdfHalfBits);
         for (const value of cdf) {
             expect(Number.isFinite(value)).toBe(true);
-            expect(value).toBe(0);
+            expect(value).toBe(1);
         }
         expect(isMonotonicNonDecreasing(cdf)).toBe(true);
     });
@@ -674,6 +682,8 @@ test.describe('statistics passes: range and CDF (#62)', () => {
             [3, 3],
             [5, 2],
             [Number.NaN, Number.NaN],
+            [Number.NEGATIVE_INFINITY, 5],
+            [0, Number.POSITIVE_INFINITY],
         ] as const) {
             const result = await renderStatistics(
                 page,
@@ -686,10 +696,10 @@ test.describe('statistics passes: range and CDF (#62)', () => {
             );
 
             expect(result.glError, 'statistics render: unexpected GL error').toBe(0);
-            if (Number.isNaN(degenerateRange[0])) {
-                // Proves the NaN range texel survived transport and upload.
-                expect(Number.isNaN(result.rangePixels[0])).toBe(true);
-            }
+            // Proves each degenerate texel survived transport and upload
+            // (Object.is equates NaN with NaN, so this covers every case).
+            expect(result.rangePixels[0]).toBe(degenerateRange[0]);
+            expect(result.rangePixels[1]).toBe(degenerateRange[1]);
             const cdf = decodeCdfRedChannel(result.cdfHalfBits);
             for (const value of cdf) {
                 expect(
@@ -721,7 +731,11 @@ test.describe('statistics passes: range and CDF (#62)', () => {
         expect(result.fieldPixels).toHaveLength(size * size * 4);
 
         const cpu = computeCpuStatistics(result.fieldPixels, size, size);
-        const [gpuMin, gpuMax] = [result.rangePixels[0], result.rangePixels[1]];
+        const gpuMin = result.rangePixels[0];
+        const gpuMax = result.rangePixels[1];
+        if (gpuMin === undefined || gpuMax === undefined) {
+            throw new Error('Range readback is missing its min or max channel.');
+        }
         console.log(
             `[#62 fractal] sampledExterior=${cpu.sampledExteriorCount} ` +
                 `gpuRange=[${gpuMin}, ${gpuMax}] cpuRange=[${cpu.range[0]}, ${cpu.range[1]}]`,
@@ -774,6 +788,8 @@ test.describe('statistics passes: range and CDF (#62)', () => {
 
         const distinctColors = new Set<number>();
         let cdfFillCount = 0;
+        let maxBarCount = 0;
+        let minBarCount = 0;
         let darkInteriorCount = 0;
         let bandPixelCount = 0;
         const bandRows = Math.floor(size * 0.3);
@@ -786,11 +802,28 @@ test.describe('statistics passes: range and CDF (#62)', () => {
                 continue;
             }
             distinctColors.add((r << 24) | (g << 16) | (b << 8) | a);
-            // readPixels rows start at the canvas bottom: the stats band.
+            // readPixels rows start at the canvas bottom: the stats band. Its
+            // right half carries the range bars: the max bar spans the full
+            // half-width, the min bar spans min/max of it (~1% here, so a
+            // single pixel column is the expected fill).
             if (pixel < bandRows * size) {
                 bandPixelCount += 1;
-                // The CDF fill colour vec3(0.15, 0.75, 0.85) as bytes.
-                if (Math.abs(r - 38) <= 2 && Math.abs(g - 191) <= 2 && Math.abs(b - 217) <= 2) {
+                const inRightHalf = pixel % size >= size / 2;
+                if (inRightHalf) {
+                    // The max bar colour vec3(0.95, 0.55, 0.15) as bytes.
+                    if (Math.abs(r - 242) <= 2 && Math.abs(g - 140) <= 2 && Math.abs(b - 38) <= 2) {
+                        maxBarCount += 1;
+                    }
+                    // The min bar fill colour vec3(0.35, 0.85, 0.45) as bytes.
+                    if (Math.abs(r - 89) <= 2 && Math.abs(g - 217) <= 2 && Math.abs(b - 115) <= 2) {
+                        minBarCount += 1;
+                    }
+                } else if (
+                    Math.abs(r - 38) <= 2 &&
+                    Math.abs(g - 191) <= 2 &&
+                    Math.abs(b - 217) <= 2
+                ) {
+                    // The CDF fill colour vec3(0.15, 0.75, 0.85) as bytes.
                     cdfFillCount += 1;
                 }
             } else if (Math.abs(r - 5) <= 1 && Math.abs(g - 8) <= 1 && Math.abs(b - 26) <= 1) {
@@ -800,11 +833,14 @@ test.describe('statistics passes: range and CDF (#62)', () => {
         }
         console.log(
             `[#62 debug] distinctColors=${distinctColors.size} ` +
-                `cdfFill=${cdfFillCount}/${bandPixelCount} darkInteriorAboveBand=${darkInteriorCount}`,
+                `cdfFill=${cdfFillCount}/${bandPixelCount} maxBar=${maxBarCount} minBar=${minBarCount} ` +
+                `darkInteriorAboveBand=${darkInteriorCount}`,
         );
 
         expect(distinctColors.size, 'debug view is uniform').toBeGreaterThan(20);
         expect(cdfFillCount, 'cdf curve fill missing from the stats band').toBeGreaterThan(0);
+        expect(maxBarCount, 'range max bar missing from the stats band').toBeGreaterThan(0);
+        expect(minBarCount, 'range min bar missing from the stats band').toBeGreaterThan(0);
         expect(darkInteriorCount, 'field interior missing above the stats band').toBeGreaterThan(0);
 
         const screenshotPath = testInfo.outputPath('debug-statistics.png');

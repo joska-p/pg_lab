@@ -8,8 +8,8 @@ precision highp sampler2D;
 // Each texel counts everything below its own threshold directly, so no
 // cumulative-sum pass is needed. Interior pixels (r < 0) are excluded from
 // both the numerator and the total.
-// A degenerate span (non-positive or NaN, from an empty, uniform or broken
-// range) yields 0 everywhere: the output stays finite and monotonic.
+// A degenerate range (non-positive span, or a NaN/infinite bound) yields 0
+// everywhere: the output stays finite and monotonic.
 uniform vec2 uTargetResolution;
 uniform sampler2D uField;
 uniform sampler2D uRange;
@@ -20,7 +20,7 @@ const int G = 64;
 void main() {
     vec2 range = texelFetch(uRange, ivec2(0), 0).rg;
     float span = range.y - range.x;
-    if (!(span > 0.0)) {
+    if (!(span > 0.0) || isnan(range.x) || isnan(range.y) || isinf(range.x) || isinf(range.y)) {
         fragColor = vec4(0.0, 0.0, 0.0, 1.0);
         return;
     }
