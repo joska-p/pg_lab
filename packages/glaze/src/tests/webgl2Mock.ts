@@ -104,6 +104,8 @@ export interface MockGlCall {
 export interface MockWebGlOptions {
     readonly maxTextureUnits?: number;
     readonly framebufferStatus?: number;
+    /** Whether `EXT_color_buffer_float` is available; available by default. */
+    readonly colorBufferFloat?: boolean;
 }
 
 export interface MockWebGl2 {
@@ -163,6 +165,8 @@ export function createMockWebGl2(options: MockWebGlOptions = {}): MockWebGl2 {
         REPEAT: 0x2901,
         CLAMP_TO_EDGE: 0x812f,
         RGBA8: 0x8058,
+        RGBA16F: 0x881a,
+        RGBA32F: 0x8814,
         RGBA: 0x1908,
         UNSIGNED_BYTE: 0x1401,
         RG32F: 0x8230,
@@ -290,6 +294,8 @@ export function createMockWebGl2(options: MockWebGlOptions = {}): MockWebGl2 {
         ...constants,
         drawingBufferWidth: 100,
         drawingBufferHeight: 100,
+        getExtension: (name: string) =>
+            name === 'EXT_color_buffer_float' && (options.colorBufferFloat ?? true) ? {} : null,
         createVertexArray: () => ({ id: 1 }),
         bindVertexArray: () => {},
         deleteVertexArray: (vertexArray: { id: number }) => {

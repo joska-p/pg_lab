@@ -6,11 +6,22 @@ export type ResourceWrap = 'repeat' | 'clamp';
 
 /**
  * Sampling filter for a resource, applied to minification and magnification. `nearest` is the
- * default; mipmapping is out of scope. RG32F data resources stay nearest-only and reject `linear`.
+ * default; mipmapping is out of scope. RG32F data resources and RGBA32F render targets stay
+ * nearest-only and reject `linear`; RGBA8 and RGBA16F accept both filters.
  */
 export type ResourceFilter = 'nearest' | 'linear';
 
-export type ResourceFormat = 'rgba8' | 'rg32f';
+/**
+ * Resource texel formats and their policies:
+ *
+ * - `rgba8`: ping-pong render target (also the only canvas-matched format); `nearest` or `linear`.
+ * - `rgba16f`: float ping-pong render target preserving values outside `[0, 1]`; `nearest` or
+ *   `linear`; requires `EXT_color_buffer_float` at runtime.
+ * - `rgba32f`: float ping-pong render target preserving values outside `[0, 1]`; nearest-only (32-bit
+ *   float filtering is not guaranteed); requires `EXT_color_buffer_float` at runtime.
+ * - `rg32f`: CPU-uploaded data texture, sampler-readable only and never a pass target; nearest-only.
+ */
+export type ResourceFormat = 'rgba8' | 'rgba16f' | 'rgba32f' | 'rg32f';
 
 interface ResourceDescriptionBase {
     readonly id: string;
@@ -18,7 +29,12 @@ interface ResourceDescriptionBase {
     readonly filter?: ResourceFilter;
 }
 
-/** Fixed-size resource. `rg32f` is CPU-uploaded, sampler-readable only, never a pass target. */
+/**
+ * Fixed-size resource. `rg32f` is CPU-uploaded, sampler-readable only, never a pass target.
+ * `rgba16f` and `rgba32f` are float render targets that preserve values outside `[0, 1]` and
+ * require the `EXT_color_buffer_float` extension at runtime; `rgba16f` accepts `linear` while
+ * `rgba32f` stays nearest-only.
+ */
 export interface FixedResourceDescription extends ResourceDescriptionBase {
     readonly canvasMatched?: false;
     readonly width: number;

@@ -93,10 +93,13 @@ the first draw.
 
 Resources are fixed-size (`width`/`height`) or canvas-matched (`canvasMatched: true`). A
 canvas-matched RGBA8 resource follows the drawing buffer on `engine.resize()`; its contents are
-not preserved and initialization passes are re-armed. RGBA8 supports `filter: 'nearest' |
-'linear'` (default `nearest`); RG32F is CPU-uploaded, sampler-readable, nearest-only, and never a
-pass target. `uploadResource` accepts positive integer dimensions and exactly `width * height *
-2` floats.
+not preserved and initialization passes are re-armed. RGBA8 and RGBA16F support
+`filter: 'nearest' | 'linear'` (default `nearest`); RGBA32F stays nearest-only, like RG32F.
+RGBA16F and RGBA32F are fixed-size float render targets readable by later passes at full float
+precision, preserving values outside `[0, 1]`; both require the `EXT_color_buffer_float`
+extension, and construction fails with an explicit error when it is unavailable. RG32F is
+CPU-uploaded, sampler-readable, nearest-only, and never a pass target. `uploadResource` accepts
+positive integer dimensions and exactly `width * height * 2` floats.
 
 ## Development
 

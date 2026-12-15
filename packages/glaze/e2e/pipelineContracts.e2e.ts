@@ -267,6 +267,60 @@ test.describe('W5 pipeline pixels and GPU evidence', () => {
         expect(result.error).toBe(0);
     });
 
+    test('reads back non-clamped RGBA16F and RGBA32F values through offscreen passes', async ({
+        page,
+    }) => {
+        await createContext(page, 1, 1);
+        const result = await page.evaluate((HEADER) => {
+            const { glazeE4PipelineRuntime: PipelineRuntime, glazeE4Gl: gl } = window;
+            const cases = [
+                { format: 'rgba16f', value: '3.5' },
+                { format: 'rgba32f', value: '123.456' },
+            ] as const;
+            return cases.map(({ format, value }) => {
+                const runtime = new PipelineRuntime({
+                    gl,
+                    description: {
+                        resources: [{ id: 'state', width: 1, height: 1, wrap: 'clamp', format }],
+                        passes: [
+                            {
+                                id: 'write',
+                                cadence: 'frame',
+                                target: { resource: 'state' },
+                                fragmentShader: `${HEADER}
+                                    void main() { fragColor = vec4(${value}, -${value}, 0.0, 1.0); }`,
+                            },
+                            {
+                                id: 'read',
+                                cadence: 'frame',
+                                target: 'screen',
+                                reads: [{ uniform: 'uState', resource: 'state' }],
+                                fragmentShader: `${HEADER}
+                                    uniform sampler2D uState;
+                                    void main() {
+                                        vec4 texel = texelFetch(uState, ivec2(0), 0);
+                                        fragColor = vec4(texel.r / ${value}, -texel.g / ${value}, 0.0, 1.0);
+                                    }`,
+                            },
+                        ],
+                    },
+                });
+                runtime.render(0);
+                const pixel = new Uint8Array(4);
+                gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+                runtime.dispose();
+                return { pixel: [...pixel], error: gl.getError() };
+            });
+        }, HEADER);
+
+        for (const { pixel, error } of result) {
+            expect(error).toBe(0);
+            expect(pixel[0]).toBeGreaterThanOrEqual(254);
+            expect(pixel[1]).toBeGreaterThanOrEqual(254);
+            expect(pixel.slice(2)).toEqual([0, 255]);
+        }
+    });
+
     test('includes real compile and link logs in construction errors', async ({ page }) => {
         await createContext(page, 1, 1);
         const result = await page.evaluate((HEADER) => {

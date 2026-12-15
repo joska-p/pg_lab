@@ -142,6 +142,8 @@ interface ResourceFormatDescriptor {
     /** `render-target` gets a ping-pong framebuffer pair; `data-resource` a CPU-uploaded texture. */
     readonly kind: 'render-target' | 'data-resource';
     readonly filters: readonly ResourceFilter[];
+    /** Whether rendering into this format requires the `EXT_color_buffer_float` extension. */
+    readonly requiresColorBufferFloatExtension: boolean;
 }
 
 const RESOURCE_FORMAT_ENTRIES = {
@@ -151,6 +153,24 @@ const RESOURCE_FORMAT_ENTRIES = {
         uploadType: (gl) => gl.UNSIGNED_BYTE,
         kind: 'render-target',
         filters: ['nearest', 'linear'],
+        requiresColorBufferFloatExtension: false,
+    },
+    rgba16f: {
+        internalFormat: (gl) => gl.RGBA16F,
+        uploadFormat: (gl) => gl.RGBA,
+        uploadType: (gl) => gl.FLOAT,
+        kind: 'render-target',
+        filters: ['nearest', 'linear'],
+        requiresColorBufferFloatExtension: true,
+    },
+    rgba32f: {
+        internalFormat: (gl) => gl.RGBA32F,
+        uploadFormat: (gl) => gl.RGBA,
+        uploadType: (gl) => gl.FLOAT,
+        kind: 'render-target',
+        // 32-bit float filtering is not guaranteed, so RGBA32F stays nearest-only like RG32F.
+        filters: ['nearest'],
+        requiresColorBufferFloatExtension: true,
     },
     rg32f: {
         internalFormat: (gl) => gl.RG32F,
@@ -159,6 +179,7 @@ const RESOURCE_FORMAT_ENTRIES = {
         kind: 'data-resource',
         // 32-bit float filtering is not guaranteed, so RG32F stays nearest-only.
         filters: ['nearest'],
+        requiresColorBufferFloatExtension: false,
     },
 } satisfies Record<ResourceFormat, ResourceFormatDescriptor>;
 
@@ -174,6 +195,31 @@ const RESOURCE_WRAPS: Record<string, true> = { repeat: true, clamp: true };
 
 function getResourceFormat(format: string): ResourceFormatDescriptor | undefined {
     return RESOURCE_FORMAT_REGISTRY.get(format);
+}
+
+function assertColorBufferFloatSupported(
+    gl: WebGL2RenderingContext,
+    resources: readonly ResourceDescription[],
+): void {
+    const floatResource = resources.find(
+        (resource) =>
+            getResourceFormat(resource.format ?? DEFAULT_RESOURCE_FORMAT)
+                ?.requiresColorBufferFloatExtension === true,
+    );
+    if (floatResource === undefined) {
+        return;
+    }
+    if (
+        typeof gl.getExtension !== 'function' ||
+        gl.getExtension('EXT_color_buffer_float') === null
+    ) {
+        const format = floatResource.format ?? DEFAULT_RESOURCE_FORMAT;
+        throw new Error(
+            `Resource "${floatResource.id}" has format ${format.toUpperCase()}, which requires ` +
+                'the EXT_color_buffer_float extension to render into a float framebuffer; ' +
+                'the extension is unavailable on this WebGL2 context.',
+        );
+    }
 }
 
 function assertValidResource(resource: ResourceDescription): void {
@@ -1097,6 +1143,7 @@ export class PipelineRuntime {
     }
 
     private compileResources(resources: readonly ResourceDescription[]): void {
+        assertColorBufferFloatSupported(this.gl, resources);
         for (const resource of resources) {
             const resolved = resolveResourceDescription(this.gl, resource);
             this.resources.set(
