@@ -51,7 +51,7 @@ interface FieldRenderResult {
     readonly fieldPixels: readonly number[];
     /** Debug view readback as RGBA8 bytes. */
     readonly debugPixels: readonly number[];
-    readonly error: number;
+    readonly glError: number;
 }
 
 /**
@@ -62,8 +62,10 @@ interface FieldRenderResult {
  * mirrors `CompiledDataResource.upload` (RG32F, NEAREST, clamp-to-edge). Self-contained on purpose:
  * Playwright serializes this function into the page. Rendering is software SwiftShader (see
  * playwright.config.ts); in sandboxes where headless Chromium exposes no WebGL2, run headed under
- * Xvfb (`--headed`). The canvas-matched wiring itself is covered by the pipeline description test;
- * this harness proves the shader/format behavior behind it.
+ * Xvfb (`--headed`). The canvas-matched wiring itself is covered by the pipeline description test
+ * and the glaze canvas-matched float contract tests; this harness proves the shader/format behavior
+ * behind it, and its screenshot is of the production debug shader rendered here, not of the app
+ * canvas.
  */
 function renderFieldInBrowser(args: FieldRenderArgs): FieldRenderResult {
     const canvas = document.createElement('canvas');
@@ -174,37 +176,38 @@ function renderFieldInBrowser(args: FieldRenderArgs): FieldRenderResult {
     gl.viewport(0, 0, args.targetWidth, args.targetHeight);
     gl.useProgram(fieldProgram);
 
-    function setFieldUniforms(): void {
-        const sampler = gl.getUniformLocation(fieldProgram, 'uRefOrbit');
-        if (sampler !== null) {
-            gl.uniform1i(sampler, 0);
-        }
-        const resolution = gl.getUniformLocation(fieldProgram, 'uResolution');
-        if (resolution !== null) {
-            gl.uniform2f(resolution, args.canvasWidth, args.canvasHeight);
-        }
-        const targetResolution = gl.getUniformLocation(fieldProgram, 'uTargetResolution');
-        if (targetResolution !== null) {
-            gl.uniform2f(targetResolution, args.targetWidth, args.targetHeight);
-        }
-        const viewCenter = gl.getUniformLocation(fieldProgram, 'uViewCenter');
-        if (viewCenter !== null) {
-            gl.uniform2f(viewCenter, 0, 0);
-        }
-        const viewZoom = gl.getUniformLocation(fieldProgram, 'uViewZoom');
-        if (viewZoom !== null) {
-            gl.uniform1f(viewZoom, args.viewZoom);
-        }
-        const refLength = gl.getUniformLocation(fieldProgram, 'uRefLength');
-        if (refLength !== null) {
-            gl.uniform1i(refLength, args.orbit.length);
-        }
-        const maxIterations = gl.getUniformLocation(fieldProgram, 'uMaxIterations');
-        if (maxIterations !== null) {
-            gl.uniform1i(maxIterations, args.maxIterations);
+    function setSampler(program: WebGLProgram, name: string, unit: number): void {
+        const location = gl.getUniformLocation(program, name);
+        if (location !== null) {
+            gl.uniform1i(location, unit);
         }
     }
-    setFieldUniforms();
+    function setVec2(program: WebGLProgram, name: string, x: number, y: number): void {
+        const location = gl.getUniformLocation(program, name);
+        if (location !== null) {
+            gl.uniform2f(location, x, y);
+        }
+    }
+    function setFloat(program: WebGLProgram, name: string, value: number): void {
+        const location = gl.getUniformLocation(program, name);
+        if (location !== null) {
+            gl.uniform1f(location, value);
+        }
+    }
+    function setInt(program: WebGLProgram, name: string, value: number): void {
+        const location = gl.getUniformLocation(program, name);
+        if (location !== null) {
+            gl.uniform1i(location, value);
+        }
+    }
+
+    setSampler(fieldProgram, 'uRefOrbit', 0);
+    setVec2(fieldProgram, 'uResolution', args.canvasWidth, args.canvasHeight);
+    setVec2(fieldProgram, 'uTargetResolution', args.targetWidth, args.targetHeight);
+    setVec2(fieldProgram, 'uViewCenter', 0, 0);
+    setFloat(fieldProgram, 'uViewZoom', args.viewZoom);
+    setInt(fieldProgram, 'uRefLength', args.orbit.length);
+    setInt(fieldProgram, 'uMaxIterations', args.maxIterations);
 
     // Creating the field texture above rebased TEXTURE0 onto it; restore the orbit
     // texture on sampler unit 0 or the draw reads its own attachment (feedback loop).
@@ -214,25 +217,21 @@ function renderFieldInBrowser(args: FieldRenderArgs): FieldRenderResult {
     const fieldPixels = new Float32Array(args.targetWidth * args.targetHeight * 4);
     gl.readPixels(0, 0, args.targetWidth, args.targetHeight, gl.RGBA, gl.FLOAT, fieldPixels);
 
-    // Debug view: draw the field texture to the visible canvas (screen target).
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, args.targetWidth, args.targetHeight);
     gl.useProgram(debugProgram);
-    const debugSampler = gl.getUniformLocation(debugProgram, 'uField');
-    if (debugSampler !== null) {
-        gl.uniform1i(debugSampler, 0);
-    }
+    setSampler(debugProgram, 'uField', 0);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, fieldTexture);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     const debugBytes = new Uint8Array(args.targetWidth * args.targetHeight * 4);
     gl.readPixels(0, 0, args.targetWidth, args.targetHeight, gl.RGBA, gl.UNSIGNED_BYTE, debugBytes);
 
-    const error = gl.getError();
+    const glError = gl.getError();
     const result: FieldRenderResult = {
         fieldPixels: [...fieldPixels],
         debugPixels: [...debugBytes],
-        error,
+        glError,
     };
 
     gl.deleteTexture(orbitTexture);
@@ -273,7 +272,7 @@ interface FieldStats {
     readonly unitAlphaCount: number;
 }
 
-function readFieldStats(pixels: readonly number[]): FieldStats {
+function computeFieldStats(pixels: readonly number[]): FieldStats {
     let interiorCount = 0;
     let sentinelCount = 0;
     let interiorDistanceZeroCount = 0;
@@ -325,7 +324,7 @@ function readFieldStats(pixels: readonly number[]): FieldStats {
     };
 }
 
-function interiorMask(pixels: readonly number[]): boolean[] {
+function computeInteriorMask(pixels: readonly number[]): boolean[] {
     const mask: boolean[] = [];
     for (let pixel = 0; pixel * 4 < pixels.length; pixel += 1) {
         const count = pixels[4 * pixel];
@@ -334,14 +333,17 @@ function interiorMask(pixels: readonly number[]): boolean[] {
     return mask;
 }
 
-function maskAgreement(a: readonly boolean[], b: readonly boolean[]): number {
+function maskAgreement(leftMask: readonly boolean[], rightMask: readonly boolean[]): number {
+    if (leftMask.length !== rightMask.length) {
+        throw new Error(`Mask lengths differ: ${leftMask.length} vs ${rightMask.length} texels.`);
+    }
     let same = 0;
-    for (const [index, value] of a.entries()) {
-        if (value === b[index]) {
+    for (const [index, value] of leftMask.entries()) {
+        if (value === rightMask[index]) {
             same += 1;
         }
     }
-    return same / a.length;
+    return same / leftMask.length;
 }
 
 function fractionTrue(mask: readonly boolean[]): number {
@@ -349,7 +351,7 @@ function fractionTrue(mask: readonly boolean[]): number {
 }
 
 /** Independent double-precision escape mask, mirroring the shader's scene mapping. */
-function cpuInteriorMask(width: number, height: number): boolean[] {
+function computeCpuInteriorMask(width: number, height: number): boolean[] {
     const halfScale = Math.min(width, height) / 2;
     const mask: boolean[] = [];
     for (let y = 0; y < height; y += 1) {
@@ -377,7 +379,7 @@ function cpuInteriorMask(width: number, height: number): boolean[] {
     return mask;
 }
 
-function productionArgs(
+function buildFieldRenderArgs(
     targetWidth: number,
     targetHeight: number,
     orbit: ReferenceOrbit,
@@ -409,14 +411,14 @@ test.describe('field pass: RGBA32F count and distance (#61)', () => {
             INITIAL_ZOOM,
             MAX_ITERATIONS,
         );
-        const result = await renderField(page, productionArgs(size, size, orbit));
+        const result = await renderField(page, buildFieldRenderArgs(size, size, orbit));
 
-        expect(result.error, 'field render: unexpected GL error').toBe(0);
+        expect(result.glError, 'field render: unexpected GL error').toBe(0);
         expect(result.fieldPixels).toHaveLength(size * size * 4);
 
-        const stats = readFieldStats(result.fieldPixels);
-        const mask = interiorMask(result.fieldPixels);
-        const cpuMask = cpuInteriorMask(size, size);
+        const stats = computeFieldStats(result.fieldPixels);
+        const mask = computeInteriorMask(result.fieldPixels);
+        const cpuMask = computeCpuInteriorMask(size, size);
         const agreementCpu = maskAgreement(mask, cpuMask);
         console.log(
             `[#61 field] size=${size} maxIterations=${MAX_ITERATIONS} ` +
@@ -454,11 +456,11 @@ test.describe('field pass: RGBA32F count and distance (#61)', () => {
             INITIAL_ZOOM,
             MAX_ITERATIONS,
         );
-        const result = await renderField(page, productionArgs(width, height, orbit));
+        const result = await renderField(page, buildFieldRenderArgs(width, height, orbit));
 
-        expect(result.error, 'field render: unexpected GL error').toBe(0);
-        const mask = interiorMask(result.fieldPixels);
-        const agreementCpu = maskAgreement(mask, cpuInteriorMask(width, height));
+        expect(result.glError, 'field render: unexpected GL error').toBe(0);
+        const mask = computeInteriorMask(result.fieldPixels);
+        const agreementCpu = maskAgreement(mask, computeCpuInteriorMask(width, height));
         console.log(
             `[#61 target] ${width}x${height} vs canvas decoy 800x600 agreementCpu=${agreementCpu.toFixed(4)}`,
         );
@@ -483,9 +485,9 @@ test.describe('field pass: RGBA32F count and distance (#61)', () => {
             INITIAL_ZOOM,
             MAX_ITERATIONS,
         );
-        const result = await renderField(page, productionArgs(size, size, orbit));
+        const result = await renderField(page, buildFieldRenderArgs(size, size, orbit));
 
-        expect(result.error, 'debug render: unexpected GL error').toBe(0);
+        expect(result.glError, 'debug render: unexpected GL error').toBe(0);
         expect(result.debugPixels).toHaveLength(size * size * 4);
 
         const distinctColors = new Set<number>();
