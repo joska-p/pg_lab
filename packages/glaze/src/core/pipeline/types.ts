@@ -22,7 +22,13 @@ export type ResourceFilter = 'nearest' | 'linear';
  *   at runtime.
  * - `rg32f`: CPU-uploaded data texture, sampler-readable only and never a pass target; nearest-only.
  */
-export type ResourceFormat = 'rgba8' | 'rgba16f' | 'rgba32f' | 'rg32f';
+/**
+ * Pass-targetable resource formats, backed by a ping-pong framebuffer pair. These are also the
+ * formats a canvas-matched resource accepts.
+ */
+export type RenderTargetFormat = 'rgba8' | 'rgba16f' | 'rgba32f';
+
+export type ResourceFormat = RenderTargetFormat | 'rg32f';
 
 interface ResourceDescriptionBase {
     readonly id: string;
@@ -49,7 +55,7 @@ export interface CanvasMatchedResourceDescription extends ResourceDescriptionBas
     readonly canvasMatched: true;
     readonly width?: never;
     readonly height?: never;
-    readonly format?: 'rgba8' | 'rgba16f' | 'rgba32f';
+    readonly format?: RenderTargetFormat;
 }
 
 /** Declarative GPU resource description, without state or WebGL reference. */

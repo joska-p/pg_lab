@@ -41,6 +41,7 @@ const PUBLIC_MODULES = [
             'PassCadence',
             'ResourceWrap',
             'ResourceFilter',
+            'RenderTargetFormat',
             'ResourceFormat',
             'FixedResourceDescription',
             'CanvasMatchedResourceDescription',

@@ -187,7 +187,6 @@ const RESOURCE_FORMAT_REGISTRY = new Map<string, ResourceFormatDescriptor>(
     Object.entries(RESOURCE_FORMAT_ENTRIES),
 );
 
-/** Format assumed when a resource description omits `format`. */
 const DEFAULT_RESOURCE_FORMAT: ResourceFormat = 'rgba8';
 
 const RESOURCE_FILTERS: Record<string, true> = { nearest: true, linear: true };

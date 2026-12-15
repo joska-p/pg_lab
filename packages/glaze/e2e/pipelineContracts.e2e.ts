@@ -394,20 +394,20 @@ test.describe('W5 pipeline pixels and GPU evidence', () => {
                 const before = readScreenPixel(2, 2);
                 gl.canvas.width = 4;
                 gl.canvas.height = 4;
-                const resized = runtime.resizeCanvasMatchedResources();
+                const isResized = runtime.resizeCanvasMatchedResources();
                 runtime.render(0);
                 const after = readScreenPixel(4, 4);
                 const error = gl.getError();
                 runtime.dispose();
-                return { before, after, resized, error };
+                return { format, before, after, isResized, error };
             });
         }, HEADER);
 
-        for (const { before, after, resized, error } of result) {
-            expect(resized).toBe(true);
-            expect(before).toEqual([64, 64, 255, 255]);
-            expect(after).toEqual([128, 128, 255, 255]);
-            expect(error).toBe(0);
+        for (const { format, before, after, isResized, error } of result) {
+            expect(isResized, `${format} reallocates on drawing-buffer resize`).toBe(true);
+            expect(before, `${format} renders at 2x2 before resize`).toEqual([64, 64, 255, 255]);
+            expect(after, `${format} renders at 4x4 after resize`).toEqual([128, 128, 255, 255]);
+            expect(error, `${format} leaves no GL error`).toBe(0);
         }
     });
 

@@ -509,6 +509,40 @@ describe('Engine', () => {
         engine.dispose();
     });
 
+    it('resizes canvas-matched float resources with the drawing buffer', () => {
+        const { engine, mock, rect } = createTestEngine({
+            pipeline: {
+                resources: [{ id: 'main', canvasMatched: true, wrap: 'clamp', format: 'rgba32f' }],
+                passes: [],
+            },
+        });
+        expect(
+            mock.textureUploads.map((upload) => [
+                upload.internalFormat,
+                upload.width,
+                upload.height,
+            ]),
+        ).toEqual([
+            [mock.gl.RGBA32F, 200, 100],
+            [mock.gl.RGBA32F, 200, 100],
+        ]);
+
+        rect.width = 300;
+        rect.height = 150;
+        Object.assign(mock.gl, { drawingBufferWidth: 300, drawingBufferHeight: 150 });
+        engine.resize();
+
+        expect(
+            mock.textureUploads
+                .slice(-2)
+                .map((upload) => [upload.internalFormat, upload.width, upload.height]),
+        ).toEqual([
+            [mock.gl.RGBA32F, 300, 150],
+            [mock.gl.RGBA32F, 300, 150],
+        ]);
+        engine.dispose();
+    });
+
     it('resizes the drawing buffer from the CSS rectangle and device pixel ratio', () => {
         vi.stubGlobal('devicePixelRatio', 2);
         const frames = installAnimationFrames();

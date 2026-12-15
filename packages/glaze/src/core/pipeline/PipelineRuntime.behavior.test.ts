@@ -2,13 +2,25 @@ import { describe, expect, it, vi } from 'vite-plus/test';
 
 import { createMockWebGl2 } from '../../tests/webgl2Mock.ts';
 import { PipelineRuntime } from './PipelineRuntime.ts';
-import type { PipelineDescription } from './types.ts';
+import type { PipelineDescription, ResourceDescription } from './types.ts';
 import { Uniforms } from './Uniforms.ts';
 
 function createRuntime(description: PipelineDescription, maxTextureUnits?: number) {
     const mock = createMockWebGl2({ maxTextureUnits });
     const runtime = new PipelineRuntime({ gl: mock.gl, description });
     return { ...mock, runtime };
+}
+
+function textureUploadTuples(
+    mock: ReturnType<typeof createMockWebGl2>,
+): [number, number, number, number, number][] {
+    return mock.textureUploads.map(({ internalFormat, width, height, format, type }) => [
+        internalFormat,
+        width,
+        height,
+        format,
+        type,
+    ]);
 }
 
 function minFilterModes(mock: ReturnType<typeof createMockWebGl2>): unknown[] {
@@ -989,48 +1001,24 @@ describe('PipelineRuntime resources and lifecycle', () => {
     );
 
     it.each([
-        ['rgba16f', 'RGBA16F'],
-        ['rgba32f', 'RGBA32F'],
+        { format: 'rgba16f', formatName: 'RGBA16F', sizing: 'fixed-size' },
+        { format: 'rgba32f', formatName: 'RGBA32F', sizing: 'fixed-size' },
+        { format: 'rgba16f', formatName: 'RGBA16F', sizing: 'canvas-matched' },
+        { format: 'rgba32f', formatName: 'RGBA32F', sizing: 'canvas-matched' },
     ] as const)(
-        'fails %s construction with an explicit error when EXT_color_buffer_float is unavailable',
-        (format, formatName) => {
+        'fails $sizing $format construction with an explicit error when EXT_color_buffer_float is unavailable',
+        ({ format, formatName, sizing }) => {
             const mock = createMockWebGl2({ hasColorBufferFloatExtension: false });
+            const resource: ResourceDescription =
+                sizing === 'canvas-matched'
+                    ? { id: 'state', canvasMatched: true, wrap: 'clamp', format }
+                    : { id: 'state', width: 1, height: 1, wrap: 'clamp', format };
 
             expect(
                 () =>
                     new PipelineRuntime({
                         gl: mock.gl,
-                        description: {
-                            resources: [
-                                { id: 'state', width: 1, height: 1, wrap: 'clamp', format },
-                            ],
-                            passes: [],
-                        },
-                    }),
-            ).toThrow(new RegExp(`Resource "state".*${formatName}.*EXT_color_buffer_float`, 'u'));
-            expect(mock.textureUploads).toHaveLength(0);
-            expect(mock.deletions.vertexArrays).toHaveLength(1);
-        },
-    );
-
-    it.each([
-        ['rgba16f', 'RGBA16F'],
-        ['rgba32f', 'RGBA32F'],
-    ] as const)(
-        'fails canvas-matched %s construction with an explicit error when EXT_color_buffer_float is unavailable',
-        (format, formatName) => {
-            const mock = createMockWebGl2({ hasColorBufferFloatExtension: false });
-
-            expect(
-                () =>
-                    new PipelineRuntime({
-                        gl: mock.gl,
-                        description: {
-                            resources: [
-                                { id: 'state', canvasMatched: true, wrap: 'clamp', format },
-                            ],
-                            passes: [],
-                        },
+                        description: { resources: [resource], passes: [] },
                     }),
             ).toThrow(new RegExp(`Resource "state".*${formatName}.*EXT_color_buffer_float`, 'u'));
             expect(mock.textureUploads).toHaveLength(0);
@@ -1213,17 +1201,7 @@ describe('PipelineRuntime resources and lifecycle', () => {
                 },
             });
 
-            expect(
-                mock.textureUploads.map(
-                    ({
-                        internalFormat: uploadInternalFormat,
-                        width,
-                        height,
-                        format: uploadFormat,
-                        type,
-                    }) => [uploadInternalFormat, width, height, uploadFormat, type],
-                ),
-            ).toEqual([
+            expect(textureUploadTuples(mock)).toEqual([
                 [internalFormat(mock.gl), 100, 100, mock.gl.RGBA, mock.gl.FLOAT],
                 [internalFormat(mock.gl), 100, 100, mock.gl.RGBA, mock.gl.FLOAT],
             ]);
@@ -1246,19 +1224,7 @@ describe('PipelineRuntime resources and lifecycle', () => {
             expect(runtime.resizeCanvasMatchedResources()).toBe(true);
             expect(onInvalidate).toHaveBeenCalledOnce();
             expect(mock.deletions.textures).toHaveLength(2);
-            expect(
-                mock.textureUploads
-                    .slice(-2)
-                    .map(
-                        ({
-                            internalFormat: uploadInternalFormat,
-                            width,
-                            height,
-                            format: uploadFormat,
-                            type,
-                        }) => [uploadInternalFormat, width, height, uploadFormat, type],
-                    ),
-            ).toEqual([
+            expect(textureUploadTuples(mock).slice(-2)).toEqual([
                 [internalFormat(mock.gl), 160, 90, mock.gl.RGBA, mock.gl.FLOAT],
                 [internalFormat(mock.gl), 160, 90, mock.gl.RGBA, mock.gl.FLOAT],
             ]);
