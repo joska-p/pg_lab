@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 
 import { Uniforms } from '../../core/pipeline/Uniforms.ts';
@@ -37,5 +37,23 @@ describe('post-process controls', () => {
         });
 
         expect(uniforms.get('uIntensity')).toBe(0.4);
+    });
+
+    it('reflects external vignette intensity changes in the slider', () => {
+        const uniforms = new Uniforms({ uIntensity: 1 });
+        render(
+            <GlazeProvider uniforms={uniforms} pointer={null}>
+                <Controls />
+            </GlazeProvider>,
+        );
+
+        act(() => {
+            uniforms.set('uIntensity', 0.4);
+        });
+
+        expect(screen.getByRole('slider', { name: 'Vignette intensity' })).toHaveProperty(
+            'value',
+            '0.4',
+        );
     });
 });

@@ -92,6 +92,7 @@ const PUBLIC_MODULES = [
             'usePointer',
             'useClock',
             'useUniforms',
+            'useNumberUniform',
             'useEngineStore',
             'useEngine',
         ],

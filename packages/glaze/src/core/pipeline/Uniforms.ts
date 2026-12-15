@@ -39,9 +39,8 @@ export class Uniforms {
         return this.values.entries();
     }
 
-    onChange(listener: UniformChangeListener): () => void {
-        return this.listeners.subscribe(listener);
-    }
+    readonly onChange = (listener: UniformChangeListener): (() => void) =>
+        this.listeners.subscribe(listener);
 
     private notifyListeners(): void {
         this.listeners.notify();

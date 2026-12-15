@@ -8,6 +8,9 @@
         "dev": "vp run playground#dev",
         "prepare": "vp config"
     },
+    "dependencies": {
+        "@playwright/cli": "catalog:"
+    },
     "devDependencies": {
         "@swc/core": "catalog:",
         "@types/node": "catalog:",

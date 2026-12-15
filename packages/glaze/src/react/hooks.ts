@@ -55,6 +55,17 @@ export function useUniforms(): Uniforms {
     return useGlazeControllers().uniforms;
 }
 
+/** Observe a numeric uniform without duplicating its mutable value in React state. */
+export function useNumberUniform(name: string): number {
+    const uniforms = useUniforms();
+    const getSnapshot = () => uniforms.get(name);
+    const value = useSyncExternalStore(uniforms.onChange, getSnapshot, getSnapshot);
+    if (typeof value !== 'number') {
+        throw new Error(`useNumberUniform: uniform "${name}" must contain a number.`);
+    }
+    return value;
+}
+
 /**
  * Store for the canvas engine. Reserved for internal adapters: consumers should use `useEngine`,
  * which subscribes to engine availability.

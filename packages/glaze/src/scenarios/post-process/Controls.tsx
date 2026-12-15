@@ -1,22 +1,17 @@
 import { Slider } from '@repo/ui/components/Slider';
-import { useState, useSyncExternalStore } from 'react';
+import { useSyncExternalStore } from 'react';
 
 import { Fps } from '../../react/Fps.tsx';
-import { useClock, useUniforms } from '../../react/hooks.ts';
+import { useClock, useNumberUniform, useUniforms } from '../../react/hooks.ts';
 
 export function Controls() {
-    const [intensity, setIntensity] = useState(1);
     const clock = useClock();
     const uniforms = useUniforms();
+    const intensity = useNumberUniform('uIntensity');
     const paused = useSyncExternalStore(clock.subscribe, () => clock.isPaused);
 
     function handleTogglePause(): void {
         clock.togglePause();
-    }
-
-    function handleIntensityChange(value: number): void {
-        setIntensity(value);
-        uniforms.set('uIntensity', value);
     }
 
     return (
@@ -32,7 +27,7 @@ export function Controls() {
                 max={1}
                 step={0.2}
                 value={intensity}
-                onValueChange={handleIntensityChange}
+                onValueChange={(value) => uniforms.set('uIntensity', value)}
             />
 
             <p>
