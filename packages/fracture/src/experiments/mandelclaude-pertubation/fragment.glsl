@@ -8,7 +8,7 @@ uniform vec2 uResolution;
 uniform vec2 uViewCenter;
 uniform float uViewZoom;
 
-// Orbite de référence Z_n calculée en BigInt côté CPU, RG32F, rangée par lignes de TEX_W texels.
+// Orbite de référence Z_n calculée en BigInt côté CPU, RG32F, rangée par lignes de la largeur réelle de la texture.
 uniform sampler2D uRefOrbit;
 uniform int uRefLength; // nombre de points valides dans l'orbite (n + 1)
 uniform int uMaxIterations;
@@ -18,14 +18,14 @@ uniform int uMaxIterations;
 //   g = distance estimée au bord de l'ensemble, exprimée en PIXELS
 out vec4 fragColor;
 
-const int TEX_W = 2048; // doit correspondre à ORBIT_TEXTURE_WIDTH
-
 // Rayon d'échappement 256 (au carré) : bien plus grand que 2, ce qui lisse
 // le compte d'itérations et stabilise l'estimation de distance.
 const float BAILOUT2 = 65536.0;
 
 vec2 ref(int n) {
-    return texelFetch(uRefOrbit, ivec2(n % TEX_W, n / TEX_W), 0).rg;
+    // Largeur dérivée de la texture uploadée : aucune constante dupliquée ne peut diverger.
+    int texW = textureSize(uRefOrbit, 0).x;
+    return texelFetch(uRefOrbit, ivec2(n % texW, n / texW), 0).rg;
 }
 
 vec2 cmul(vec2 a, vec2 b) {

@@ -1,4 +1,7 @@
-/** Largeur de la texture d'orbite. Doit correspondre à TEX_W dans fragment.glsl. */
+/**
+ * Largeur des rangées de la texture d'orbite uploadée. Le shader en dérive la largeur réelle via
+ * textureSize(uRefOrbit, 0) : aucune constante dupliquée côté GLSL ne peut diverger.
+ */
 export const ORBIT_TEXTURE_WIDTH = 11;
 
 /**
