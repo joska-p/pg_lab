@@ -6,6 +6,7 @@ import type { PipelineDescription } from './types.ts';
 type GlEvent =
     | { type: 'enable'; cap: number }
     | { type: 'disable'; cap: number }
+    | { type: 'blendEquation'; mode: number }
     | { type: 'blendFuncSeparate'; args: [number, number, number, number] }
     | { type: 'drawArrays' };
 
@@ -37,6 +38,8 @@ function createMockGl(): { gl: WebGL2RenderingContext; events: GlEvent[] } {
         FRAMEBUFFER_COMPLETE: 0x8cd5,
         TRIANGLES: 0x0004,
         BLEND: 0x0be2,
+        FUNC_ADD: 0x8006,
+        MIN: 0x8007,
         SRC_ALPHA: 0x0302,
         ONE_MINUS_SRC_ALPHA: 0x0303,
         ONE: 1,
@@ -76,6 +79,9 @@ function createMockGl(): { gl: WebGL2RenderingContext; events: GlEvent[] } {
         },
         disable: (cap: number) => {
             events.push({ type: 'disable', cap });
+        },
+        blendEquation: (mode: number) => {
+            events.push({ type: 'blendEquation', mode });
         },
         blendFuncSeparate: (
             sfactorRgb: number,
@@ -120,6 +126,7 @@ describe('PipelineRuntime blend', () => {
             { type: 'disable', cap: gl.BLEND },
             { type: 'drawArrays' },
             { type: 'enable', cap: gl.BLEND },
+            { type: 'blendEquation', mode: gl.FUNC_ADD },
             {
                 type: 'blendFuncSeparate',
                 args: [gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA],
@@ -155,6 +162,7 @@ describe('PipelineRuntime blend', () => {
 
         expect(events).toEqual([
             { type: 'enable', cap: gl.BLEND },
+            { type: 'blendEquation', mode: gl.FUNC_ADD },
             {
                 type: 'blendFuncSeparate',
                 args: [gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA],

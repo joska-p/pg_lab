@@ -19,8 +19,6 @@ const MAX_ITERATIONS = maxIterationsForZoom(INITIAL_ZOOM);
 // Must match BINS in pipeline.ts (the shaders derive the bin count from the
 // cdf target resolution, so only the resource width carries the number).
 const CDF_BINS = 256;
-// Both statistics shaders sample a regular GRID x GRID lattice of the field.
-const SAMPLE_GRID = 64;
 // Stated GPU-vs-CPU tolerance for CDF texels: RGBA16F round-to-nearest error
 // is at most 2^-12 (~0.00024) for values in [0, 1], and the shaders accumulate
 // exact integer counts in float32, so 1e-3 leaves headroom while staying well
@@ -35,6 +33,24 @@ const MANDELCLAUDE_FRAGMENT = readShader(
     '../src/experiments/mandelclaude-pertubation/fragment.glsl',
 );
 const RANGE_FRAGMENT = readShader('../src/experiments/mandelclaude-pertubation/range.glsl');
+const RANGE_RESET_FRAGMENT = readShader(
+    '../src/experiments/mandelclaude-pertubation/rangeReset.glsl',
+);
+const RANGE_SCATTER_VERTEX = readShader(
+    '../src/experiments/mandelclaude-pertubation/rangeScatter.vert.glsl',
+);
+const RANGE_SCATTER_FRAGMENT = readShader(
+    '../src/experiments/mandelclaude-pertubation/rangeScatter.frag.glsl',
+);
+const HISTOGRAM_VERTEX = readShader(
+    '../src/experiments/mandelclaude-pertubation/histogram.vert.glsl',
+);
+const HISTOGRAM_FRAGMENT = readShader(
+    '../src/experiments/mandelclaude-pertubation/histogram.frag.glsl',
+);
+const HISTOGRAM_RESET_FRAGMENT = readShader(
+    '../src/experiments/mandelclaude-pertubation/histogramReset.glsl',
+);
 const CDF_FRAGMENT = readShader('../src/experiments/mandelclaude-pertubation/cdf.glsl');
 const DEBUG_FIELD_FRAGMENT = readShader(
     '../src/experiments/mandelclaude-pertubation/debugField.glsl',
@@ -53,6 +69,12 @@ interface OrbitUpload {
 interface StatisticsRenderArgs {
     readonly mandelbrotSource: string;
     readonly rangeSource: string;
+    readonly rangeResetSource: string;
+    readonly rangeScatterVertexSource: string;
+    readonly rangeScatterFragmentSource: string;
+    readonly histogramVertexSource: string;
+    readonly histogramFragmentSource: string;
+    readonly histogramResetSource: string;
     readonly cdfSource: string;
     readonly debugFieldSource: string;
     readonly debugStatsSource: string;
@@ -129,16 +151,22 @@ function renderStatisticsInBrowser(args: StatisticsRenderArgs): StatisticsRender
     const vertexShader = compileShader(gl.VERTEX_SHADER, vertexSource);
     const mandelbrotShader = compileShader(gl.FRAGMENT_SHADER, args.mandelbrotSource);
     const rangeShader = compileShader(gl.FRAGMENT_SHADER, args.rangeSource);
+    const rangeResetShader = compileShader(gl.FRAGMENT_SHADER, args.rangeResetSource);
+    const rangeScatterVertex = compileShader(gl.VERTEX_SHADER, args.rangeScatterVertexSource);
+    const rangeScatterFragment = compileShader(gl.FRAGMENT_SHADER, args.rangeScatterFragmentSource);
+    const histogramVertex = compileShader(gl.VERTEX_SHADER, args.histogramVertexSource);
+    const histogramFragment = compileShader(gl.FRAGMENT_SHADER, args.histogramFragmentSource);
+    const histogramResetShader = compileShader(gl.FRAGMENT_SHADER, args.histogramResetSource);
     const cdfShader = compileShader(gl.FRAGMENT_SHADER, args.cdfSource);
     const debugFieldShader = compileShader(gl.FRAGMENT_SHADER, args.debugFieldSource);
     const debugStatsShader = compileShader(gl.FRAGMENT_SHADER, args.debugStatsSource);
 
-    function buildProgram(fragment: WebGLShader): WebGLProgram {
+    function buildProgram(fragment: WebGLShader, vertex: WebGLShader = vertexShader): WebGLProgram {
         const program = gl.createProgram();
         if (program === null) {
             throw new Error('createProgram failed.');
         }
-        gl.attachShader(program, vertexShader);
+        gl.attachShader(program, vertex);
         gl.attachShader(program, fragment);
         gl.linkProgram(program);
         if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
@@ -149,6 +177,10 @@ function renderStatisticsInBrowser(args: StatisticsRenderArgs): StatisticsRender
     }
     const mandelbrotProgram = buildProgram(mandelbrotShader);
     const rangeProgram = buildProgram(rangeShader);
+    const rangeResetProgram = buildProgram(rangeResetShader);
+    const rangeScatterProgram = buildProgram(rangeScatterFragment, rangeScatterVertex);
+    const histogramProgram = buildProgram(histogramFragment, histogramVertex);
+    const histogramResetProgram = buildProgram(histogramResetShader);
     const cdfProgram = buildProgram(cdfShader);
     const debugFieldProgram = buildProgram(debugFieldShader);
     const debugStatsProgram = buildProgram(debugStatsShader);
@@ -205,6 +237,28 @@ function renderStatisticsInBrowser(args: StatisticsRenderArgs): StatisticsRender
         gl.viewport(0, 0, width, height);
         gl.useProgram(program);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        gl.deleteFramebuffer(framebuffer);
+    }
+
+    function renderPointsToTexture(
+        program: WebGLProgram,
+        target: WebGLTexture,
+        width: number,
+        height: number,
+        formatName: string,
+        count: number,
+    ): void {
+        const framebuffer = gl.createFramebuffer();
+        gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, target, 0);
+        if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) {
+            gl.deleteFramebuffer(framebuffer);
+            throw new Error(`${formatName} framebuffer is incomplete.`);
+        }
+        gl.viewport(0, 0, width, height);
+        gl.useProgram(program);
+        gl.drawArrays(gl.POINTS, 0, count);
         gl.bindFramebuffer(gl.FRAMEBUFFER, null);
         gl.deleteFramebuffer(framebuffer);
     }
@@ -303,7 +357,9 @@ function renderStatisticsInBrowser(args: StatisticsRenderArgs): StatisticsRender
         new Float32Array(args.fieldWidth * args.fieldHeight * 4),
     );
 
-    // Range: 1x1 RGBA32F reduction, or an uploaded synthetic texel.
+    // Range: reset [min, -max] to the MIN identity, scatter every field texel,
+    // then convert the reduction to the public [min, max] texel.
+    const rangeAccumulationTexture = createFloatTexture(gl.RGBA32F, 1, 1, gl.FLOAT, null);
     const rangeTexture = createFloatTexture(
         gl.RGBA32F,
         1,
@@ -314,22 +370,71 @@ function renderStatisticsInBrowser(args: StatisticsRenderArgs): StatisticsRender
             : new Float32Array([args.syntheticRange[0], args.syntheticRange[1], 0, 1]),
     );
     if (args.syntheticRange === null) {
-        gl.useProgram(rangeProgram);
-        setSampler(rangeProgram, 'uField', 0);
+        renderToTexture(rangeResetProgram, rangeAccumulationTexture, 1, 1, 'RGBA32F range reset');
+
+        gl.useProgram(rangeScatterProgram);
+        setSampler(rangeScatterProgram, 'uField', 0);
         gl.activeTexture(gl.TEXTURE0);
         gl.bindTexture(gl.TEXTURE_2D, fieldTexture);
+        gl.enable(gl.BLEND);
+        gl.blendEquation(gl.MIN);
+        gl.blendFuncSeparate(gl.ONE, gl.ONE, gl.ONE, gl.ONE);
+        renderPointsToTexture(
+            rangeScatterProgram,
+            rangeAccumulationTexture,
+            1,
+            1,
+            'RGBA32F range accumulation',
+            args.fieldWidth * args.fieldHeight,
+        );
+        gl.disable(gl.BLEND);
+
+        gl.useProgram(rangeProgram);
+        setSampler(rangeProgram, 'uRangeAccumulation', 0);
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, rangeAccumulationTexture);
         renderToTexture(rangeProgram, rangeTexture, 1, 1, 'RGBA32F range');
     }
     const rangePixels = readbackTexture(rangeTexture, 1, 1, gl.FLOAT, new Float32Array(4));
 
-    // CDF: BINS x 1 RGBA16F histogram over the sampled exterior counts.
+    // Histogram: one additive point per exterior field texel, followed by the
+    // production prefix-sum CDF into the required RGBA16F resource.
+    const histogramTexture = createFloatTexture(gl.RGBA32F, args.bins, 1, gl.FLOAT, null);
+    renderToTexture(
+        histogramResetProgram,
+        histogramTexture,
+        args.bins,
+        1,
+        'RGBA32F histogram reset',
+    );
+    gl.useProgram(histogramProgram);
+    setSampler(histogramProgram, 'uField', 0);
+    setSampler(histogramProgram, 'uRange', 1);
+    setVec2(histogramProgram, 'uTargetResolution', args.bins, 1);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, fieldTexture);
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, rangeTexture);
+    gl.enable(gl.BLEND);
+    gl.blendEquation(gl.FUNC_ADD);
+    gl.blendFuncSeparate(gl.ONE, gl.ONE, gl.ONE, gl.ONE);
+    renderPointsToTexture(
+        histogramProgram,
+        histogramTexture,
+        args.bins,
+        1,
+        'RGBA32F histogram',
+        args.fieldWidth * args.fieldHeight,
+    );
+    gl.disable(gl.BLEND);
+
     const cdfTexture = createFloatTexture(gl.RGBA16F, args.bins, 1, gl.HALF_FLOAT, null);
     gl.useProgram(cdfProgram);
-    setSampler(cdfProgram, 'uField', 0);
+    setSampler(cdfProgram, 'uHistogram', 0);
     setSampler(cdfProgram, 'uRange', 1);
     setVec2(cdfProgram, 'uTargetResolution', args.bins, 1);
     gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, fieldTexture);
+    gl.bindTexture(gl.TEXTURE_2D, histogramTexture);
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_2D, rangeTexture);
     renderToTexture(cdfProgram, cdfTexture, args.bins, 1, 'RGBA16F cdf');
@@ -350,6 +455,7 @@ function renderStatisticsInBrowser(args: StatisticsRenderArgs): StatisticsRender
     gl.drawArrays(gl.TRIANGLES, 0, 3);
 
     gl.enable(gl.BLEND);
+    gl.blendEquation(gl.FUNC_ADD);
     gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.useProgram(debugStatsProgram);
     setSampler(debugStatsProgram, 'uRange', 0);
@@ -376,18 +482,30 @@ function renderStatisticsInBrowser(args: StatisticsRenderArgs): StatisticsRender
 
     gl.deleteTexture(orbitTexture);
     gl.deleteTexture(fieldTexture);
+    gl.deleteTexture(rangeAccumulationTexture);
     gl.deleteTexture(rangeTexture);
+    gl.deleteTexture(histogramTexture);
     gl.deleteTexture(cdfTexture);
     gl.deleteBuffer(vertexBuffer);
     gl.deleteVertexArray(vertexArray);
     gl.deleteProgram(mandelbrotProgram);
     gl.deleteProgram(rangeProgram);
+    gl.deleteProgram(rangeResetProgram);
+    gl.deleteProgram(rangeScatterProgram);
+    gl.deleteProgram(histogramProgram);
+    gl.deleteProgram(histogramResetProgram);
     gl.deleteProgram(cdfProgram);
     gl.deleteProgram(debugFieldProgram);
     gl.deleteProgram(debugStatsProgram);
     gl.deleteShader(vertexShader);
     gl.deleteShader(mandelbrotShader);
     gl.deleteShader(rangeShader);
+    gl.deleteShader(rangeResetShader);
+    gl.deleteShader(rangeScatterVertex);
+    gl.deleteShader(rangeScatterFragment);
+    gl.deleteShader(histogramVertex);
+    gl.deleteShader(histogramFragment);
+    gl.deleteShader(histogramResetShader);
     gl.deleteShader(cdfShader);
     gl.deleteShader(debugFieldShader);
     gl.deleteShader(debugStatsShader);
@@ -434,14 +552,13 @@ function decodeCdfRedChannel(halfBits: readonly number[]): number[] {
 interface CpuStatistics {
     readonly range: readonly [number, number];
     readonly cdf: readonly number[];
-    readonly sampledExteriorCount: number;
+    readonly exteriorCount: number;
 }
 
 /**
- * CPU twin of range.glsl + cdf.glsl over the same readback field: same GRID x GRID sampling lattice
- * (texel = floor((i + 0.5) / GRID * size), the truncation `ivec2(vec2)` performs on positive
- * values), interior sentinel (r < 0) excluded, same fallbacks ([0, 1] when nothing was sampled,
- * real min with span 1 when uniform), same degenerate-range guard (all-zero CDF).
+ * Independent CPU reference over every texel of the GPU-readback field. It deliberately computes
+ * each CDF bin by counting values below its upper threshold, not by reproducing the GPU's scatter
+ * and prefix-sum algorithm. Interior sentinels are excluded from both extrema and normalization.
  */
 function computeCpuStatistics(
     fieldPixels: readonly number[],
@@ -449,14 +566,10 @@ function computeCpuStatistics(
     height: number,
 ): CpuStatistics {
     const sampled: number[] = [];
-    for (let j = 0; j < SAMPLE_GRID; j += 1) {
-        const py = Math.floor(((j + 0.5) / SAMPLE_GRID) * height);
-        for (let i = 0; i < SAMPLE_GRID; i += 1) {
-            const px = Math.floor(((i + 0.5) / SAMPLE_GRID) * width);
-            const count = fieldPixels[4 * (py * width + px)];
-            if (count !== undefined && count >= 0) {
-                sampled.push(count);
-            }
+    for (let pixel = 0; pixel < width * height; pixel += 1) {
+        const count = fieldPixels[4 * pixel];
+        if (count !== undefined && count >= 0) {
+            sampled.push(count);
         }
     }
 
@@ -469,8 +582,6 @@ function computeCpuStatistics(
     if (sampled.length === 0) {
         mn = 0;
         mx = 1;
-    } else if (!(mx > mn)) {
-        mx = mn + 1;
     }
 
     const span = mx - mn;
@@ -490,7 +601,7 @@ function computeCpuStatistics(
         cdf.push(below / sampled.length);
     }
 
-    return { range: [mn, mx], cdf, sampledExteriorCount: sampled.length };
+    return { range: [mn, mx], cdf, exteriorCount: sampled.length };
 }
 
 function maxAbsDifference(left: readonly number[], right: readonly number[]): number {
@@ -530,6 +641,12 @@ function buildStatisticsRenderArgs(overrides: {
     return {
         mandelbrotSource: MANDELCLAUDE_FRAGMENT,
         rangeSource: RANGE_FRAGMENT,
+        rangeResetSource: RANGE_RESET_FRAGMENT,
+        rangeScatterVertexSource: RANGE_SCATTER_VERTEX,
+        rangeScatterFragmentSource: RANGE_SCATTER_FRAGMENT,
+        histogramVertexSource: HISTOGRAM_VERTEX,
+        histogramFragmentSource: HISTOGRAM_FRAGMENT,
+        histogramResetSource: HISTOGRAM_RESET_FRAGMENT,
         cdfSource: CDF_FRAGMENT,
         debugFieldSource: DEBUG_FIELD_FRAGMENT,
         debugStatsSource: DEBUG_STATS_FRAGMENT,
@@ -611,7 +728,7 @@ test.describe('statistics passes: range and CDF (#62)', () => {
         }
 
         const cpu = computeCpuStatistics(field, 64, 64);
-        expect(cpu.sampledExteriorCount).toBe(3072);
+        expect(cpu.exteriorCount).toBe(3072);
         expect(maxAbsDifference(cdf, cpu.cdf)).toBeLessThanOrEqual(CDF_TOLERANCE);
         console.log(
             `[#62 synthetic] range=[2,100] cdf[0]=${cdf[0]?.toFixed(3)} ` +
@@ -644,7 +761,7 @@ test.describe('statistics passes: range and CDF (#62)', () => {
         }
     });
 
-    test('uniform exterior field: range keeps the real min and the CDF saturates', async ({
+    test('uniform exterior field: range stays degenerate and the CDF is finite zeros', async ({
         page,
     }) => {
         await page.goto('/');
@@ -660,15 +777,14 @@ test.describe('statistics passes: range and CDF (#62)', () => {
         );
 
         expect(result.glError, 'statistics render: unexpected GL error').toBe(0);
-        // mx == mn == 42: the range keeps the real min and spans 1 (no
-        // invented [0, 1]); every threshold is then >= 42, so the CDF is
-        // uniformly 1 (finite and monotonic rather than NaN).
+        // The real min and max are both 42. The degenerate-span guard produces
+        // finite zeros rather than expanding the range or dividing by zero.
         expect(result.rangePixels[0]).toBe(42);
-        expect(result.rangePixels[1]).toBe(43);
+        expect(result.rangePixels[1]).toBe(42);
         const cdf = decodeCdfRedChannel(result.cdfHalfBits);
         for (const value of cdf) {
             expect(Number.isFinite(value)).toBe(true);
-            expect(value).toBe(1);
+            expect(value).toBe(0);
         }
         expect(isMonotonicNonDecreasing(cdf)).toBe(true);
     });
@@ -737,17 +853,17 @@ test.describe('statistics passes: range and CDF (#62)', () => {
             throw new Error('Range readback is missing its min or max channel.');
         }
         console.log(
-            `[#62 fractal] sampledExterior=${cpu.sampledExteriorCount} ` +
+            `[#62 fractal] sampledExterior=${cpu.exteriorCount} ` +
                 `gpuRange=[${gpuMin}, ${gpuMax}] cpuRange=[${cpu.range[0]}, ${cpu.range[1]}]`,
         );
 
-        // The sampled exterior min/max is reproduced exactly: both sides
+        // The full-field exterior min/max is reproduced exactly: both sides
         // select from the same float32 readback values. An RGBA8 range would
         // collapse to [1, 1]; counts above 1 must survive.
         expect(gpuMin).toBe(cpu.range[0]);
         expect(gpuMax).toBe(cpu.range[1]);
         expect(gpuMax).toBeGreaterThan(1);
-        expect(cpu.sampledExteriorCount).toBeGreaterThan(0);
+        expect(cpu.exteriorCount).toBeGreaterThan(0);
 
         const cdf = decodeCdfRedChannel(result.cdfHalfBits);
         const maxDiff = maxAbsDifference(cdf, cpu.cdf);
@@ -763,7 +879,7 @@ test.describe('statistics passes: range and CDF (#62)', () => {
             expect(value).toBeGreaterThanOrEqual(0);
             expect(value).toBeLessThanOrEqual(1);
         }
-        // Every sampled exterior count is <= the last bin's threshold (the max).
+        // Every exterior count is <= the last bin's threshold (the max).
         expect(cdf[CDF_BINS - 1]).toBeCloseTo(1, 3);
     });
 

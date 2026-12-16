@@ -70,14 +70,33 @@ export interface PassRead {
 /** Destination d'une passe : l'écran ou une ressource. */
 export type PassTarget = 'screen' | { readonly resource: string };
 
-/** Straight-alpha compositing over the target; absence replaces the target. */
-export type PassBlend = 'alpha';
+/**
+ * Straight-alpha compositing (`alpha`), addition (`additive`), or component-wise minimum (`min`)
+ * into the target; absence replaces the target. Scatter-style passes use additive blending for
+ * histograms and min blending for parallel reductions.
+ */
+export type PassBlend = 'alpha' | 'additive' | 'min';
+
+/**
+ * How a pass covers its target. `fullscreen` (the default) draws one oversized triangle over the
+ * whole target. `points` draws one GL point per texel of `source`, which lets a vertex shader read
+ * a source texel, choose a target position, and let additive blending accumulate into it.
+ */
+export interface PassPointsDraw {
+    readonly mode: 'points';
+    /** Resource whose texel count is the number of points to draw. */
+    readonly source: string;
+    /** Vertex shader that positions each source texel's point in the target. */
+    readonly vertexShader: string;
+}
 
 /** Description déclarative d'une passe de rendu, sans état ni référence WebGL. */
 export interface PassDescription {
     readonly id: string;
     readonly cadence: PassCadence;
     readonly fragmentShader: string;
+    /** Point scattering; defaults to the runtime's fullscreen triangle when omitted. */
+    readonly draw?: PassPointsDraw;
     readonly reads?: readonly PassRead[];
     readonly target: PassTarget;
     /** Optional blend mode applied when drawing this pass. */

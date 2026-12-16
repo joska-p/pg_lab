@@ -447,4 +447,67 @@ test.describe('W5 pipeline pixels and GPU evidence', () => {
         expect(result.compile).toMatch(/Shader compilation failed \(broken\): .+/u);
         expect(result.link).toMatch(/Program linking failed \(broken\): .+/u);
     });
+
+    test('scatters one point per source texel with additive blending', async ({ page }) => {
+        await createContext(page, 2, 1);
+        const result = await page.evaluate((HEADER) => {
+            const { glazeE4PipelineRuntime: PipelineRuntime, glazeE4Gl: gl } = window;
+            const runtime = new PipelineRuntime({
+                gl,
+                description: {
+                    resources: [
+                        { id: 'source', width: 4, height: 1, wrap: 'clamp', format: 'rgba32f' },
+                        { id: 'counts', width: 2, height: 1, wrap: 'clamp', format: 'rgba32f' },
+                    ],
+                    passes: [
+                        {
+                            id: 'clear',
+                            cadence: 'init',
+                            target: { resource: 'counts' },
+                            fragmentShader: `${HEADER} void main() { fragColor = vec4(0.0); }`,
+                        },
+                        {
+                            id: 'scatter',
+                            cadence: 'frame',
+                            target: { resource: 'counts' },
+                            blend: 'additive',
+                            draw: {
+                                mode: 'points',
+                                source: 'source',
+                                vertexShader: `#version 300 es
+                                    precision highp float;
+                                    void main() {
+                                        float x = gl_VertexID % 2 == 0 ? -0.5 : 0.5;
+                                        gl_Position = vec4(x, 0.0, 0.0, 1.0);
+                                        gl_PointSize = 1.0;
+                                    }`,
+                            },
+                            fragmentShader: `${HEADER} void main() { fragColor = vec4(1.0); }`,
+                        },
+                        {
+                            id: 'display',
+                            cadence: 'frame',
+                            target: 'screen',
+                            reads: [{ uniform: 'uCounts', resource: 'counts' }],
+                            fragmentShader: `${HEADER}
+                                uniform sampler2D uCounts;
+                                void main() {
+                                    fragColor = texelFetch(uCounts, ivec2(gl_FragCoord.xy), 0) / 4.0;
+                                }`,
+                        },
+                    ],
+                },
+            });
+
+            runtime.render(0);
+            const pixels = new Uint8Array(8);
+            gl.readPixels(0, 0, 2, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+            const glError = gl.getError();
+            runtime.dispose();
+            return { pixels: [...pixels], glError };
+        }, HEADER);
+
+        expect(result.glError).toBe(0);
+        expect(result.pixels).toEqual([128, 128, 128, 128, 128, 128, 128, 128]);
+    });
 });

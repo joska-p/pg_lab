@@ -5,6 +5,8 @@ import {
     CDF_RESOURCE_ID,
     FIELD_RESOURCE_ID,
     FRACTAL_PIPELINE,
+    HISTOGRAM_RESOURCE_ID,
+    RANGE_ACCUMULATION_RESOURCE_ID,
     RANGE_RESOURCE_ID,
 } from './pipeline.ts';
 
@@ -61,16 +63,54 @@ describe('mandelclaude statistics passes: range and cdf resources (#62)', () => 
         expect(cdf).toMatchObject({ width: BINS, height: 1, format: 'rgba16f' });
     });
 
-    it('wires the range pass from the field and the cdf pass from the field and range', () => {
+    it('scatters every field texel into exact range and histogram accumulators', () => {
+        const rangeScatter = FRACTAL_PIPELINE.passes.find((pass) => pass.id === 'range-scatter');
+        const histogram = FRACTAL_PIPELINE.passes.find((pass) => pass.id === 'histogram');
+
+        expect(rangeScatter).toMatchObject({
+            draw: { mode: 'points', source: FIELD_RESOURCE_ID },
+            blend: 'min',
+            reads: [{ uniform: 'uField', resource: FIELD_RESOURCE_ID }],
+            target: { resource: RANGE_ACCUMULATION_RESOURCE_ID },
+        });
+        expect(histogram).toMatchObject({
+            draw: { mode: 'points', source: FIELD_RESOURCE_ID },
+            blend: 'additive',
+            reads: [
+                { uniform: 'uField', resource: FIELD_RESOURCE_ID },
+                { uniform: 'uRange', resource: RANGE_RESOURCE_ID },
+            ],
+            target: { resource: HISTOGRAM_RESOURCE_ID },
+        });
+        expect(rangeScatter?.draw?.vertexShader).toContain('gl_VertexID');
+        expect(histogram?.draw?.vertexShader).toContain('gl_VertexID');
+    });
+
+    it('finalizes the range and prefixes the exact histogram into the cdf', () => {
         const rangePass = FRACTAL_PIPELINE.passes.find((pass) => pass.id === 'range');
         const cdfPass = FRACTAL_PIPELINE.passes.find((pass) => pass.id === 'cdf');
 
         expect(rangePass?.target).toEqual({ resource: RANGE_RESOURCE_ID });
-        expect(rangePass?.reads).toEqual([{ uniform: 'uField', resource: FIELD_RESOURCE_ID }]);
+        expect(rangePass?.reads).toEqual([
+            { uniform: 'uRangeAccumulation', resource: RANGE_ACCUMULATION_RESOURCE_ID },
+        ]);
         expect(cdfPass?.target).toEqual({ resource: CDF_RESOURCE_ID });
         expect(cdfPass?.reads).toEqual([
-            { uniform: 'uField', resource: FIELD_RESOURCE_ID },
+            { uniform: 'uHistogram', resource: HISTOGRAM_RESOURCE_ID },
             { uniform: 'uRange', resource: RANGE_RESOURCE_ID },
+        ]);
+
+        const passIds = FRACTAL_PIPELINE.passes.map((pass) => pass.id);
+        expect(passIds).toEqual([
+            'mandelbrot',
+            'range-reset',
+            'range-scatter',
+            'range',
+            'histogram-reset',
+            'histogram',
+            'cdf',
+            'debug-field',
+            'debug-stats',
         ]);
     });
 

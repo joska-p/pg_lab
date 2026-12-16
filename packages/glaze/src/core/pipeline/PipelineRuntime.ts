@@ -2,6 +2,7 @@ import type {
     PassBlend,
     PassCadence,
     PassDescription,
+    PassPointsDraw,
     PassRead,
     PassTarget,
     PipelineDescription,
@@ -120,6 +121,7 @@ interface ResourceTexture {
 interface CompiledPass {
     readonly cadence: PassCadence;
     readonly program: CompiledPassProgram;
+    readonly draw: PassPointsDraw | undefined;
     readonly reads: readonly PassRead[];
     readonly target: PassTarget;
     readonly blend: PassBlend | undefined;
@@ -217,6 +219,33 @@ function assertColorBufferFloatSupported(
             `Resource "${extensionRequiringResource.id}" has format ${format.toUpperCase()}, which requires ` +
                 'the EXT_color_buffer_float extension to render into a float framebuffer; ' +
                 'the extension is unavailable on this WebGL2 context.',
+        );
+    }
+}
+
+function assertFloatBlendSupported(
+    gl: WebGL2RenderingContext,
+    resources: readonly ResourceDescription[],
+    passes: readonly PassDescription[],
+): void {
+    const rgba32fResourceIds = new Set(
+        resources
+            .filter((resource) => (resource.format ?? DEFAULT_RESOURCE_FORMAT) === 'rgba32f')
+            .map((resource) => resource.id),
+    );
+    const floatBlendPass = passes.find(
+        (pass) =>
+            pass.blend !== undefined &&
+            pass.target !== 'screen' &&
+            rgba32fResourceIds.has(pass.target.resource),
+    );
+    if (floatBlendPass === undefined) {
+        return;
+    }
+    if (typeof gl.getExtension !== 'function' || gl.getExtension('EXT_float_blend') === null) {
+        throw new Error(
+            `Pass "${floatBlendPass.id}" uses blend "${floatBlendPass.blend}" on an RGBA32F target, which requires ` +
+                'the EXT_float_blend extension; the extension is unavailable on this WebGL2 context.',
         );
     }
 }
@@ -379,6 +408,22 @@ function assertValidReads(pass: PassDescription, resourceIds: ReadonlySet<string
     }
 }
 
+function assertValidDraw(pass: PassDescription, resourceIds: ReadonlySet<string>): void {
+    if (pass.draw === undefined) {
+        return;
+    }
+
+    if (pass.draw.mode !== 'points') {
+        throw new Error(`Pass "${pass.id}" declares an unknown draw mode.`);
+    }
+
+    if (!resourceIds.has(pass.draw.source)) {
+        throw new Error(
+            `Pass "${pass.id}" draws points from an unknown resource: "${pass.draw.source}".`,
+        );
+    }
+}
+
 function assertValidPipelineDescription(description: PipelineDescription): void {
     const resourceIds = collectResourceIds(description.resources ?? []);
     const dataIds = new Set(
@@ -396,6 +441,7 @@ function assertValidPipelineDescription(description: PipelineDescription): void 
     for (const pass of description.passes) {
         assertValidTarget(pass, resourceIds);
         assertValidReads(pass, resourceIds);
+        assertValidDraw(pass, resourceIds);
 
         if (pass.target !== 'screen' && dataIds.has(pass.target.resource)) {
             throw new Error(
@@ -570,6 +616,8 @@ class CompiledResource {
 
 /** Single CPU-uploaded data texture, sampler-readable only. */
 class CompiledDataResource {
+    width: number;
+    height: number;
     private readonly gl: WebGL2RenderingContext;
     private readonly texture: WebGLTexture;
     private readonly format: ResourceFormatDescriptor;
@@ -577,6 +625,8 @@ class CompiledDataResource {
     constructor(gl: WebGL2RenderingContext, description: ResolvedResourceDescription) {
         this.gl = gl;
         this.format = description.format;
+        this.width = description.width;
+        this.height = description.height;
         this.texture = createTexture(gl, description);
     }
 
@@ -591,6 +641,8 @@ class CompiledDataResource {
                 `Data length ${data.length} does not match ${width}×${height} RG texels.`,
             );
         }
+        this.width = width;
+        this.height = height;
         const { gl } = this;
         gl.bindTexture(gl.TEXTURE_2D, this.texture);
         gl.texImage2D(
@@ -800,11 +852,16 @@ class CompiledPassProgram {
     private readonly gl: WebGL2RenderingContext;
     private readonly program: WebGLProgram;
 
-    constructor(gl: WebGL2RenderingContext, passId: string, fragmentShaderSource: string) {
+    constructor(
+        gl: WebGL2RenderingContext,
+        passId: string,
+        fragmentShaderSource: string,
+        vertexShaderSource: string = FULLSCREEN_VERTEX_SHADER,
+    ) {
         this.passId = passId;
         this.gl = gl;
 
-        const vertexShader = compileShader(gl, gl.VERTEX_SHADER, FULLSCREEN_VERTEX_SHADER, passId);
+        const vertexShader = compileShader(gl, gl.VERTEX_SHADER, vertexShaderSource, passId);
         let fragmentShader: WebGLShader | null = null;
 
         try {
@@ -828,6 +885,8 @@ class CompiledPassProgram {
     draw(
         values: ReadonlyMap<string, UniformValue>,
         samplerBindings: readonly SamplerBinding[],
+        mode: 'triangles' | 'points',
+        count: number,
     ): void {
         this.gl.useProgram(this.program);
 
@@ -845,7 +904,7 @@ class CompiledPassProgram {
             }
         }
 
-        this.gl.drawArrays(this.gl.TRIANGLES, 0, 3);
+        this.gl.drawArrays(mode === 'points' ? this.gl.POINTS : this.gl.TRIANGLES, 0, count);
     }
 
     dispose(): void {
@@ -906,7 +965,7 @@ export class PipelineRuntime {
         this.vertexArray = createVertexArray(this.gl);
 
         try {
-            this.compileResources(options.description.resources ?? []);
+            this.compileResources(options.description.resources ?? [], options.description.passes);
             this.compilePasses(options.description.passes);
         } catch (error) {
             this.releaseGpuResources();
@@ -1148,8 +1207,12 @@ export class PipelineRuntime {
         return [resource.width, resource.height];
     }
 
-    private compileResources(resources: readonly ResourceDescription[]): void {
+    private compileResources(
+        resources: readonly ResourceDescription[],
+        passes: readonly PassDescription[],
+    ): void {
         assertColorBufferFloatSupported(this.gl, resources);
+        assertFloatBlendSupported(this.gl, resources, passes);
         for (const resource of resources) {
             const resolved = resolveResourceDescription(this.gl, resource);
             this.resources.set(
@@ -1178,7 +1241,12 @@ export class PipelineRuntime {
                 );
             }
 
-            const program = new CompiledPassProgram(this.gl, pass.id, pass.fragmentShader);
+            const program = new CompiledPassProgram(
+                this.gl,
+                pass.id,
+                pass.fragmentShader,
+                pass.draw?.vertexShader,
+            );
             try {
                 assertExactSamplerReads(pass, program);
             } catch (error) {
@@ -1188,6 +1256,7 @@ export class PipelineRuntime {
             this.passes.push({
                 cadence: pass.cadence,
                 program,
+                draw: pass.draw,
                 reads,
                 target: pass.target,
                 blend: pass.blend,
@@ -1236,19 +1305,36 @@ export class PipelineRuntime {
         if (!passValues) {
             throw new Error(`Missing preflight values for pass "${pass.program.passId}".`);
         }
-        pass.program.draw(passValues, pass.samplerBindings);
+        if (pass.draw?.mode === 'points') {
+            const source = this.requireReadableResource(pass.draw.source);
+            pass.program.draw(
+                passValues,
+                pass.samplerBindings,
+                'points',
+                source.width * source.height,
+            );
+        } else {
+            pass.program.draw(passValues, pass.samplerBindings, 'triangles', 3);
+        }
         this.swapFeedback(pass.target, feedback);
     }
 
     private applyBlendState(blend: PassBlend | undefined): void {
         if (blend === 'alpha') {
             this.gl.enable(this.gl.BLEND);
+            this.gl.blendEquation(this.gl.FUNC_ADD);
             this.gl.blendFuncSeparate(
                 this.gl.SRC_ALPHA,
                 this.gl.ONE_MINUS_SRC_ALPHA,
                 this.gl.ONE,
                 this.gl.ONE_MINUS_SRC_ALPHA,
             );
+            return;
+        }
+        if (blend === 'additive' || blend === 'min') {
+            this.gl.enable(this.gl.BLEND);
+            this.gl.blendEquation(blend === 'min' ? this.gl.MIN : this.gl.FUNC_ADD);
+            this.gl.blendFuncSeparate(this.gl.ONE, this.gl.ONE, this.gl.ONE, this.gl.ONE);
             return;
         }
         this.gl.disable(this.gl.BLEND);

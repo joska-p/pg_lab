@@ -133,6 +133,27 @@ describe('PipelineRuntime description validation', () => {
             error: /cannot target data resource/u,
         },
         {
+            name: 'point draw from an unknown resource',
+            description: {
+                resources: [{ id: 'target', width: 2, height: 1, wrap: 'clamp' }],
+                passes: [
+                    {
+                        id: 'scatter',
+                        cadence: 'frame',
+                        fragmentShader: '',
+                        draw: {
+                            mode: 'points',
+                            source: 'missing',
+                            vertexShader:
+                                'void main() { gl_Position = vec4(0.0); gl_PointSize = 1.0; }',
+                        },
+                        target: { resource: 'target' },
+                    },
+                ],
+            },
+            error: /draws points from an unknown resource/u,
+        },
+        {
             name: 'RG32F resource with linear filtering',
             description: {
                 resources: [
@@ -521,6 +542,85 @@ describe('PipelineRuntime execution', () => {
         runtime.render(0);
         expect(mock.draws.map((draw) => draw.shader)).toEqual(['init-c', 'frame-a', 'frame-d']);
 
+        runtime.dispose();
+    });
+
+    it('draws one point per source texel with additive and minimum blending', () => {
+        const { runtime, draws, calls, gl } = createRuntime({
+            resources: [
+                { id: 'field', width: 5, height: 3, wrap: 'clamp', format: 'rgba32f' },
+                { id: 'histogram', width: 8, height: 1, wrap: 'clamp', format: 'rgba32f' },
+                { id: 'range', width: 1, height: 1, wrap: 'clamp', format: 'rgba32f' },
+            ],
+            passes: [
+                {
+                    id: 'scatter',
+                    cadence: 'frame',
+                    fragmentShader: 'out vec4 fragColor; void main() { fragColor = vec4(1.0); }',
+                    draw: {
+                        mode: 'points',
+                        source: 'field',
+                        vertexShader: `
+                            uniform sampler2D uField;
+                            void main() {
+                                gl_Position = vec4(0.0);
+                                gl_PointSize = 1.0;
+                            }
+                        `,
+                    },
+                    reads: [{ uniform: 'uField', resource: 'field' }],
+                    target: { resource: 'histogram' },
+                    blend: 'additive',
+                },
+                {
+                    id: 'reduce',
+                    cadence: 'frame',
+                    fragmentShader: 'out vec4 fragColor; void main() { fragColor = vec4(1.0); }',
+                    draw: {
+                        mode: 'points',
+                        source: 'field',
+                        vertexShader: `
+                            uniform sampler2D uField;
+                            void main() {
+                                gl_Position = vec4(0.0);
+                                gl_PointSize = 1.0;
+                            }
+                        `,
+                    },
+                    reads: [{ uniform: 'uField', resource: 'field' }],
+                    target: { resource: 'range' },
+                    blend: 'min',
+                },
+            ],
+        });
+
+        runtime.render(0);
+
+        expect(draws).toHaveLength(2);
+        for (const draw of draws) {
+            expect(draw.mode).toBe(gl.POINTS);
+            expect(draw.count).toBe(15);
+        }
+        const equationCalls = calls.filter((call) => call.method === 'blendEquation');
+        expect(equationCalls.map((call) => call.args)).toEqual([[gl.FUNC_ADD], [gl.MIN]]);
+        const blendCalls = calls.filter((call) => call.method === 'blendFuncSeparate');
+        expect(blendCalls.map((call) => call.args)).toEqual([
+            [1, 1, 1, 1],
+            [1, 1, 1, 1],
+        ]);
+        runtime.dispose();
+    });
+
+    it('draws three fullscreen triangle vertices by default', () => {
+        const { runtime, draws, gl } = createRuntime({
+            passes: [{ id: 'draw', cadence: 'frame', fragmentShader: '', target: 'screen' }],
+        });
+
+        runtime.render(0);
+
+        expect(draws).toHaveLength(1);
+        expect(draws[0]?.mode).toBe(gl.TRIANGLES);
+        expect(draws[0]?.count).toBe(3);
         runtime.dispose();
     });
 
@@ -1040,6 +1140,75 @@ describe('PipelineRuntime resources and lifecycle', () => {
         });
 
         expect(mock.calls.filter((call) => call.method === 'getExtension')).toHaveLength(0);
+        runtime.dispose();
+    });
+
+    it.each(['alpha', 'additive', 'min'] as const)(
+        'requires EXT_float_blend for %s blending into an RGBA32F target',
+        (blend) => {
+            const mock = createMockWebGl2({ hasFloatBlendExtension: false });
+
+            expect(
+                () =>
+                    new PipelineRuntime({
+                        gl: mock.gl,
+                        description: {
+                            resources: [
+                                {
+                                    id: 'state',
+                                    width: 1,
+                                    height: 1,
+                                    wrap: 'clamp',
+                                    format: 'rgba32f',
+                                },
+                            ],
+                            passes: [
+                                {
+                                    id: 'draw',
+                                    cadence: 'frame',
+                                    fragmentShader: '',
+                                    target: { resource: 'state' },
+                                    blend,
+                                },
+                            ],
+                        },
+                    }),
+            ).toThrow(/Pass "draw".*RGBA32F.*EXT_float_blend/u);
+            expect(mock.textureUploads).toHaveLength(0);
+            expect(mock.deletions.vertexArrays).toHaveLength(1);
+        },
+    );
+
+    it('does not require EXT_float_blend without blending into an RGBA32F target', () => {
+        const mock = createMockWebGl2({ hasFloatBlendExtension: false });
+        const runtime = new PipelineRuntime({
+            gl: mock.gl,
+            description: {
+                resources: [
+                    { id: 'float', width: 1, height: 1, wrap: 'clamp', format: 'rgba32f' },
+                    { id: 'half', width: 1, height: 1, wrap: 'clamp', format: 'rgba16f' },
+                ],
+                passes: [
+                    {
+                        id: 'unblended-float',
+                        cadence: 'frame',
+                        fragmentShader: '',
+                        target: { resource: 'float' },
+                    },
+                    {
+                        id: 'additive-half',
+                        cadence: 'frame',
+                        fragmentShader: '',
+                        target: { resource: 'half' },
+                        blend: 'additive',
+                    },
+                ],
+            },
+        });
+
+        expect(
+            mock.calls.filter((call) => call.method === 'getExtension').map((call) => call.args[0]),
+        ).toEqual(['EXT_color_buffer_float']);
         runtime.dispose();
     });
 

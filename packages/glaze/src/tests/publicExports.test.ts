@@ -49,6 +49,7 @@ const PUBLIC_MODULES = [
             'PassRead',
             'PassTarget',
             'PassBlend',
+            'PassPointsDraw',
             'PassDescription',
             'PipelineDescription',
             'PipelineRuntimeOptions',

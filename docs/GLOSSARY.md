@@ -145,7 +145,10 @@ To mark that a new frame should be produced.
 A shader step that writes to a target.
 
 **Blend**:
-Per-pass compositing mode (`alpha` for straight-alpha over the target; omitted to replace the target).
+Per-pass compositing mode: `alpha` composites over the target, `additive` sums contributions, `min` retains component-wise minima, and omission replaces the target.
+
+**Point draw**:
+A **Pass** coverage mode with one independently positioned contribution per texel of a source **Resource**.
 
 **Cadence**:
 The schedule determining when a pass runs: initialization, tick, or frame.

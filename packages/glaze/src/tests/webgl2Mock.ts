@@ -49,6 +49,8 @@ export interface MockDraw {
     readonly shader: string;
     readonly targetTextureId: number | null;
     readonly textureUnitIds: ReadonlyMap<number, number>;
+    readonly mode: number;
+    readonly count: number;
 }
 
 export interface MockUniformUpload {
@@ -88,6 +90,7 @@ interface MockActiveUniform {
 interface MockProgram {
     readonly id: number;
     fragmentSource: string;
+    vertexSource: string;
     activeUniforms: MockActiveUniform[];
 }
 
@@ -105,6 +108,7 @@ export interface MockWebGlOptions {
     readonly maxTextureUnits?: number;
     readonly framebufferStatus?: number;
     readonly hasColorBufferFloatExtension?: boolean;
+    readonly hasFloatBlendExtension?: boolean;
 }
 
 export interface MockWebGl2 {
@@ -193,7 +197,10 @@ export function createMockWebGl2(options: MockWebGlOptions = {}): MockWebGl2 {
         COLOR_ATTACHMENT0: 0x8ce0,
         FRAMEBUFFER_COMPLETE: 0x8cd5,
         TRIANGLES: 0x0004,
+        POINTS: 0x0000,
         BLEND: 0x0be2,
+        FUNC_ADD: 0x8006,
+        MIN: 0x8007,
         SRC_ALPHA: 0x0302,
         ONE_MINUS_SRC_ALPHA: 0x0303,
         ONE: 1,
@@ -293,10 +300,15 @@ export function createMockWebGl2(options: MockWebGlOptions = {}): MockWebGl2 {
         ...constants,
         drawingBufferWidth: 100,
         drawingBufferHeight: 100,
-        getExtension: (name: string) =>
-            name === 'EXT_color_buffer_float' && (options.hasColorBufferFloatExtension ?? true)
-                ? {}
-                : null,
+        getExtension: (name: string) => {
+            if (name === 'EXT_color_buffer_float') {
+                return (options.hasColorBufferFloatExtension ?? true) ? {} : null;
+            }
+            if (name === 'EXT_float_blend') {
+                return (options.hasFloatBlendExtension ?? true) ? {} : null;
+            }
+            return null;
+        },
         createVertexArray: () => ({ id: 1 }),
         bindVertexArray: () => {},
         deleteVertexArray: (vertexArray: { id: number }) => {
@@ -356,15 +368,22 @@ export function createMockWebGl2(options: MockWebGlOptions = {}): MockWebGl2 {
         createProgram: (): MockProgram => ({
             id: nextProgramId++,
             fragmentSource: '',
+            vertexSource: '',
             activeUniforms: [],
         }),
         attachShader: (program: MockProgram, shader: MockShader) => {
             if (shader.type === constants.FRAGMENT_SHADER) {
                 program.fragmentSource = shader.source;
             }
+            if (shader.type === constants.VERTEX_SHADER) {
+                program.vertexSource = shader.source;
+            }
         },
         linkProgram: (program: MockProgram) => {
-            program.activeUniforms = collectUniforms(program.fragmentSource);
+            program.activeUniforms = [
+                ...collectUniforms(program.vertexSource),
+                ...collectUniforms(program.fragmentSource),
+            ];
         },
         getProgramParameter: (program: MockProgram, pname: number) => {
             if (pname === constants.LINK_STATUS) {
@@ -394,6 +413,7 @@ export function createMockWebGl2(options: MockWebGlOptions = {}): MockWebGl2 {
         viewport: () => {},
         enable: () => {},
         disable: () => {},
+        blendEquation: () => {},
         blendFuncSeparate: () => {},
         uniform1f: (location: MockUniformLocation, x: number) => recordUniform(location, [x]),
         uniform2f: (location: MockUniformLocation, x: number, y: number) =>
@@ -409,12 +429,14 @@ export function createMockWebGl2(options: MockWebGlOptions = {}): MockWebGl2 {
             recordUniform(location, [x, y, z]),
         uniform4i: (location: MockUniformLocation, x: number, y: number, z: number, w: number) =>
             recordUniform(location, [x, y, z, w]),
-        drawArrays: () => {
+        drawArrays: (mode: number, _first: number, count: number) => {
             const targetTextureId = currentFramebuffer?.texture?.id ?? null;
             draws.push({
                 shader: currentProgram?.fragmentSource ?? '',
                 targetTextureId,
                 textureUnitIds: new Map(textureUnits),
+                mode,
+                count,
             });
         },
     };
