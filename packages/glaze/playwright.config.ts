@@ -1,6 +1,17 @@
+import { env } from 'node:process';
+
 import { defineConfig } from '@playwright/test';
 
 import { GLAZE_DEV_SERVER_URL } from './e2e/harness';
+
+// `vp run` strips Wayland/Ozone variables but keeps the host shell's DISPLAY, so
+// ANGLE's SwiftShader EGL tries xcb_connect() and WebGL2 initialization fails.
+const browserEnv: Record<string, string> = {};
+for (const [key, value] of Object.entries(env)) {
+    if (key !== 'DISPLAY' && value !== undefined) {
+        browserEnv[key] = value;
+    }
+}
 
 export default defineConfig({
     testDir: './e2e',
@@ -11,6 +22,7 @@ export default defineConfig({
         headless: true,
         launchOptions: {
             args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+            env: browserEnv,
         },
     },
     webServer: [
