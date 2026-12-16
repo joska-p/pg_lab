@@ -182,7 +182,7 @@ describe('createOrbitSync', () => {
         expect(anchorRef.current).not.toBe(initialAnchor);
         // Re-anchoring kept view.center bounded (reset to 0,0 when drift > 0.25).
         expect(Math.hypot(view.center.x, view.center.y) * view.zoom).toBeLessThanOrEqual(0.25);
-        expect(uniforms.get('uMaxIterations')).toBe(400);
+        expect(uniforms.get('uMaxIterations')).toBe(2500);
 
         // Settle and refine to full 1e35 budget.
         vi.advanceTimersByTime(200);
@@ -194,5 +194,37 @@ describe('createOrbitSync', () => {
         view.zoomAt(0.9, { x: 0, y: 0 });
         vi.advanceTimersByTime(200);
         expect(computeOrbit).toHaveBeenCalledTimes(callsAfterSettle);
+    });
+
+    it('scales the interactive budget with zoom at ~1.04e10 instead of dropping to 400', () => {
+        const zoom = 1.04e10;
+        const fullBudget = maxIterationsForZoom(zoom);
+        const view = new View({ center: { x: 0, y: 0 }, zoom, maxZoom: 1e35 });
+        const uniforms = new Uniforms({ uMaxIterations: 160, uRefLength: 2 });
+        const anchorRef: { current: Anchor } = { current: createAnchor(-0.7436, 0.1318) };
+        const computeOrbit = vi.fn<typeof computeReferenceOrbit>(computeReferenceOrbit);
+        const uploadOrbit = vi.fn<(orbit: ReferenceOrbit) => void>();
+
+        const sync = createOrbitSync({
+            view,
+            anchorRef,
+            uniforms,
+            uploadOrbit,
+            computeOrbit,
+            offsetAnchor,
+            maxIterationsForZoom,
+        });
+
+        expect(uniforms.get('uMaxIterations')).toBe(fullBudget);
+
+        view.zoomAt(1.1, { x: 0, y: 0 });
+        const expectedInteractive = Math.floor(maxIterationsForZoom(view.zoom) * 0.7);
+        expect(uniforms.get('uMaxIterations')).toBe(expectedInteractive);
+        expect(uniforms.get('uMaxIterations')).toBeGreaterThan(400);
+
+        vi.advanceTimersByTime(200);
+        expect(uniforms.get('uMaxIterations')).toBe(maxIterationsForZoom(view.zoom));
+
+        sync.dispose();
     });
 });

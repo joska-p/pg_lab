@@ -5,8 +5,24 @@ import type { Anchor, ReferenceOrbit } from './referenceOrbit.ts';
 
 const DEFAULT_REANCHOR_DRIFT_THRESHOLD = 0.25;
 const DEFAULT_OCTAVE_THRESHOLD = 4;
-const DEFAULT_INTERACTIVE_MAX_ITERATIONS = 400;
+const DEFAULT_INTERACTIVE_ITERATION_RATIO = 0.7;
+const DEFAULT_MIN_INTERACTIVE_ITERATIONS = 400;
+const DEFAULT_MAX_INTERACTIVE_ITERATIONS = 2500;
 const DEFAULT_SETTLE_DELAY_MS = 150;
+
+function computeInteractiveBudget(
+    fullMaxIterations: number,
+    interactiveMaxIterations?: number,
+): number {
+    if (interactiveMaxIterations !== undefined) {
+        return Math.min(fullMaxIterations, interactiveMaxIterations);
+    }
+    const scaled = Math.max(
+        DEFAULT_MIN_INTERACTIVE_ITERATIONS,
+        Math.floor(fullMaxIterations * DEFAULT_INTERACTIVE_ITERATION_RATIO),
+    );
+    return Math.min(fullMaxIterations, scaled, DEFAULT_MAX_INTERACTIVE_ITERATIONS);
+}
 
 export interface OrbitSyncOptions {
     readonly view: View;
@@ -42,7 +58,7 @@ export function createOrbitSync(options: OrbitSyncOptions): OrbitSyncHandle {
         maxIterationsForZoom,
         reanchorDriftThreshold = DEFAULT_REANCHOR_DRIFT_THRESHOLD,
         octaveThreshold = DEFAULT_OCTAVE_THRESHOLD,
-        interactiveMaxIterations = DEFAULT_INTERACTIVE_MAX_ITERATIONS,
+        interactiveMaxIterations,
         settleDelayMs = DEFAULT_SETTLE_DELAY_MS,
     } = options;
 
@@ -88,7 +104,7 @@ export function createOrbitSync(options: OrbitSyncOptions): OrbitSyncHandle {
         const anchor = anchorRef.current;
         const fullMaxIterations = maxIterationsForZoom(currentZoom);
         const effectiveMaxIterations = isInteracting
-            ? Math.min(fullMaxIterations, interactiveMaxIterations)
+            ? computeInteractiveBudget(fullMaxIterations, interactiveMaxIterations)
             : fullMaxIterations;
 
         const isAnchorChanged =
@@ -130,7 +146,10 @@ export function createOrbitSync(options: OrbitSyncOptions): OrbitSyncHandle {
             return;
         }
         isInteracting = true;
-        const immediateBudget = Math.min(maxIterationsForZoom(view.zoom), interactiveMaxIterations);
+        const immediateBudget = computeInteractiveBudget(
+            maxIterationsForZoom(view.zoom),
+            interactiveMaxIterations,
+        );
         if (lastUniformMaxIterations === -1 || immediateBudget < lastUniformMaxIterations) {
             setUniformMaxIterations(immediateBudget);
         }
