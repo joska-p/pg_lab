@@ -5,8 +5,7 @@ import { describe, expect, it } from 'vite-plus/test';
 
 import MANDELBROT_FRAGMENT_SHADER from '../mandelbroot-pertubation/fragment.glsl?raw';
 import CDF_FRAGMENT_SHADER from './cdf.glsl?raw';
-import DEBUG_FIELD_FRAGMENT_SHADER from './debugField.glsl?raw';
-import DEBUG_STATS_FRAGMENT_SHADER from './debugStats.glsl?raw';
+import COLORIZE_FRAGMENT_SHADER from './colorize.glsl?raw';
 import MANDELCLAUDE_FRAGMENT_SHADER from './fragment.glsl?raw';
 import HISTOGRAM_FRAGMENT_SHADER from './histogram.frag.glsl?raw';
 import HISTOGRAM_VERTEX_SHADER from './histogram.vert.glsl?raw';
@@ -15,11 +14,6 @@ import RANGE_FRAGMENT_SHADER from './range.glsl?raw';
 import RANGE_RESET_FRAGMENT_SHADER from './rangeReset.glsl?raw';
 import RANGE_SCATTER_FRAGMENT_SHADER from './rangeScatter.frag.glsl?raw';
 import RANGE_SCATTER_VERTEX_SHADER from './rangeScatter.vert.glsl?raw';
-
-const DEBUG_VIEW_SHADERS = {
-    debugField: DEBUG_FIELD_FRAGMENT_SHADER,
-    debugStats: DEBUG_STATS_FRAGMENT_SHADER,
-} as const;
 
 // The statistics passes (#62) reduce every exterior field texel into a range
 // and an exact histogram, then prefix the histogram into the CDF.
@@ -121,7 +115,7 @@ describe('perturbation fragment shaders: GLSL compilation (E3)', () => {
     const fragmentShaders = {
         ...PRODUCTION_SHADERS,
         ...STATISTICS_FRAGMENT_SHADERS,
-        ...DEBUG_VIEW_SHADERS,
+        colorize: COLORIZE_FRAGMENT_SHADER,
     };
     for (const [stage, shaders] of [
         ['frag', fragmentShaders],

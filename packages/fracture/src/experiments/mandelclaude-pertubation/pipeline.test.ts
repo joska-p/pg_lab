@@ -31,18 +31,6 @@ describe('mandelclaude field pass: field resource (#61)', () => {
 
         expect(mandelbrotPass?.target).toEqual({ resource: FIELD_RESOURCE_ID });
     });
-
-    it('shows the raw field on screen through the temporary debug pass', () => {
-        const debugPass = FRACTAL_PIPELINE.passes.find((pass) => pass.id === 'debug-field');
-
-        expect(debugPass?.target).toBe('screen');
-        expect(debugPass?.reads).toEqual([{ uniform: 'uField', resource: FIELD_RESOURCE_ID }]);
-        expect(debugPass?.fragmentShader).toContain('texelFetch(uField');
-        expect(
-            FRACTAL_PIPELINE.passes.some((pass) => pass.id === 'colorize'),
-            'colorize returns with its own inputs in #63',
-        ).toBe(false);
-    });
 });
 
 describe('mandelclaude statistics passes: range and cdf resources (#62)', () => {
@@ -109,22 +97,29 @@ describe('mandelclaude statistics passes: range and cdf resources (#62)', () => 
             'histogram-reset',
             'histogram',
             'cdf',
-            'debug-field',
-            'debug-stats',
+            'colorize',
         ]);
     });
+});
 
-    it('overlays the range and cdf debug views on screen through an alpha-blended pass', () => {
-        const debugStatsPass = FRACTAL_PIPELINE.passes.find((pass) => pass.id === 'debug-stats');
+describe('mandelclaude colorize pass: final image (#63)', () => {
+    it('draws the field through histogram coloring as the last pass, replacing the debug views', () => {
+        const colorizePass = FRACTAL_PIPELINE.passes.find((pass) => pass.id === 'colorize');
 
-        expect(debugStatsPass?.target).toBe('screen');
-        expect(debugStatsPass?.blend).toBe('alpha');
-        expect(debugStatsPass?.reads).toEqual([
+        expect(colorizePass?.target).toBe('screen');
+        expect(colorizePass?.reads).toEqual([
+            { uniform: 'uField', resource: FIELD_RESOURCE_ID },
             { uniform: 'uRange', resource: RANGE_RESOURCE_ID },
             { uniform: 'uCdf', resource: CDF_RESOURCE_ID },
         ]);
-        // The overlay must come after the field debug view it blends over.
+        expect(colorizePass?.fragmentShader).toContain('texelFetch(uField');
+        expect(colorizePass?.fragmentShader).toContain('texelFetch(uRange');
+        expect(colorizePass?.fragmentShader).toContain('texelFetch(uCdf');
+
+        // The final image needs the statistics of the current frame, and the
+        // temporary debug views (#61, #62) are gone from the pipeline.
         const passIds = FRACTAL_PIPELINE.passes.map((pass) => pass.id);
-        expect(passIds.indexOf('debug-stats')).toBeGreaterThan(passIds.indexOf('debug-field'));
+        expect(passIds.indexOf('colorize')).toBeGreaterThan(passIds.indexOf('cdf'));
+        expect(passIds.filter((id) => id.startsWith('debug'))).toEqual([]);
     });
 });

@@ -2,14 +2,15 @@
 precision highp float;
 precision highp sampler2D;
 
-// Temporary statistics debug overlay (#62): alpha-blended over the debug-field
-// view, it paints only the bottom band of the screen (alpha 0 above the band).
+// E2E fixture (#62): statistics debug overlay, alpha-blended over the
+// debug-field view. Only the E4 harness renders it: the colorize pass replaced
+// both debug passes in the Experiment pipeline (#63).
+// It paints only the bottom band of the screen (alpha 0 above the band).
 // Left half: the CDF curve (x = bin, y = cumulative fraction of exterior
 // counts). Right half: the range as two bars — the max bar always spans the
 // half-width, the min bar is the min as a fraction of the max.
 // Display scaling only: the range and CDF magnitudes are proven by float
 // readback in the statistics E4 harness, not by this view.
-// The colorize pass replaces both debug passes (#63).
 
 uniform vec2 uTargetResolution;
 uniform sampler2D uRange; // RGBA32F 1x1: [min, max] of exterior smoothed counts

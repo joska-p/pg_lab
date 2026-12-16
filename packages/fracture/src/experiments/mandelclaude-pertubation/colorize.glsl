@@ -2,16 +2,17 @@
 precision highp float;
 precision highp sampler2D;
 
-// Dernière passe : histogram coloring + habillage par distance estimation.
-uniform sampler2D uField; // RGBA32F : r = compte lissé (-1 = intérieur), g = distance en px
-uniform sampler2D uCdf;   // R32F BINS x 1
-uniform sampler2D uRange; // RG32F 1x1 : [min, max]
+// Final pass (#63): histogram coloring from the CDF plus distance-based edge
+// shading, with a dark interior. Display scaling only: the field texture
+// itself is never clamped or modified here.
+uniform sampler2D uField; // RGBA32F canvas-matched: r = smoothed count (-1 = interior), g = distance in px
+uniform sampler2D uRange; // RGBA32F 1x1: [min, max] of exterior smoothed counts
+uniform sampler2D uCdf;   // RGBA16F BINS x 1: cumulative fraction per bin
 out vec4 fragColor;
 
-// Réglages d'identité visuelle (à exposer en uniforms si ta lib le permet)
-const float CYCLES     = 3.0;  // tours de palette sur tout l'histogramme
-const float EDGE_WIDTH = 1.5;  // largeur (px) de l'assombrissement du bord
-const float GLOW       = 0.6;  // halo autour de l'ensemble
+const float CYCLES = 3.0;     // Palette turns across the whole histogram.
+const float EDGE_WIDTH = 1.5; // Width (px) of the edge darkening.
+const float GLOW = 0.6;       // Halo around the set.
 
 vec3 palette(float t) {
     const vec3 a = vec3(0.50, 0.45, 0.50);
@@ -25,11 +26,17 @@ float cdfAt(int i, int last) {
     return i < 0 ? 0.0 : texelFetch(uCdf, ivec2(min(i, last), 0), 0).r;
 }
 
-// Texel i = borne haute du bin i -> on interpole à x = u·BINS - 1 (avec cdf(-1) = 0).
+// Texel i = upper bound of bin i -> interpolate at x = u*BINS - 1 (with cdf(-1) = 0).
+// A degenerate or non-finite range yields an all-zero CDF (see cdf.glsl): return
+// 0 directly instead of normalizing by a zero or infinite span.
 float cdf(float s) {
     vec2 range = texelFetch(uRange, ivec2(0), 0).rg;
+    float span = range.y - range.x;
+    if (!(span > 0.0) || isinf(span)) {
+        return 0.0;
+    }
     int bins = textureSize(uCdf, 0).x;
-    float u = clamp((s - range.x) / (range.y - range.x), 0.0, 1.0);
+    float u = clamp((s - range.x) / span, 0.0, 1.0);
     float x = u * float(bins) - 1.0;
     int i = int(floor(x));
     return mix(cdfAt(i, bins - 1), cdfAt(i + 1, bins - 1), x - float(i));
@@ -38,7 +45,7 @@ float cdf(float s) {
 void main() {
     vec4 data = texelFetch(uField, ivec2(gl_FragCoord.xy), 0);
 
-    if (data.r < 0.0) { // intérieur
+    if (data.r < 0.0) { // Interior.
         fragColor = vec4(0.04, 0.05, 0.08, 1.0);
         return;
     }

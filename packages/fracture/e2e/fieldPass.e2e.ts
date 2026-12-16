@@ -22,7 +22,7 @@ const MANDELCLAUDE_FRAGMENT = readFileSync(
     'utf8',
 );
 const DEBUG_FIELD_FRAGMENT = readFileSync(
-    new URL('../src/experiments/mandelclaude-pertubation/debugField.glsl', import.meta.url),
+    new URL('./fixtures/debugField.glsl', import.meta.url),
     'utf8',
 );
 
@@ -57,14 +57,14 @@ interface FieldRenderResult {
 /**
  * Browser-side GL plumbing (E4): renders the production field shader into an RGBA32F framebuffer
  * sized at the target (never the decoy canvas size), reads the raw floats back, then draws the
- * production debug shader reading that field texture onto a visible canvas. The target viewport and
+ * debug fixture shader reading that field texture onto a visible canvas. The target viewport and
  * uTargetResolution mirror `PipelineRuntime.bindTarget` and `resolutionOfTarget`; the orbit upload
  * mirrors `CompiledDataResource.upload` (RG32F, NEAREST, clamp-to-edge). Self-contained on purpose:
  * Playwright serializes this function into the page. Rendering is software SwiftShader (see
  * playwright.config.ts); in sandboxes where headless Chromium exposes no WebGL2, run headed under
  * Xvfb (`--headed`). The canvas-matched wiring itself is covered by the pipeline description test
  * and the glaze canvas-matched float contract tests; this harness proves the shader/format behavior
- * behind it, and its screenshot is of the production debug shader rendered here, not of the app
+ * behind it, and its screenshot is of the debug fixture shader rendered here, not of the app
  * canvas.
  */
 function renderFieldInBrowser(args: FieldRenderArgs): FieldRenderResult {

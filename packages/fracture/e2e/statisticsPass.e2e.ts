@@ -52,12 +52,8 @@ const HISTOGRAM_RESET_FRAGMENT = readShader(
     '../src/experiments/mandelclaude-pertubation/histogramReset.glsl',
 );
 const CDF_FRAGMENT = readShader('../src/experiments/mandelclaude-pertubation/cdf.glsl');
-const DEBUG_FIELD_FRAGMENT = readShader(
-    '../src/experiments/mandelclaude-pertubation/debugField.glsl',
-);
-const DEBUG_STATS_FRAGMENT = readShader(
-    '../src/experiments/mandelclaude-pertubation/debugStats.glsl',
-);
+const DEBUG_FIELD_FRAGMENT = readShader('./fixtures/debugField.glsl');
+const DEBUG_STATS_FRAGMENT = readShader('./fixtures/debugStats.glsl');
 
 interface OrbitUpload {
     readonly texels: readonly number[];
@@ -106,12 +102,11 @@ interface StatisticsRenderResult {
  * Browser-side GL plumbing (E4): renders the production mandelbrot shader into an RGBA32F field (or
  * uploads a synthetic field), runs the production range shader into a 1x1 RGBA32F target and the
  * production cdf shader into a BINS x 1 RGBA16F target, reads both statistics back, then draws the
- * production debug-field view and blends the production debug-stats overlay over it on a visible
- * canvas. Self-contained on purpose: Playwright serializes this function into the page. In
- * sandboxes where headless Chromium exposes no WebGL2, run headed under Xvfb (`--headed`). The
- * pipeline wiring itself is covered by pipeline.test; this harness proves the shader/format
- * behaviour behind it, and its screenshot is of the production debug shaders rendered here, not of
- * the app canvas.
+ * debug-field fixture view and blends the debug-stats fixture overlay over it on a visible canvas.
+ * Self-contained on purpose: Playwright serializes this function into the page. In sandboxes where
+ * headless Chromium exposes no WebGL2, run headed under Xvfb (`--headed`). The pipeline wiring
+ * itself is covered by pipeline.test; this harness proves the shader/format behaviour behind it,
+ * and its screenshot is of the debug fixture shaders rendered here, not of the app canvas.
  */
 function renderStatisticsInBrowser(args: StatisticsRenderArgs): StatisticsRenderResult {
     const canvas = document.createElement('canvas');

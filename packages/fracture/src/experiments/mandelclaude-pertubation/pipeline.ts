@@ -1,8 +1,7 @@
 import type { PipelineDescription } from '@repo/glaze/core/pipeline/types';
 
 import CDF_FRAGMENT_SHADER from './cdf.glsl?raw';
-import DEBUG_FIELD_FRAGMENT_SHADER from './debugField.glsl?raw';
-import DEBUG_STATS_FRAGMENT_SHADER from './debugStats.glsl?raw';
+import COLORIZE_FRAGMENT_SHADER from './colorize.glsl?raw';
 import MANDELBROT_FRAGMENT_SHADER from './fragment.glsl?raw';
 import HISTOGRAM_FRAGMENT_SHADER from './histogram.frag.glsl?raw';
 import HISTOGRAM_VERTEX_SHADER from './histogram.vert.glsl?raw';
@@ -140,22 +139,15 @@ export const FRACTAL_PIPELINE: PipelineDescription = {
             ],
             target: { resource: CDF_RESOURCE_ID },
         },
-        // Temporary debug views (#61, #62): the field view draws the raw
-        // channels, then the statistics overlay blends the range and CDF
-        // curves over its bottom band. The colorize pass replaces both (#63).
+        // Final image (#63): histogram coloring and edge shading from the
+        // current frame's field, range, and CDF. Replaces the temporary
+        // debug views (#61, #62).
         {
-            id: 'debug-field',
+            id: 'colorize',
             cadence: 'frame',
-            fragmentShader: DEBUG_FIELD_FRAGMENT_SHADER,
-            reads: [{ uniform: 'uField', resource: FIELD_RESOURCE_ID }],
-            target: 'screen',
-        },
-        {
-            id: 'debug-stats',
-            cadence: 'frame',
-            fragmentShader: DEBUG_STATS_FRAGMENT_SHADER,
-            blend: 'alpha',
+            fragmentShader: COLORIZE_FRAGMENT_SHADER,
             reads: [
+                { uniform: 'uField', resource: FIELD_RESOURCE_ID },
                 { uniform: 'uRange', resource: RANGE_RESOURCE_ID },
                 { uniform: 'uCdf', resource: CDF_RESOURCE_ID },
             ],
