@@ -117,4 +117,64 @@ test.describe('mandelclaude-perturbation Experiment: final image and interaction
         expect(pageErrors, 'Engine faults during the interactions').toEqual([]);
         expect(consoleErrors, 'console errors during the interactions').toEqual([]);
     });
+
+    test('rapid wheel bursts stay responsive and settle without context loss (#65)', async ({
+        page,
+    }) => {
+        test.setTimeout(120_000);
+        const pageErrors: string[] = [];
+        const consoleErrors: string[] = [];
+        page.on('pageerror', (error) => {
+            pageErrors.push(error.message);
+        });
+        page.on('console', (message) => {
+            if (message.type() === 'error') {
+                consoleErrors.push(message.text());
+            }
+        });
+
+        await page.goto('/');
+        const initialCanvas = await page.locator('canvas').elementHandle();
+        await page.getByLabel('Choose an experiment').selectOption('mandelclaude-perturbation');
+        if (initialCanvas !== null) {
+            await page.waitForFunction((el) => !el.isConnected, initialCanvas);
+        }
+        const canvas = page.locator('canvas');
+        await canvas.waitFor({ state: 'visible' });
+
+        const initial = await waitForSettledImage(canvas, { minBytes: 20_000 });
+
+        const box = await canvas.boundingBox();
+        if (box === null) {
+            throw new Error('The Experiment canvas has no layout box.');
+        }
+        // Aim at Seahorse Valley (-0.75, 0.1) in canvas-center-relative pixels (halfScale = 350).
+        const clientX = box.x + box.width / 2 - 66;
+        const clientY = box.y + box.height / 2 - 26;
+
+        // Dispatch a true rapid wheel burst (60 ticks in one frame) so coalescing and
+        // progressive iteration budgeting are exercised without blocking on SwiftShader per tick.
+        await canvas.evaluate(
+            (el, { x, y }) => {
+                for (let i = 0; i < 60; i++) {
+                    el.dispatchEvent(
+                        new WheelEvent('wheel', {
+                            deltaY: -120,
+                            clientX: x,
+                            clientY: y,
+                            bubbles: true,
+                            cancelable: true,
+                        }),
+                    );
+                }
+            },
+            { x: clientX, y: clientY },
+        );
+
+        const settled = await waitForSettledImage(canvas, { minBytes: 0, differentFrom: initial });
+        expect(settled.length).toBeGreaterThan(1_000);
+
+        expect(pageErrors, 'Engine faults during rapid wheel burst').toEqual([]);
+        expect(consoleErrors, 'console errors during rapid wheel burst').toEqual([]);
+    });
 });
