@@ -575,6 +575,81 @@ describe('GlazeCanvas default style (#27)', () => {
 });
 
 describe('GlazeCanvas fault routing (#23)', () => {
+    it('routes an asynchronous zero-buffer resize fault to the nearest error boundary', () => {
+        vi.stubGlobal('devicePixelRatio', 1);
+        installAnimationFrames();
+        const mock = createMockWebGl2();
+        const canvasHarness = installCanvas(mock.gl);
+        const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+        render(
+            <ErrorBoundary>
+                <Harness
+                    showCanvas
+                    pipeline={{
+                        resources: [{ id: 'field', canvasMatched: true, wrap: 'clamp' }],
+                        passes: [],
+                    }}
+                />
+            </ErrorBoundary>,
+        );
+        Object.assign(mock.gl, { drawingBufferWidth: 0, drawingBufferHeight: 0 });
+
+        act(() => canvasHarness.triggerResize());
+
+        expect(screen.getByText(/positive drawing buffer, got 0x0/u)).toBeTruthy();
+        consoleError.mockRestore();
+    });
+
+    it('reports a lost context instead of its secondary zero-buffer resize fault', () => {
+        vi.stubGlobal('devicePixelRatio', 1);
+        installAnimationFrames();
+        const mock = createMockWebGl2();
+        const canvasHarness = installCanvas(mock.gl);
+        const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+        render(
+            <ErrorBoundary>
+                <Harness
+                    showCanvas
+                    pipeline={{
+                        resources: [{ id: 'field', canvasMatched: true, wrap: 'clamp' }],
+                        passes: [],
+                    }}
+                />
+            </ErrorBoundary>,
+        );
+        Object.assign(mock.gl, {
+            drawingBufferWidth: 0,
+            drawingBufferHeight: 0,
+            isContextLost: () => true,
+        });
+
+        act(() => canvasHarness.triggerResize());
+
+        expect(screen.getByText('WebGL context lost.')).toBeTruthy();
+        expect(screen.queryByText(/positive drawing buffer/iu)).toBeNull();
+        consoleError.mockRestore();
+    });
+
+    it('routes a context-loss event to the nearest error boundary', () => {
+        vi.stubGlobal('devicePixelRatio', 1);
+        installAnimationFrames();
+        installCanvas(createMockWebGl2().gl);
+        const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+        const { container } = render(
+            <ErrorBoundary>
+                <Harness showCanvas />
+            </ErrorBoundary>,
+        );
+        const canvas = container.querySelector('canvas');
+
+        act(() => {
+            canvas?.dispatchEvent(new Event('webglcontextlost', { cancelable: true }));
+        });
+
+        expect(screen.getByText('WebGL context lost.')).toBeTruthy();
+        consoleError.mockRestore();
+    });
+
     it('routes a frame fault to the latest onError handler with phase frame', () => {
         vi.stubGlobal('devicePixelRatio', 1);
         const frames = installAnimationFrames();

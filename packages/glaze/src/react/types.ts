@@ -55,7 +55,9 @@ export interface GlazeCanvasProps {
     readonly frameUniforms?: (context: FrameContext) => Record<string, UniformValue>;
     /**
      * Receives every contained canvas-owned fault, annotated with its lifecycle phase (#23). A
-     * throwing handler propagates its own error without recursive invocation.
+     * throwing handler propagates its own error without recursive invocation. Without a handler,
+     * asynchronous faults rethrow during React rendering so the nearest error boundary catches
+     * them.
      */
     readonly onError?: (fault: GlazeFault) => void;
     readonly className?: string;

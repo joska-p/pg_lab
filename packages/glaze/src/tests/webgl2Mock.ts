@@ -300,6 +300,7 @@ export function createMockWebGl2(options: MockWebGlOptions = {}): MockWebGl2 {
         ...constants,
         drawingBufferWidth: 100,
         drawingBufferHeight: 100,
+        isContextLost: () => false,
         getExtension: (name: string) => {
             if (name === 'EXT_color_buffer_float') {
                 return (options.hasColorBufferFloatExtension ?? true) ? {} : null;

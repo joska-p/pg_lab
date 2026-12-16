@@ -240,13 +240,17 @@ export class Engine {
         }
     }
 
-    private readonly handleContextLost = (event: Event): void => {
-        event.preventDefault();
+    private enterContextLossFault(): void {
         if (this.disposed || this.contextLost) {
             return;
         }
         this.contextLost = true;
         this.enterFault('context-loss', new Error('WebGL context lost.'));
+    }
+
+    private readonly handleContextLost = (event: Event): void => {
+        event.preventDefault();
+        this.enterContextLossFault();
     };
 
     start(): void {
@@ -263,6 +267,11 @@ export class Engine {
 
     resize(): void {
         if (this.disposed || this.faulted || this.contextLost) {
+            return;
+        }
+        // A lost context exposes a 0x0 buffer before its event arrives; report the real fault once.
+        if (this.canvas.getContext('webgl2')?.isContextLost()) {
+            this.enterContextLossFault();
             return;
         }
         try {

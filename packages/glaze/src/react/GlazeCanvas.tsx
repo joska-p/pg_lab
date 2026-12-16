@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { Engine } from '../core/engine/Engine.ts';
 import type { EngineStore } from '../core/engine/EngineStore.ts';
@@ -48,6 +48,7 @@ export function GlazeCanvas(props: GlazeCanvasProps) {
     const engineStore = useEngineStore();
     const canvasRef = useRef<HTMLCanvasElement | null>(null);
     const engineRef = useRef<Engine | null>(null);
+    const [unhandledFault, setUnhandledFault] = useState<GlazeFault | null>(null);
 
     const onErrorRef = useRef(onError);
     const frameUniformsRef = useRef(frameUniforms);
@@ -84,11 +85,8 @@ export function GlazeCanvas(props: GlazeCanvasProps) {
                 pointer,
                 frameUniforms: (context) => frameUniformsRef.current?.(context),
                 onError: (fault) => {
-                    const handler = onErrorRef.current;
+                    const handler = onErrorRef.current ?? setUnhandledFault;
                     if (fault.phase !== 'context-loss') {
-                        if (!handler) {
-                            throw fault;
-                        }
                         handler(fault);
                         return;
                     }
@@ -171,6 +169,10 @@ export function GlazeCanvas(props: GlazeCanvasProps) {
             }
         };
     }, [pipeline, uniforms, clock, view, pointer, engineStore, onErrorRef, frameUniformsRef]);
+
+    if (unhandledFault) {
+        throw unhandledFault;
+    }
 
     return (
         <canvas
