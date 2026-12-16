@@ -1,46 +1,50 @@
 import { expect, test } from '@playwright/test';
 
+const FRAME_SAMPLE_COUNT = 10;
+const SAME_FRAME_REQUEST_COUNT = 3;
+
 /**
- * E4 (#29/W1): real animation-frame cadence and coalescence observed in a real browser. The page's
- * own rAF loop is the presentation clock the Engine scheduler rides on; this proves the browser
- * delivers monotonic callbacks and runs each same-frame request once on the next frame. Sampling a
- * fixed frame count keeps the test independent of frame rate under constrained software rendering.
+ * E4 (#29/W1): real animation-frame cadence observed in a real browser. The page's own rAF loop is
+ * the presentation clock the Engine scheduler rides on; this proves the browser delivers monotonic
+ * callbacks and runs same-frame requests together on the next frame. Sampling a fixed frame count
+ * keeps the test independent of frame rate under constrained software rendering.
  */
-test('real RAF cadence is monotonic and coalesces same-frame requests', async ({ page }) => {
+test('real RAF cadence is monotonic and runs same-frame requests together', async ({ page }) => {
     await page.goto('/');
     await page.waitForSelector('canvas');
 
     const result = await page.evaluate(
-        () =>
-            new Promise<{ timestamps: number[]; coalesced: number }>((resolve) => {
-                const FRAME_SAMPLE_COUNT = 10;
+        ({ frameSampleCount, requestCount }) =>
+            new Promise<{ timestamps: number[]; callbackCount: number }>((resolve) => {
                 const timestamps: number[] = [];
                 const tick = (timestamp: number) => {
                     timestamps.push(timestamp);
-                    if (timestamps.length < FRAME_SAMPLE_COUNT) {
+                    if (timestamps.length < frameSampleCount) {
                         requestAnimationFrame(tick);
                         return;
                     }
-                    // Three requests issued in the same task must run once each
-                    // on the next frame, before this trailing request resolves.
-                    let callbacks = 0;
+                    // Requests issued in the same task must all run on the next
+                    // frame, before this trailing request resolves.
+                    let callbackCount = 0;
                     const probe = () => {
-                        callbacks += 1;
+                        callbackCount += 1;
                     };
-                    requestAnimationFrame(probe);
-                    requestAnimationFrame(probe);
-                    requestAnimationFrame(probe);
-                    requestAnimationFrame(() => resolve({ timestamps, coalesced: callbacks }));
+                    for (let request = 0; request < requestCount; request += 1) {
+                        requestAnimationFrame(probe);
+                    }
+                    requestAnimationFrame(() => resolve({ timestamps, callbackCount }));
                 };
                 requestAnimationFrame(tick);
             }),
+        { frameSampleCount: FRAME_SAMPLE_COUNT, requestCount: SAME_FRAME_REQUEST_COUNT },
     );
 
-    expect(result.timestamps).toHaveLength(10);
-    for (let index = 1; index < result.timestamps.length; index += 1) {
-        const previous = result.timestamps[index - 1] ?? 0;
-        const current = result.timestamps[index] ?? 0;
-        expect(current).toBeGreaterThanOrEqual(previous);
+    expect(result.timestamps).toHaveLength(FRAME_SAMPLE_COUNT);
+    for (const [index, current] of result.timestamps.entries()) {
+        const previous = result.timestamps[index - 1];
+        if (previous !== undefined) {
+            expect(current).toBeGreaterThanOrEqual(previous);
+        }
     }
-    expect(result.coalesced).toBe(3);
+    expect(result.callbackCount).toBe(SAME_FRAME_REQUEST_COUNT);
 });
