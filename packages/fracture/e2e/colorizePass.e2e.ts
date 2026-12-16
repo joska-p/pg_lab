@@ -26,7 +26,7 @@ const ZOOM_ANCHOR_OFFSET_Y = 0.06;
 
 // Must match BINS in pipeline.ts (the shaders derive the bin count from the
 // cdf target resolution, so only the resource width carries the number).
-const CDF_BINS = 256;
+const CDF_BIN_COUNT = 256;
 
 // Must match the visual identity constants in colorize.glsl.
 const PALETTE_CYCLES = 3;
@@ -37,39 +37,39 @@ const GLOW = 0.6;
 // RGBA16F, so the sampled h differs from the CPU double reference by at most
 // ~1e-3 (the tolerance measured in statisticsPass.e2e); the palette slope is
 // bounded by b * 2pi * CYCLES ~ 9.4, i.e. ~2.4 bytes, plus float32 rounding.
-const COLOR_TOLERANCE = 4;
+const COLOR_TOLERANCE_BYTES = 4;
 
 // The colorize interior color vec3(0.04, 0.05, 0.08) as bytes.
 const INTERIOR_BYTES = [10, 13, 20] as const;
 
-function readShader(relativePath: string): string {
+function loadShader(relativePath: string): string {
     return readFileSync(new URL(relativePath, import.meta.url), 'utf8');
 }
 
-const MANDELCLAUDE_FRAGMENT = readShader(
+const MANDELCLAUDE_FRAGMENT = loadShader(
     '../src/experiments/mandelclaude-pertubation/fragment.glsl',
 );
-const RANGE_FRAGMENT = readShader('../src/experiments/mandelclaude-pertubation/range.glsl');
-const RANGE_RESET_FRAGMENT = readShader(
+const RANGE_FRAGMENT = loadShader('../src/experiments/mandelclaude-pertubation/range.glsl');
+const RANGE_RESET_FRAGMENT = loadShader(
     '../src/experiments/mandelclaude-pertubation/rangeReset.glsl',
 );
-const RANGE_SCATTER_VERTEX = readShader(
+const RANGE_SCATTER_VERTEX = loadShader(
     '../src/experiments/mandelclaude-pertubation/rangeScatter.vert.glsl',
 );
-const RANGE_SCATTER_FRAGMENT = readShader(
+const RANGE_SCATTER_FRAGMENT = loadShader(
     '../src/experiments/mandelclaude-pertubation/rangeScatter.frag.glsl',
 );
-const HISTOGRAM_VERTEX = readShader(
+const HISTOGRAM_VERTEX = loadShader(
     '../src/experiments/mandelclaude-pertubation/histogram.vert.glsl',
 );
-const HISTOGRAM_FRAGMENT = readShader(
+const HISTOGRAM_FRAGMENT = loadShader(
     '../src/experiments/mandelclaude-pertubation/histogram.frag.glsl',
 );
-const HISTOGRAM_RESET_FRAGMENT = readShader(
+const HISTOGRAM_RESET_FRAGMENT = loadShader(
     '../src/experiments/mandelclaude-pertubation/histogramReset.glsl',
 );
-const CDF_FRAGMENT = readShader('../src/experiments/mandelclaude-pertubation/cdf.glsl');
-const COLORIZE_FRAGMENT = readShader('../src/experiments/mandelclaude-pertubation/colorize.glsl');
+const CDF_FRAGMENT = loadShader('../src/experiments/mandelclaude-pertubation/cdf.glsl');
+const COLORIZE_FRAGMENT = loadShader('../src/experiments/mandelclaude-pertubation/colorize.glsl');
 
 interface OrbitUpload {
     readonly texels: readonly number[];
@@ -96,7 +96,7 @@ interface ColorizeRenderArgs {
     readonly maxIterations: number;
     /** RGBA32F texels uploaded as the field instead of rendering the fractal. */
     readonly syntheticField: readonly number[] | null;
-    readonly bins: number;
+    readonly binCount: number;
 }
 
 interface ColorizeRenderResult {
@@ -166,7 +166,10 @@ function renderColorizeInBrowser(args: ColorizeRenderArgs): ColorizeRenderResult
     const cdfShader = compileShader(gl.FRAGMENT_SHADER, args.cdfSource);
     const colorizeShader = compileShader(gl.FRAGMENT_SHADER, args.colorizeSource);
 
-    function buildProgram(fragment: WebGLShader, vertex: WebGLShader = vertexShader): WebGLProgram {
+    function createProgram(
+        fragment: WebGLShader,
+        vertex: WebGLShader = vertexShader,
+    ): WebGLProgram {
         const program = gl.createProgram();
         if (program === null) {
             throw new Error('createProgram failed.');
@@ -180,14 +183,14 @@ function renderColorizeInBrowser(args: ColorizeRenderArgs): ColorizeRenderResult
         }
         return program;
     }
-    const mandelbrotProgram = buildProgram(mandelbrotShader);
-    const rangeProgram = buildProgram(rangeShader);
-    const rangeResetProgram = buildProgram(rangeResetShader);
-    const rangeScatterProgram = buildProgram(rangeScatterFragment, rangeScatterVertex);
-    const histogramProgram = buildProgram(histogramFragment, histogramVertex);
-    const histogramResetProgram = buildProgram(histogramResetShader);
-    const cdfProgram = buildProgram(cdfShader);
-    const colorizeProgram = buildProgram(colorizeShader);
+    const mandelbrotProgram = createProgram(mandelbrotShader);
+    const rangeProgram = createProgram(rangeShader);
+    const rangeResetProgram = createProgram(rangeResetShader);
+    const rangeScatterProgram = createProgram(rangeScatterFragment, rangeScatterVertex);
+    const histogramProgram = createProgram(histogramFragment, histogramVertex);
+    const histogramResetProgram = createProgram(histogramResetShader);
+    const cdfProgram = createProgram(cdfShader);
+    const colorizeProgram = createProgram(colorizeShader);
 
     const vertexArray = gl.createVertexArray();
     const vertexBuffer = gl.createBuffer();
@@ -202,7 +205,7 @@ function renderColorizeInBrowser(args: ColorizeRenderArgs): ColorizeRenderResult
         width: number,
         height: number,
         uploadType: number,
-        data: Float32Array | null,
+        texels: Float32Array | null,
     ): WebGLTexture {
         const texture = gl.createTexture();
         gl.bindTexture(gl.TEXTURE_2D, texture);
@@ -219,7 +222,7 @@ function renderColorizeInBrowser(args: ColorizeRenderArgs): ColorizeRenderResult
             0,
             gl.RGBA,
             uploadType,
-            data,
+            texels,
         );
         return texture;
     }
@@ -381,18 +384,18 @@ function renderColorizeInBrowser(args: ColorizeRenderArgs): ColorizeRenderResult
 
     // Histogram: one additive point per exterior field texel, followed by the
     // production prefix-sum CDF into the RGBA16F resource.
-    const histogramTexture = createFloatTexture(gl.RGBA32F, args.bins, 1, gl.FLOAT, null);
+    const histogramTexture = createFloatTexture(gl.RGBA32F, args.binCount, 1, gl.FLOAT, null);
     renderToTexture(
         histogramResetProgram,
         histogramTexture,
-        args.bins,
+        args.binCount,
         1,
         'RGBA32F histogram reset',
     );
     gl.useProgram(histogramProgram);
     setSampler(histogramProgram, 'uField', 0);
     setSampler(histogramProgram, 'uRange', 1);
-    setVec2(histogramProgram, 'uTargetResolution', args.bins, 1);
+    setVec2(histogramProgram, 'uTargetResolution', args.binCount, 1);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, fieldTexture);
     gl.activeTexture(gl.TEXTURE1);
@@ -403,23 +406,23 @@ function renderColorizeInBrowser(args: ColorizeRenderArgs): ColorizeRenderResult
     renderPointsToTexture(
         histogramProgram,
         histogramTexture,
-        args.bins,
+        args.binCount,
         1,
         'RGBA32F histogram',
         args.fieldWidth * args.fieldHeight,
     );
     gl.disable(gl.BLEND);
 
-    const cdfTexture = createFloatTexture(gl.RGBA16F, args.bins, 1, gl.HALF_FLOAT, null);
+    const cdfTexture = createFloatTexture(gl.RGBA16F, args.binCount, 1, gl.HALF_FLOAT, null);
     gl.useProgram(cdfProgram);
     setSampler(cdfProgram, 'uHistogram', 0);
     setSampler(cdfProgram, 'uRange', 1);
-    setVec2(cdfProgram, 'uTargetResolution', args.bins, 1);
+    setVec2(cdfProgram, 'uTargetResolution', args.binCount, 1);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, histogramTexture);
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_2D, rangeTexture);
-    renderToTexture(cdfProgram, cdfTexture, args.bins, 1, 'RGBA16F cdf');
+    renderToTexture(cdfProgram, cdfTexture, args.binCount, 1, 'RGBA16F cdf');
 
     // Final image: the production colorize pass on the visible canvas.
     gl.viewport(0, 0, args.fieldWidth, args.fieldHeight);
@@ -505,43 +508,48 @@ function computeCpuStatistics(
     width: number,
     height: number,
 ): CpuStatistics {
-    const sampled: number[] = [];
+    const exteriorCounts: number[] = [];
     for (let pixel = 0; pixel < width * height; pixel += 1) {
         const count = fieldPixels[4 * pixel];
         if (count !== undefined && count >= 0) {
-            sampled.push(count);
+            exteriorCounts.push(count);
         }
     }
 
-    let mn = Number.POSITIVE_INFINITY;
-    let mx = Number.NEGATIVE_INFINITY;
-    for (const s of sampled) {
-        mn = Math.min(mn, s);
-        mx = Math.max(mx, s);
+    let minCount = Number.POSITIVE_INFINITY;
+    let maxCount = Number.NEGATIVE_INFINITY;
+    for (const count of exteriorCounts) {
+        minCount = Math.min(minCount, count);
+        maxCount = Math.max(maxCount, count);
     }
-    if (sampled.length === 0) {
-        mn = 0;
-        mx = 1;
+    if (exteriorCounts.length === 0) {
+        minCount = 0;
+        maxCount = 1;
     }
 
-    const span = mx - mn;
+    const span = maxCount - minCount;
     const cdf: number[] = [];
-    for (let bin = 0; bin < CDF_BINS; bin += 1) {
-        if (!(span > 0) || !Number.isFinite(mn) || !Number.isFinite(mx) || sampled.length === 0) {
+    for (let bin = 0; bin < CDF_BIN_COUNT; bin += 1) {
+        if (
+            !(span > 0) ||
+            !Number.isFinite(minCount) ||
+            !Number.isFinite(maxCount) ||
+            exteriorCounts.length === 0
+        ) {
             cdf.push(0);
             continue;
         }
-        const threshold = mn + ((bin + 1) / CDF_BINS) * span;
+        const threshold = minCount + ((bin + 1) / CDF_BIN_COUNT) * span;
         let below = 0;
-        for (const s of sampled) {
-            if (s <= threshold) {
+        for (const count of exteriorCounts) {
+            if (count <= threshold) {
                 below += 1;
             }
         }
-        cdf.push(below / sampled.length);
+        cdf.push(below / exteriorCounts.length);
     }
 
-    return { range: [mn, mx], cdf, exteriorCount: sampled.length };
+    return { range: [minCount, maxCount], cdf, exteriorCount: exteriorCounts.length };
 }
 
 /** Independent CPU port of the colorize shader's palette (same 6.28318 literal). */
@@ -564,14 +572,14 @@ function cpuCdfAt(s: number, stats: CpuStatistics): number {
         if (index < 0) {
             return 0;
         }
-        const value = stats.cdf[Math.min(index, CDF_BINS - 1)];
+        const value = stats.cdf[Math.min(index, CDF_BIN_COUNT - 1)];
         if (value === undefined) {
             throw new Error(`CDF bin ${index} is missing.`);
         }
         return value;
     };
     const u = Math.min(1, Math.max(0, (s - mn) / span));
-    const x = u * CDF_BINS - 1;
+    const x = u * CDF_BIN_COUNT - 1;
     const i = Math.floor(x);
     const lower = at(i);
     return lower + (at(i + 1) - lower) * (x - i);
@@ -591,20 +599,20 @@ function expectedColorizeBytes(
         return [INTERIOR_BYTES[0], INTERIOR_BYTES[1], INTERIOR_BYTES[2]];
     }
     const h = cpuCdfAt(count, stats);
-    const base = palette(h * PALETTE_CYCLES);
+    const baseColor = palette(h * PALETTE_CYCLES);
     const glowPalette = palette(h * PALETTE_CYCLES + 0.15);
     const edge = Math.sqrt(Math.min(1, Math.max(0, distPx / EDGE_WIDTH_PX)));
     const glowScale = GLOW * Math.exp(-distPx / 30) * 0.35;
     return [
-        toByte(base[0] * edge + glowScale * glowPalette[0]),
-        toByte(base[1] * edge + glowScale * glowPalette[1]),
-        toByte(base[2] * edge + glowScale * glowPalette[2]),
+        toByte(baseColor[0] * edge + glowScale * glowPalette[0]),
+        toByte(baseColor[1] * edge + glowScale * glowPalette[1]),
+        toByte(baseColor[2] * edge + glowScale * glowPalette[2]),
     ];
 }
 
 interface ColorComparison {
     readonly mismatchCount: number;
-    readonly maxChannelDiff: number;
+    readonly maxChannelDiffBytes: number;
 }
 
 /** Compares every canvas byte against the independent CPU colorize reference. */
@@ -615,7 +623,7 @@ function compareWithCpuReference(
 ): ColorComparison {
     const stats = computeCpuStatistics(result.fieldPixels, width, height);
     let mismatchCount = 0;
-    let maxChannelDiff = 0;
+    let maxChannelDiffBytes = 0;
     for (let pixel = 0; pixel < width * height; pixel += 1) {
         const count = result.fieldPixels[4 * pixel];
         const distPx = result.fieldPixels[4 * pixel + 1];
@@ -628,14 +636,26 @@ function compareWithCpuReference(
             if (actual === undefined) {
                 throw new Error(`Color byte is missing at pixel ${pixel}.`);
             }
-            const diff = Math.abs(actual - want);
-            maxChannelDiff = Math.max(maxChannelDiff, diff);
-            if (diff > COLOR_TOLERANCE) {
+            const diffBytes = Math.abs(actual - want);
+            maxChannelDiffBytes = Math.max(maxChannelDiffBytes, diffBytes);
+            if (diffBytes > COLOR_TOLERANCE_BYTES) {
                 mismatchCount += 1;
             }
         }
     }
-    return { mismatchCount, maxChannelDiff };
+    return { mismatchCount, maxChannelDiffBytes };
+}
+
+/** Reads one RGBA8 pixel, throwing on a truncated readback. */
+function rgbaBytesAt(pixels: readonly number[], pixel: number): [number, number, number, number] {
+    const r = pixels[4 * pixel];
+    const g = pixels[4 * pixel + 1];
+    const b = pixels[4 * pixel + 2];
+    const a = pixels[4 * pixel + 3];
+    if (r === undefined || g === undefined || b === undefined || a === undefined) {
+        throw new Error(`Color pixel ${pixel} is incomplete.`);
+    }
+    return [r, g, b, a];
 }
 
 function buildColorizeRenderArgs(overrides: {
@@ -672,7 +692,7 @@ function buildColorizeRenderArgs(overrides: {
         viewZoom,
         maxIterations,
         syntheticField: overrides.syntheticField,
-        bins: CDF_BINS,
+        binCount: CDF_BIN_COUNT,
     };
 }
 
@@ -702,14 +722,8 @@ async function expectColorizedFractal(
     let interiorCount = 0;
     let darkInteriorCount = 0;
     for (let pixel = 0; pixel < size * size; pixel += 1) {
-        const r = result.colorPixels[4 * pixel];
-        const g = result.colorPixels[4 * pixel + 1];
-        const b = result.colorPixels[4 * pixel + 2];
-        const a = result.colorPixels[4 * pixel + 3];
+        const [r, g, b, a] = rgbaBytesAt(result.colorPixels, pixel);
         const count = result.fieldPixels[4 * pixel];
-        if (r === undefined || g === undefined || b === undefined || a === undefined) {
-            continue;
-        }
         distinctColors.add((r << 24) | (g << 16) | (b << 8) | a);
         if (count !== undefined && count < 0) {
             interiorCount += 1;
@@ -724,7 +738,7 @@ async function expectColorizedFractal(
     }
     console.log(
         `[#63 ${label}] range=[${stats.range[0]}, ${stats.range[1]}] ` +
-            `exterior=${stats.exteriorCount} maxChannelDiff=${comparison.maxChannelDiff} ` +
+            `exterior=${stats.exteriorCount} maxChannelDiffBytes=${comparison.maxChannelDiffBytes} ` +
             `distinctColors=${distinctColors.size} interior=${(interiorCount / (size * size)).toFixed(4)}`,
     );
 
@@ -821,13 +835,7 @@ test.describe('colorize pass: histogram coloring and edge shading (#63)', () => 
         expect(comparison.mismatchCount, 'degenerate range colors diverge').toBe(0);
         const distinctColors = new Set<number>();
         for (let pixel = 0; pixel < 64 * 64; pixel += 1) {
-            const r = result.colorPixels[4 * pixel];
-            const g = result.colorPixels[4 * pixel + 1];
-            const b = result.colorPixels[4 * pixel + 2];
-            const a = result.colorPixels[4 * pixel + 3];
-            if (r === undefined || g === undefined || b === undefined || a === undefined) {
-                continue;
-            }
+            const [r, g, b, a] = rgbaBytesAt(result.colorPixels, pixel);
             distinctColors.add((r << 24) | (g << 16) | (b << 8) | a);
         }
         expect(distinctColors.size, 'uniform field should give one uniform color').toBe(1);
@@ -847,12 +855,7 @@ test.describe('colorize pass: histogram coloring and edge shading (#63)', () => 
 
         expect(result.glError, 'all-interior: unexpected GL error').toBe(0);
         for (let pixel = 0; pixel < 64 * 64; pixel += 1) {
-            const r = result.colorPixels[4 * pixel];
-            const g = result.colorPixels[4 * pixel + 1];
-            const b = result.colorPixels[4 * pixel + 2];
-            if (r === undefined || g === undefined || b === undefined) {
-                continue;
-            }
+            const [r, g, b] = rgbaBytesAt(result.colorPixels, pixel);
             expect(
                 Math.abs(r - INTERIOR_BYTES[0]) <= 1 &&
                     Math.abs(g - INTERIOR_BYTES[1]) <= 1 &&
