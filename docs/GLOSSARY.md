@@ -133,7 +133,7 @@ Replacement of an Engine with a new identity, fresh GPU resources, and a fresh p
 A contained canvas runtime failure that prevents further frames until explicit **Engine recovery** or disposal.
 
 **Engine recovery**:
-An explicit request to resume frame production after an **Engine fault**. A lost WebGL context instead requires a new Engine.
+An explicit request to resume frame production after an **Engine fault**. A lost WebGL context is not an Engine fault and instead triggers automatic **Engine recreation** when the context is restored.
 
 **Engine disposal**:
 The terminal Engine lifecycle state in which public operations have no effect.

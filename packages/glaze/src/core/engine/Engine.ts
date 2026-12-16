@@ -54,6 +54,8 @@ export interface EngineOptions {
      * the asynchronous channel that invoked the operation).
      */
     readonly onError?: (fault: GlazeFault) => void;
+    /** Notified once when the WebGL context is lost and scheduling pauses. */
+    readonly onContextLost?: () => void;
 }
 
 interface RectSnapshot {
@@ -145,6 +147,7 @@ export class Engine {
     private readonly frameListeners = new ListenerRegistry<(frame: FrameInfo) => void>();
     private readonly unsubscribes: (() => void)[] = [];
     private readonly onError?: (fault: GlazeFault) => void;
+    private readonly onContextLost?: () => void;
     private disposed = false;
     private faulted = false;
     private contextLost = false;
@@ -161,14 +164,24 @@ export class Engine {
     private geometryCheckHandle: number | null = null;
 
     constructor(options: EngineOptions) {
-        const { canvas, pipeline, uniforms, clock, view, pointer, frameUniforms, onError } =
-            options;
+        const {
+            canvas,
+            pipeline,
+            uniforms,
+            clock,
+            view,
+            pointer,
+            frameUniforms,
+            onError,
+            onContextLost,
+        } = options;
 
         this.canvas = canvas;
         this.view = view;
         this.pointer = pointer;
         this.frameUniforms = frameUniforms;
         this.onError = onError;
+        this.onContextLost = onContextLost;
 
         let phase: GlazeFaultPhase = 'construction';
         let inputManager: InputManager | null = null;
@@ -240,17 +253,19 @@ export class Engine {
         }
     }
 
-    private enterContextLossFault(): void {
+    private enterContextLost(): void {
         if (this.disposed || this.contextLost) {
             return;
         }
         this.contextLost = true;
-        this.enterFault('context-loss', new Error('WebGL context lost.'));
+        this.scheduler.stop();
+        this.endActivePointerStroke();
+        this.onContextLost?.();
     }
 
     private readonly handleContextLost = (event: Event): void => {
         event.preventDefault();
-        this.enterContextLossFault();
+        this.enterContextLost();
     };
 
     start(): void {
@@ -269,9 +284,9 @@ export class Engine {
         if (this.disposed || this.faulted || this.contextLost) {
             return;
         }
-        // A lost context exposes a 0x0 buffer before its event arrives; report the real fault once.
+        // A lost context exposes a 0x0 buffer before its event arrives; pause instead of faulting resize.
         if (this.canvas.getContext('webgl2')?.isContextLost()) {
-            this.enterContextLossFault();
+            this.enterContextLost();
             return;
         }
         try {
@@ -430,7 +445,7 @@ export class Engine {
 
     /** Rearm initialization passes without resetting controllers or presentation history. */
     resetPipeline(): void {
-        if (this.disposed) {
+        if (this.disposed || this.contextLost) {
             return;
         }
         this.runtime.reset();
@@ -444,7 +459,7 @@ export class Engine {
     };
 
     uploadResource(id: string, data: Float32Array, width: number, height: number): void {
-        if (this.disposed) {
+        if (this.disposed || this.contextLost) {
             return;
         }
         this.runtime.uploadResource(id, data, width, height);

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { act, cleanup, render, screen } from '@testing-library/react';
-import { Component, StrictMode, useLayoutEffect } from 'react';
+import { Component, StrictMode, useEffect, useLayoutEffect } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
@@ -439,46 +439,70 @@ describe('GlazeCanvas', () => {
         expect(pointer.pressed).toBe(false);
     });
 
-    it('contains context loss and recovers only through a canvas remount', () => {
+    it('pauses on context loss and recreates the Engine on webglcontextrestored while preserving controllers', () => {
         vi.stubGlobal('devicePixelRatio', 1);
         const frames = installAnimationFrames();
         installCanvas(createMockWebGl2().gl);
         const onError = vi.fn<(error: Error) => void>();
+        const view = new View({ center: { x: 2, y: -3 }, zoom: 4 });
+        const uniforms = new Uniforms({ uGain: 0.75 });
+        const clock = new Clock({ paused: false });
+        const pointer = new Pointer();
+        pointer.move({ x: 10, y: 20 });
+
         let publishedEngine: Engine | null = null;
+        const onEngineEffect = vi.fn<(engine: Engine) => void>();
+        function ConsumerEffect() {
+            const engine = useEngine();
+            useEffect(() => {
+                if (engine) {
+                    onEngineEffect(engine);
+                }
+            }, [engine]);
+            return null;
+        }
         const captureEngine = (engine: Engine | null) => (publishedEngine = engine);
-        const canvas = (key: number) => (
-            <GlazeProvider clock={null}>
-                <GlazeCanvas key={key} pipeline={EMPTY_PIPELINE} onError={onError} />
+        const { container } = render(
+            <GlazeProvider clock={clock} view={view} uniforms={uniforms} pointer={pointer}>
+                <GlazeCanvas pipeline={EMPTY_PIPELINE} onError={onError} />
                 <EngineReadout onEngine={captureEngine} />
-            </GlazeProvider>
+                <ConsumerEffect />
+            </GlazeProvider>,
         );
-        const { container, rerender } = render(canvas(1));
         const firstEngine = requireEngine(publishedEngine);
         const firstCanvas = container.querySelector('canvas');
         const firstFrame = vi.fn<(frame: FrameInfo) => void>();
         firstEngine.subscribeFrame(firstFrame);
         frames.runNext(0);
         expect(firstFrame.mock.calls[0]?.[0]).toMatchObject({ frameIndex: 0 });
+        expect(onEngineEffect).toHaveBeenCalledOnce();
+        expect(onEngineEffect).toHaveBeenLastCalledWith(firstEngine);
 
+        const loss = new Event('webglcontextlost', { cancelable: true });
         act(() => {
-            firstCanvas?.dispatchEvent(new Event('webglcontextlost', { cancelable: true }));
+            firstCanvas?.dispatchEvent(loss);
         });
-        expect(onError).toHaveBeenCalledOnce();
-        expect(onError.mock.calls[0]?.[0]).toMatchObject({ phase: 'context-loss' });
+        expect(loss.defaultPrevented).toBe(true);
+        expect(onError).not.toHaveBeenCalled();
         expect(publishedEngine).toBeNull();
         expect(screen.getByText('idle')).toBeTruthy();
         expect(frames.pendingCallbackCount).toBe(0);
+        expect(container.querySelector('canvas')).toBe(firstCanvas);
 
         act(() => {
             firstCanvas?.dispatchEvent(new Event('webglcontextrestored'));
         });
-        expect(publishedEngine).toBeNull();
-        expect(onError).toHaveBeenCalledOnce();
-
-        rerender(canvas(2));
         const replacementEngine = requireEngine(publishedEngine);
         expect(replacementEngine).not.toBe(firstEngine);
-        expect(container.querySelector('canvas')).not.toBe(firstCanvas);
+        expect(container.querySelector('canvas')).toBe(firstCanvas);
+        expect(onError).not.toHaveBeenCalled();
+        expect(onEngineEffect).toHaveBeenCalledTimes(2);
+        expect(onEngineEffect).toHaveBeenLastCalledWith(replacementEngine);
+        expect(view.center).toEqual({ x: 2, y: -3 });
+        expect(view.zoom).toBe(4);
+        expect(uniforms.get('uGain')).toBe(0.75);
+        expect(pointer.position).toEqual({ x: 10, y: 20 });
+
         const replacementFrame = vi.fn<(frame: FrameInfo) => void>();
         replacementEngine.subscribeFrame(replacementFrame);
         frames.runNext(16);
@@ -600,23 +624,30 @@ describe('GlazeCanvas fault routing (#23)', () => {
         consoleError.mockRestore();
     });
 
-    it('reports a lost context instead of its secondary zero-buffer resize fault', () => {
+    it('pauses without a secondary zero-buffer resize fault or ErrorBoundary crash when context is lost', () => {
         vi.stubGlobal('devicePixelRatio', 1);
         installAnimationFrames();
         const mock = createMockWebGl2();
         const canvasHarness = installCanvas(mock.gl);
-        const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+        let publishedEngine: Engine | null = null;
         render(
             <ErrorBoundary>
-                <Harness
-                    showCanvas
-                    pipeline={{
-                        resources: [{ id: 'field', canvasMatched: true, wrap: 'clamp' }],
-                        passes: [],
-                    }}
-                />
+                <GlazeProvider clock={null}>
+                    <GlazeCanvas
+                        pipeline={{
+                            resources: [{ id: 'field', canvasMatched: true, wrap: 'clamp' }],
+                            passes: [],
+                        }}
+                    />
+                    <EngineReadout
+                        onEngine={(engine) => {
+                            publishedEngine = engine;
+                        }}
+                    />
+                </GlazeProvider>
             </ErrorBoundary>,
         );
+        expect(publishedEngine).not.toBeNull();
         Object.assign(mock.gl, {
             drawingBufferWidth: 0,
             drawingBufferHeight: 0,
@@ -625,29 +656,36 @@ describe('GlazeCanvas fault routing (#23)', () => {
 
         act(() => canvasHarness.triggerResize());
 
-        expect(screen.getByText('WebGL context lost.')).toBeTruthy();
+        expect(publishedEngine).toBeNull();
         expect(screen.queryByText(/positive drawing buffer/iu)).toBeNull();
-        consoleError.mockRestore();
+        expect(screen.queryByText('WebGL context lost.')).toBeNull();
     });
 
-    it('routes a context-loss event to the nearest error boundary', () => {
+    it('pauses on context loss without throwing into the nearest error boundary and recovers on restore', () => {
         vi.stubGlobal('devicePixelRatio', 1);
-        installAnimationFrames();
+        const frames = installAnimationFrames();
         installCanvas(createMockWebGl2().gl);
-        const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
         const { container } = render(
             <ErrorBoundary>
                 <Harness showCanvas />
             </ErrorBoundary>,
         );
         const canvas = container.querySelector('canvas');
+        expect(canvas).not.toBeNull();
 
         act(() => {
             canvas?.dispatchEvent(new Event('webglcontextlost', { cancelable: true }));
         });
 
-        expect(screen.getByText('WebGL context lost.')).toBeTruthy();
-        consoleError.mockRestore();
+        expect(screen.queryByText('WebGL context lost.')).toBeNull();
+        expect(container.querySelector('canvas')).toBe(canvas);
+        expect(frames.pendingCallbackCount).toBe(0);
+
+        act(() => {
+            canvas?.dispatchEvent(new Event('webglcontextrestored'));
+        });
+
+        expect(frames.pendingCallbackCount).toBeGreaterThan(0);
     });
 
     it('routes a frame fault to the latest onError handler with phase frame', () => {

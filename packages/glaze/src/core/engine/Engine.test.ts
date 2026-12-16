@@ -825,10 +825,11 @@ describe('Engine fault contract (#23)', () => {
         expect(mock.calls.some((c) => c.method === 'deleteVertexArray')).toBe(true);
     });
 
-    it('reports context loss once, then refuses invalidate/start recovery', () => {
+    it('pauses on context loss and notifies onContextLost once without reporting a fault', () => {
         const frames = installAnimationFrames();
         const onError = vi.fn<(error: Error) => void>();
-        const { canvas, engine } = createTestEngine({ onError });
+        const onContextLost = vi.fn<() => void>();
+        const { canvas, engine } = createTestEngine({ onError, onContextLost });
         const listener = vi.fn<(frame: FrameInfo) => void>();
         engine.subscribeFrame(listener);
         engine.start();
@@ -837,13 +838,13 @@ describe('Engine fault contract (#23)', () => {
         const loss = new Event('webglcontextlost', { cancelable: true });
         canvas.dispatchEvent(loss);
         expect(loss.defaultPrevented).toBe(true);
-        expect(onError).toHaveBeenCalledOnce();
-        expect(onError.mock.calls[0]?.[0]).toMatchObject({ phase: 'context-loss' });
+        expect(onError).not.toHaveBeenCalled();
+        expect(onContextLost).toHaveBeenCalledOnce();
         engine.invalidate();
         engine.start();
         expect(frames.pendingCallbackCount).toBe(0);
         canvas.dispatchEvent(new Event('webglcontextlost', { cancelable: true }));
-        expect(onError).toHaveBeenCalledOnce();
+        expect(onContextLost).toHaveBeenCalledOnce();
         engine.dispose();
     });
 

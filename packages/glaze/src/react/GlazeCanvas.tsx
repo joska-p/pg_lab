@@ -8,35 +8,6 @@ import type { GlazeCanvasProps } from './types.ts';
 
 const canvasOwners = new WeakMap<EngineStore, symbol>();
 
-function reportContextLoss(
-    fault: GlazeFault,
-    handler: ((fault: GlazeFault) => void) | undefined,
-    cleanup: () => Error[],
-): void {
-    let pending: unknown;
-    try {
-        if (!handler) {
-            throw fault;
-        }
-        handler(fault);
-    } catch (error) {
-        pending = error;
-    }
-    const cleanupErrors = cleanup();
-    if (pending !== undefined) {
-        if (cleanupErrors.length > 0) {
-            throw new AggregateError(
-                [toError(pending), ...cleanupErrors],
-                'Context-loss reporting and cleanup failed.',
-            );
-        }
-        throw toError(pending);
-    }
-    if (cleanupErrors.length > 0) {
-        throw new AggregateError(cleanupErrors, 'Context-loss cleanup failed.');
-    }
-}
-
 /**
  * Thin React adapter over `Engine`. Controllers come from `<GlazeProvider>`; the canvas owns its
  * `Engine` instance and publishes it to the provider's store so controls can read it via
@@ -73,88 +44,136 @@ export function GlazeCanvas(props: GlazeCanvasProps) {
         const owner = Symbol('GlazeCanvas');
         canvasOwners.set(engineStore, owner);
 
-        let cleanupCanvas: ((releaseOwner?: boolean) => Error[]) | null = null;
-        let engine: Engine;
-        try {
-            engine = new Engine({
-                canvas,
-                pipeline,
-                uniforms,
-                clock,
-                view,
-                pointer,
-                frameUniforms: (context) => frameUniformsRef.current?.(context),
-                onError: (fault) => {
-                    const handler = onErrorRef.current ?? setUnhandledFault;
-                    if (fault.phase !== 'context-loss') {
-                        handler(fault);
-                        return;
-                    }
+        let disposed = false;
+        let activeCleanup: ((releaseOwner?: boolean) => Error[]) | null = null;
 
-                    reportContextLoss(fault, handler, () => cleanupCanvas?.(false) ?? []);
-                },
-            });
-        } catch (error) {
-            canvasOwners.delete(engineStore);
-            const fault =
-                error instanceof GlazeFault
-                    ? error
-                    : new GlazeFault('construction', toError(error));
+        const reportError = (fault: GlazeFault, isAsync: boolean): void => {
             if (onErrorRef.current) {
                 onErrorRef.current(fault);
-            } else {
-                throw fault;
+                return;
             }
-            return;
-        }
-
-        let resizeObserver: ResizeObserver | null = null;
-        const cleanup = (releaseOwner = true): Error[] => {
-            if (engineRef.current === engine) {
-                engineRef.current = null;
+            if (isAsync) {
+                setUnhandledFault(fault);
+                return;
             }
-            const errors: Error[] = [];
-            const attempt = (step: () => void): void => {
-                try {
-                    step();
-                } catch (error) {
-                    errors.push(toError(error));
-                }
-            };
-            attempt(() => engineStore.unpublish(engine));
-            attempt(() => resizeObserver?.disconnect());
-            attempt(() => engine.dispose());
-            if (releaseOwner && canvasOwners.get(engineStore) === owner) {
-                canvasOwners.delete(engineStore);
-            }
-            return errors;
+            throw fault;
         };
-        cleanupCanvas = cleanup;
 
-        try {
-            resizeObserver = new ResizeObserver(() => {
-                engine.resize();
-            });
-            resizeObserver.observe(canvas);
-            engine.start();
-            engineStore.publish(engine);
-            engineRef.current = engine;
-        } catch (error) {
-            const cleanupErrors = cleanup();
-            const fault = new GlazeFault('setup', error, [
-                ...flattenErrors(error).slice(1),
-                ...cleanupErrors,
-            ]);
-            if (onErrorRef.current) {
-                onErrorRef.current(fault);
-            } else {
-                throw fault;
+        const mountEngine = (isRestoration: boolean): boolean => {
+            if (disposed) {
+                return false;
             }
+            if (activeCleanup) {
+                const previousErrors = activeCleanup(false);
+                activeCleanup = null;
+                if (previousErrors.length > 0) {
+                    const pending: unknown =
+                        previousErrors.length === 1
+                            ? previousErrors[0]
+                            : new AggregateError(previousErrors, 'GlazeCanvas cleanup failed.');
+                    reportError(
+                        new GlazeFault('setup', toError(pending), flattenErrors(pending)),
+                        isRestoration,
+                    );
+                }
+            }
+
+            let engine: Engine;
+            try {
+                engine = new Engine({
+                    canvas,
+                    pipeline,
+                    uniforms,
+                    clock,
+                    view,
+                    pointer,
+                    frameUniforms: (context) => frameUniformsRef.current?.(context),
+                    onContextLost: () => {
+                        if (!disposed) {
+                            if (engineRef.current === engine) {
+                                engineRef.current = null;
+                            }
+                            engineStore.unpublish(engine);
+                        }
+                    },
+                    onError: (fault) => {
+                        const handler = onErrorRef.current ?? setUnhandledFault;
+                        handler(fault);
+                    },
+                });
+            } catch (error) {
+                if (!isRestoration && canvasOwners.get(engineStore) === owner) {
+                    canvasOwners.delete(engineStore);
+                }
+                const fault =
+                    error instanceof GlazeFault
+                        ? error
+                        : new GlazeFault('construction', toError(error));
+                reportError(fault, isRestoration);
+                return false;
+            }
+
+            let resizeObserver: ResizeObserver | null = null;
+            const cleanup = (releaseOwner = true): Error[] => {
+                if (engineRef.current === engine) {
+                    engineRef.current = null;
+                }
+                const errors: Error[] = [];
+                const attempt = (step: () => void): void => {
+                    try {
+                        step();
+                    } catch (error) {
+                        errors.push(toError(error));
+                    }
+                };
+                attempt(() => engineStore.unpublish(engine));
+                attempt(() => resizeObserver?.disconnect());
+                attempt(() => engine.dispose());
+                if (releaseOwner && canvasOwners.get(engineStore) === owner) {
+                    canvasOwners.delete(engineStore);
+                }
+                return errors;
+            };
+            activeCleanup = cleanup;
+
+            try {
+                resizeObserver = new ResizeObserver(() => {
+                    engine.resize();
+                });
+                resizeObserver.observe(canvas);
+                engine.start();
+                engineStore.publish(engine);
+                engineRef.current = engine;
+                return true;
+            } catch (error) {
+                const cleanupErrors = cleanup(!isRestoration);
+                activeCleanup = null;
+                const fault = new GlazeFault('setup', error, [
+                    ...flattenErrors(error).slice(1),
+                    ...cleanupErrors,
+                ]);
+                reportError(fault, isRestoration);
+                return false;
+            }
+        };
+
+        if (!mountEngine(false)) {
             return;
         }
+
+        const handleContextRestored = (): void => {
+            mountEngine(true);
+        };
+        canvas.addEventListener('webglcontextrestored', handleContextRestored);
 
         return () => {
-            const cleanupErrors = cleanup();
+            disposed = true;
+            canvas.removeEventListener('webglcontextrestored', handleContextRestored);
+            const cleanupErrors = activeCleanup?.(true) ?? [];
+            activeCleanup = null;
+            if (canvasOwners.get(engineStore) === owner) {
+                canvasOwners.delete(engineStore);
+            }
             if (cleanupErrors.length > 0) {
                 const pending: unknown =
                     cleanupErrors.length === 1
