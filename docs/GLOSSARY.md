@@ -124,16 +124,16 @@ The coordinator that decides when to produce a frame, on invalidation or when ti
 A `GlazeCanvas`'s exclusive ownership of one Engine and its lifecycle. A `GlazeProvider` supports at most one canvas owner.
 
 **Engine availability**:
-Whether the provider's store currently holds a fully set up Engine; the state observed by `useEngine`, distinct from faulted, disposed, or being replaced.
+Whether the store holds the mounted canvas's Engine, including while the WebGL context is lost (frame production paused); the state observed by `useEngine`, distinct from faulted, disposed, or being replaced.
 
 **Engine recreation**:
-Replacement of an Engine with a new identity, fresh GPU resources, and a fresh presentation history; external **Controllers** survive only when their identities are retained.
+Replacement of an Engine with a new identity, fresh GPU resources, and a fresh presentation history; external **Controllers** survive only when their identities are retained. Triggered by a pipeline change or a full remount, never by context restoration.
 
 **Engine fault**:
 A contained canvas runtime failure that prevents further frames until explicit **Engine recovery** or disposal.
 
 **Engine recovery**:
-An explicit request to resume frame production after an **Engine fault**. A lost WebGL context is not an Engine fault and instead triggers automatic **Engine recreation** when the context is restored.
+An explicit request to resume frame production after an **Engine fault**. A lost WebGL context is not an Engine fault: frame production pauses and the Engine rebuilds its GPU state internally on restoration, identity preserved.
 
 **Engine disposal**:
 The terminal Engine lifecycle state in which public operations have no effect.
