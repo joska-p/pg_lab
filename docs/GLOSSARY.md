@@ -138,6 +138,21 @@ An explicit request to resume frame production after an **Engine fault**. A lost
 **Engine disposal**:
 The terminal Engine lifecycle state in which public operations have no effect.
 
+**Glaze fault**:
+The single normalized failure type for canvas-owned operations, carrying the lifecycle **Fault phase** of the failing operation, the original cause, and any aggregated listener or cleanup failures.
+
+**Fault phase**:
+Which lifecycle operation failed: `construction`, `setup`, `resize`, `frame`, or `context-loss`. Restoration failure (rebuilding GPU state after context restoration) is the only `context-loss` failure; a lost WebGL context itself is not a **Glaze fault**.
+
+**Fault containment**:
+The guarantee that a reported **Glaze fault** is delivered to exactly one observation point — the consumer's `onError` when provided, otherwise re-thrown at render to the nearest error boundary — and that a frame fault stops frame production without advancing the frame counter.
+
+**Context-loss episode**:
+The span between losing the WebGL context and its restoration. Not a failure: the Engine stays published, frame production pauses, and consumers observe the span through context-loss callbacks rather than faults.
+
+**Cleanup fault**:
+A **Glaze fault** carrying aggregated disposal failures. At unmount its only possible terminals are the consumer's `onError` or a development-mode log: throwing from a cleanup has no observable recipient.
+
 **Invalidate**:
 To mark that a new frame should be produced.
 
