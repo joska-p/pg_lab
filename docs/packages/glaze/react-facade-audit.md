@@ -1,5 +1,8 @@
 # Glaze React facade audit
 
+> **Superseded by** [`react-facade-spec.md`](./react-facade-spec.md) for decisions and remediation:
+> this audit stays as the analysis material (findings F1–F5, D1–D4) the spec was built from.
+
 Audit of `packages/glaze/src/react/` along two axes — GL context-loss handling and developer
 experience — conducted 2026-12-17 against the working tree. Input material for the wayfinder map;
 findings are referenced as **F1–F5** (context loss) and **D1–D4** (DX) by the map's tickets.
