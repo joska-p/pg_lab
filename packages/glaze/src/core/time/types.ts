@@ -20,11 +20,10 @@ export interface FrameSchedulerOptions {
     onFrame: (frame: FrameInfo) => void;
     /**
      * Receives scheduling failures detected before a frame can be delivered (a non-finite RAF
-     * timestamp), as a `frame`-phase {@link GlazeFault}. Without this handler the fault propagates
-     * out of the animation-frame callback; with one, delivery stops and polling does not resume
-     * until the consumer restarts scheduling (#19/#23).
+     * timestamp), as a `frame`-phase {@link GlazeFault}. The Engine always supplies one; delivery
+     * stops and polling does not resume until the consumer restarts scheduling (#19/#23).
      */
-    onFault?: (fault: GlazeFault) => void;
+    onFault: (fault: GlazeFault) => void;
     requestFrame?: (callback: FrameRequestCallback) => number;
     cancelFrame?: (handle: number) => void;
 }

@@ -19,6 +19,15 @@ function createCleanupFault(errors: readonly Error[]): GlazeFault | null {
     return new GlazeFault('cleanup', first, errors.slice(1));
 }
 
+/** DEV diagnostics alongside the official observation channel (C14, ADR 0004). */
+function logFaultInDev(fault: GlazeFault): void {
+    if (!import.meta.env.DEV) {
+        return;
+    }
+
+    console.error(`GlazeCanvas ${fault.phase} fault.`, ...fault.errors);
+}
+
 /** Rewraps a restore-time failure as the `'context-loss'` fault (I3). */
 function toContextLossFault(error: unknown): GlazeFault {
     if (error instanceof GlazeFault) {
@@ -95,13 +104,14 @@ export function GlazeCanvas(props: GlazeCanvasProps) {
         };
 
         const reportFault = (fault: GlazeFault): void => {
+            logFaultInDev(fault);
             const handler = onErrorRef.current ?? setUnhandledFault;
 
             handler(fault);
         };
 
         // A throw out of an effect cleanup has no observable recipient (C13): a cleanup fault ends
-        // in `onError` when provided, else a DEV log, and never throws.
+        // in `onError` when provided, else the DEV log, and never throws.
         const reportCleanupFault = (errors: readonly Error[]): void => {
             const fault = createCleanupFault(errors);
 
@@ -109,25 +119,22 @@ export function GlazeCanvas(props: GlazeCanvasProps) {
                 return;
             }
 
+            logFaultInDev(fault);
             const handler = onErrorRef.current;
 
-            if (handler) {
-                try {
-                    handler(fault);
-                } catch (error) {
-                    if (import.meta.env.DEV) {
-                        console.error(
-                            'GlazeCanvas cleanup fault handler failed.',
-                            ...flattenErrors(error),
-                        );
-                    }
-                }
-
+            if (!handler) {
                 return;
             }
 
-            if (import.meta.env.DEV) {
-                console.error('GlazeCanvas disposal failed.', ...errors);
+            try {
+                handler(fault);
+            } catch (error) {
+                if (import.meta.env.DEV) {
+                    console.error(
+                        'GlazeCanvas cleanup fault handler failed.',
+                        ...flattenErrors(error),
+                    );
+                }
             }
         };
 

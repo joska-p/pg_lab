@@ -24,9 +24,24 @@ contains five focused cases:
 ## React facade
 
 A `GlazeProvider` owns the shared controllers and supports at most one `GlazeCanvas`. The canvas
-owns one Engine and recreates it only when the canvas remounts, the pipeline identity changes, or
-an active controller identity changes. After context loss, remount the canvas (for example with a
-new React `key`) to request a fresh Engine and WebGL context.
+owns one stable Engine for its lifetime: it is recreated only when the canvas remounts, the
+`pipeline` identity changes, or an active controller identity changes. A WebGL context loss pauses
+frame production and notifies `onContextLost`/`onContextRestored`; restoration rebuilds GPU state
+in place and keeps the same Engine published.
+
+Write uniforms declaratively from React with `useSyncUniforms(values)`, imperatively with
+`useUniforms().set(name, value)`, or read numeric values reactively with `useNumberUniform(name)`.
+`useSyncUniforms` pushes every key after each render; `Uniforms.set` compares numbers with `===`
+and tuples element-wise (different lengths and `NaN` count as changed), keeps the old reference for
+equal values, and skips storage and notification. Keys absent from `values` are never removed, and
+uniform updates never fault or affect context restoration.
+
+Every canvas-owned fault is observed exactly once: through `onError` when provided, otherwise
+parked and rethrown at render to the nearest error boundary. A DEV build also logs the fault chain
+(phase and errors). Cleanup faults terminate in `onError` or the DEV log and never throw. Errors
+from non-canvas subscriptions (input, uniforms, pointer, view, clock) are consumer subscription
+bugs reported to their caller, outside the fault contract; only frame listeners owned by the
+canvas join a fault episode.
 
 A supplied `GlazeCanvas` `style` replaces the default style entirely; it is not merged. The
 default style is full-size block with `touch-action: none`, so a supplied style that wants touch

@@ -103,7 +103,7 @@ function Harness({
     style,
 }: {
     showCanvas: boolean;
-    onError?: (error: Error) => void;
+    onError?: (fault: GlazeFault) => void;
     onEngine?: (engine: Engine | null) => void;
     frameUniforms?: () => { uRevision: number };
     pipeline?: PipelineDescription;
@@ -980,7 +980,64 @@ describe('GlazeCanvas fault routing (#23)', () => {
         expect(frames.pendingCallbackCount).toBeGreaterThan(0);
     });
 
-    it('terminates a cleanup fault in onError without throwing at unmount (C13)', () => {
+    it('observes a frame fault exactly once through onError without throwing out of RAF (C12/C14)', () => {
+        vi.stubGlobal('devicePixelRatio', 1);
+        const frames = installAnimationFrames();
+
+        installCanvas(createMockWebGl2().gl);
+        const onError = vi.fn<(fault: GlazeFault) => void>();
+        const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+        render(
+            <Harness
+                showCanvas
+                onError={onError}
+                frameUniforms={() => {
+                    throw new Error('frame-boom');
+                }}
+            />,
+        );
+
+        expect(() => frames.runNext(0)).not.toThrow();
+        expect(onError).toHaveBeenCalledOnce();
+        expect(onError.mock.calls[0]?.[0]).toMatchObject({ phase: 'frame' });
+        expect(consoleError).toHaveBeenCalledWith(
+            'GlazeCanvas frame fault.',
+            expect.objectContaining({ message: 'frame-boom' }),
+        );
+    });
+
+    it('parks a frame fault without onError and rethrows it at render to the error boundary (C12)', () => {
+        vi.stubGlobal('devicePixelRatio', 1);
+        const frames = installAnimationFrames();
+
+        installCanvas(createMockWebGl2().gl);
+        const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+        render(
+            <ErrorBoundary>
+                <Harness
+                    showCanvas
+                    frameUniforms={() => {
+                        throw new Error('frame-boom');
+                    }}
+                />
+            </ErrorBoundary>,
+        );
+
+        act(() => {
+            expect(() => frames.runNext(0)).not.toThrow();
+        });
+
+        expect(screen.getByText('frame-boom')).toBeTruthy();
+        expect(frames.pendingCallbackCount).toBe(0);
+        expect(consoleError).toHaveBeenCalledWith(
+            'GlazeCanvas frame fault.',
+            expect.objectContaining({ message: 'frame-boom' }),
+        );
+    });
+
+    it('terminates a cleanup fault in onError and the DEV log without throwing at unmount (C13/C14)', () => {
         vi.stubGlobal('devicePixelRatio', 1);
         installAnimationFrames();
         const mock = createMockWebGl2();
@@ -1002,7 +1059,10 @@ describe('GlazeCanvas fault routing (#23)', () => {
                 }),
             ],
         });
-        expect(consoleError).not.toHaveBeenCalled();
+        expect(consoleError).toHaveBeenCalledWith(
+            'GlazeCanvas cleanup fault.',
+            expect.objectContaining({ message: 'PipelineRuntime disposal failed.' }),
+        );
     });
 
     it('swallows a throwing cleanup fault handler so unmount never throws (C13)', () => {
@@ -1040,7 +1100,7 @@ describe('GlazeCanvas fault routing (#23)', () => {
         expect(() => unmount()).not.toThrow();
 
         expect(consoleError).toHaveBeenCalledWith(
-            'GlazeCanvas disposal failed.',
+            'GlazeCanvas cleanup fault.',
             expect.objectContaining({ message: 'PipelineRuntime disposal failed.' }),
         );
     });

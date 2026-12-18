@@ -1,14 +1,22 @@
 // @vitest-environment jsdom
 
 import { cleanup, render } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vite-plus/test';
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import { Uniforms } from '../core/pipeline/Uniforms.ts';
+import type { UniformValue } from '../core/pipeline/Uniforms.ts';
 import { Pointer } from '../core/pointer/Pointer.ts';
 import { Clock } from '../core/time/Clock.ts';
 import { View } from '../core/view/View.ts';
 import { GlazeProvider } from './GlazeProvider.tsx';
-import { useClock, useGlazeControllers, usePointer, useUniforms, useView } from './hooks.ts';
+import {
+    useClock,
+    useGlazeControllers,
+    usePointer,
+    useSyncUniforms,
+    useUniforms,
+    useView,
+} from './hooks.ts';
 import type { GlazeControllers } from './types.ts';
 
 function CaptureControllers({ onCapture }: { onCapture: (value: GlazeControllers) => void }) {
@@ -45,6 +53,19 @@ function UniformsProbe() {
     const uniforms = useUniforms();
 
     return <output>{String(uniforms.get('uValue'))}</output>;
+}
+
+function SyncUniformsProbe({
+    values,
+    onRender,
+}: {
+    values: Record<string, UniformValue>;
+    onRender?: () => void;
+}) {
+    onRender?.();
+    useSyncUniforms(values);
+
+    return null;
 }
 
 afterEach(() => {
@@ -183,5 +204,52 @@ describe('Glaze React hooks', () => {
         expect(() => render(<ControllersProbe />)).toThrow(
             /Glaze hooks must be called inside a <GlazeProvider>/u,
         );
+    });
+});
+
+describe('useSyncUniforms (C16)', () => {
+    it('pushes every key on first render and leaves absent keys untouched', () => {
+        const uniforms = new Uniforms({ uRetained: 9 });
+        const listener = vi.fn<() => void>();
+
+        uniforms.onChange(listener);
+        render(
+            <GlazeProvider uniforms={uniforms}>
+                <SyncUniformsProbe values={{ uValue: 2, uTuple: [1, 2] }} />
+            </GlazeProvider>,
+        );
+
+        expect(uniforms.get('uValue')).toBe(2);
+        expect(uniforms.get('uTuple')).toEqual([1, 2]);
+        expect(uniforms.get('uRetained')).toBe(9);
+        expect(listener).toHaveBeenCalledTimes(2);
+    });
+
+    it('skips redundant sets on equal fresh values, keeps the reference, and never re-renders', () => {
+        const uniforms = new Uniforms();
+        const listener = vi.fn<() => void>();
+        let renders = 0;
+        const probe = (values: Record<string, UniformValue>) => (
+            <GlazeProvider uniforms={uniforms}>
+                <SyncUniformsProbe values={values} onRender={() => (renders += 1)} />
+            </GlazeProvider>
+        );
+
+        const { rerender } = render(probe({ uValue: 2, uTuple: [1, 2] }));
+        const originalTuple = uniforms.get('uTuple');
+
+        uniforms.onChange(listener);
+        rerender(probe({ uValue: 2, uTuple: [1, 2] }));
+
+        expect(listener).not.toHaveBeenCalled();
+        expect(uniforms.get('uTuple')).toBe(originalTuple);
+        expect(renders).toBe(2);
+
+        rerender(probe({ uValue: 3, uTuple: [1, 2] }));
+
+        expect(listener).toHaveBeenCalledOnce();
+        expect(uniforms.get('uValue')).toBe(3);
+        expect(uniforms.get('uTuple')).toBe(originalTuple);
+        expect(renders).toBe(3);
     });
 });

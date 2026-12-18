@@ -139,13 +139,13 @@ An explicit request to resume frame production after an **Engine fault**. A lost
 The terminal Engine lifecycle state in which public operations have no effect.
 
 **Glaze fault**:
-The single normalized failure type for canvas-owned operations, carrying the lifecycle **Fault phase** of the failing operation, the original cause, and any aggregated listener or cleanup failures.
+The single normalized failure type for canvas-owned operations, carrying the lifecycle **Fault phase** of the failing operation, the original cause, and any aggregated listener or cleanup failures. Errors from non-canvas subscriptions (input, uniforms, pointer, view, clock) are consumer subscription bugs outside the fault contract; only canvas-owned frame listeners join a fault episode.
 
 **Fault phase**:
 Which lifecycle operation failed: `construction`, `setup`, `resize`, `frame`, `context-loss`, or `cleanup` (disposal failures). Restoration failure (rebuilding GPU state after context restoration) is the only `context-loss` failure; a lost WebGL context itself is not a **Glaze fault**.
 
 **Fault containment**:
-The guarantee that a reported **Glaze fault** is delivered to exactly one observation point — the consumer's `onError` when provided, otherwise re-thrown at render to the nearest error boundary — and that a frame fault stops frame production without advancing the frame counter.
+The guarantee that a reported **Glaze fault** is delivered to exactly one observation point — the consumer's `onError` when provided, otherwise re-thrown at render to the nearest error boundary — and that a frame fault stops frame production without advancing the frame counter. In development the facade also logs the fault chain alongside the official channel.
 
 **Context-loss episode**:
 The span between losing the WebGL context and its restoration. Not a failure: the Engine stays published, frame production pauses, and consumers observe the span through context-loss callbacks rather than faults.

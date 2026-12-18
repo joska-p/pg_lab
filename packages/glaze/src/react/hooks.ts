@@ -1,8 +1,8 @@
-import { createContext, useContext, useSyncExternalStore } from 'react';
+import { createContext, useContext, useEffect, useSyncExternalStore } from 'react';
 
 import type { Engine } from '../core/engine/Engine.ts';
 import type { EngineStore } from '../core/engine/EngineStore.ts';
-import type { Uniforms } from '../core/pipeline/Uniforms.ts';
+import type { Uniforms, UniformValue } from '../core/pipeline/Uniforms.ts';
 import type { Pointer } from '../core/pointer/Pointer.ts';
 import type { Clock } from '../core/time/Clock.ts';
 import type { View } from '../core/view/View.ts';
@@ -59,13 +59,39 @@ export function useClock(): Clock {
     return requireController(useGlazeControllers().clock, 'useClock');
 }
 
-/** @public */
+/**
+ * Shared uniform store. Imperative writes use `set` and reads use `get`; React state is synced
+ * declaratively with `useSyncUniforms` (no re-render) and reactive numeric display with
+ * `useNumberUniform` (the only uniform read that re-renders).
+ *
+ * @public
+ */
 export function useUniforms(): Uniforms {
     return useGlazeControllers().uniforms;
 }
 
 /**
- * Observe a numeric uniform without duplicating its mutable value in React state.
+ * Declarative one-way uniform write (render → instance): after every render, pushes every key in
+ * `values` through `Uniforms.set`, which skips equal values while keeping their old reference.
+ * First render included; keys absent from `values` are left untouched; never re-renders the
+ * caller.
+ *
+ * @public
+ */
+export function useSyncUniforms(values: Record<string, UniformValue>): void {
+    const uniforms = useUniforms();
+
+    // Intentionally dependency-less: `Uniforms.set` is the single equality filter (I10).
+    useEffect(() => {
+        for (const [name, value] of Object.entries(values)) {
+            uniforms.set(name, value);
+        }
+    });
+}
+
+/**
+ * Observe a numeric uniform without duplicating its mutable value in React state. This is the only
+ * reactive uniform read (no tuple counterpart until a consumer displays one).
  *
  * @public
  */

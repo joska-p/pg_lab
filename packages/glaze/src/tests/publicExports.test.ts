@@ -18,7 +18,7 @@ interface PublicModule {
 const PUBLIC_MODULES = [
     {
         path: 'core/errors.ts',
-        namedExports: ['GlazeFaultPhase', 'GlazeFault', 'toError', 'toGlazeFault', 'flattenErrors'],
+        namedExports: ['GlazeFaultPhase', 'GlazeFault', 'toError', 'flattenErrors'],
     },
     {
         path: 'core/engine/Engine.ts',
@@ -94,6 +94,7 @@ const PUBLIC_MODULES = [
             'usePointer',
             'useClock',
             'useUniforms',
+            'useSyncUniforms',
             'useNumberUniform',
             'useEngineStore',
             'useEngine',

@@ -51,10 +51,11 @@ export interface EngineOptions {
     readonly pointer: Pointer | null;
     readonly frameUniforms?: (context: FrameContext) => Record<string, UniformValue> | undefined;
     /**
-     * Latest canvas-owned fault handler (#23). When absent, faults propagate through the caller (or
-     * the asynchronous channel that invoked the operation).
+     * Canvas-owned fault observation point (#23, C12). Every contained fault is delivered here
+     * exactly once; the facade always supplies a handler, so faults never escape through a
+     * synchronous throw or the animation-frame callback.
      */
-    readonly onError?: (fault: GlazeFault) => void;
+    readonly onError: (fault: GlazeFault) => void;
     /** Notified once when the WebGL context is lost and scheduling pauses. */
     readonly onContextLost?: () => void;
     /** Notified after a successful in-place rebuild following a context restore. */
@@ -151,7 +152,7 @@ export class Engine {
 
     private readonly frameListeners = new ListenerRegistry<(frame: FrameInfo) => void>();
     private readonly unsubscribes: (() => void)[] = [];
-    private readonly onError?: (fault: GlazeFault) => void;
+    private readonly onError: (fault: GlazeFault) => void;
     private readonly onContextLost?: () => void;
     private readonly onContextRestored?: () => void;
     private disposed = false;
@@ -534,9 +535,8 @@ export class Engine {
     }
 
     /**
-     * Enters a fault episode: stops scheduling, then reports exactly once through the latest
-     * `onError`. Without a handler — or when the handler itself throws — the fault (or the handler
-     * error) propagates to the caller without recursive handler invocation.
+     * Enters a fault episode: stops scheduling, then reports exactly once through `onError`. A
+     * throwing handler propagates its own error without recursive invocation.
      */
     private enterFault(phase: GlazeFaultPhase, cause: unknown, propagateContained = false): void {
         const alreadyFaulted = this.faulted;
@@ -550,10 +550,6 @@ export class Engine {
 
         if (alreadyFaulted || this.reportingFault) {
             return;
-        }
-
-        if (!this.onError) {
-            throw fault;
         }
 
         this.reportingFault = true;

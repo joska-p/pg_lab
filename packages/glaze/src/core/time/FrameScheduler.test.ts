@@ -45,6 +45,7 @@ describe('FrameScheduler', () => {
         const scheduler = new FrameScheduler({
             clock: null,
             onFrame,
+            onFault: () => {},
             requestFrame: frames.requestFrame,
             cancelFrame: frames.cancelFrame,
         });
@@ -83,6 +84,7 @@ describe('FrameScheduler', () => {
         const scheduler = new FrameScheduler({
             clock: new Clock({ tickIntervalSeconds: 0.1 }),
             onFrame,
+            onFault: () => {},
             requestFrame: frames.requestFrame,
             cancelFrame: frames.cancelFrame,
         });
@@ -129,6 +131,7 @@ describe('FrameScheduler', () => {
         const scheduler = new FrameScheduler({
             clock,
             onFrame,
+            onFault: () => {},
             requestFrame: frames.requestFrame,
             cancelFrame: frames.cancelFrame,
         });
@@ -160,6 +163,7 @@ describe('FrameScheduler', () => {
                     scheduler.invalidate();
                 }
             },
+            onFault: () => {},
             requestFrame: frames.requestFrame,
             cancelFrame: frames.cancelFrame,
         });
@@ -180,6 +184,7 @@ describe('FrameScheduler', () => {
         const scheduler = new FrameScheduler({
             clock,
             onFrame: vi.fn<(frame: FrameInfo) => void>(),
+            onFault: () => {},
             requestFrame: frames.requestFrame,
             cancelFrame: frames.cancelFrame,
         });
@@ -206,13 +211,15 @@ describe('FrameScheduler', () => {
 });
 
 describe('FrameScheduler time contracts (#19)', () => {
-    it('faults with a frame GlazeFault on a non-finite timestamp before any mutation', () => {
+    it('reports a frame GlazeFault on a non-finite timestamp to onFault before any mutation', () => {
         const frames = createFrameQueue();
         const onFrame = vi.fn<(frame: FrameInfo) => void>();
+        const onFault = vi.fn<(fault: unknown) => void>();
         const clock = new Clock({ tickIntervalSeconds: 0.1 });
         const scheduler = new FrameScheduler({
             clock,
             onFrame,
+            onFault,
             requestFrame: frames.requestFrame,
             cancelFrame: frames.cancelFrame,
         });
@@ -221,16 +228,11 @@ describe('FrameScheduler time contracts (#19)', () => {
         frames.runNext(0);
         clock.step(2);
 
-        let caught: unknown = null;
+        expect(() => frames.runNext(Number.NaN)).not.toThrow();
 
-        try {
-            frames.runNext(Number.NaN);
-        } catch (error) {
-            caught = error;
-        }
-
-        expect(caught).toMatchObject({ name: 'GlazeFault', phase: 'frame' });
-        expect(caught).toBeInstanceOf(Error);
+        expect(onFault).toHaveBeenCalledOnce();
+        expect(onFault.mock.calls[0]?.[0]).toMatchObject({ name: 'GlazeFault', phase: 'frame' });
+        expect(onFault.mock.calls[0]?.[0]).toBeInstanceOf(Error);
         expect(onFrame).toHaveBeenCalledOnce();
         expect(clock.tickCount).toBe(0);
         expect(clock.elapsedSeconds).toBe(0);
@@ -250,6 +252,7 @@ describe('FrameScheduler time contracts (#19)', () => {
         const scheduler = new FrameScheduler({
             clock,
             onFrame,
+            onFault: () => {},
             requestFrame: frames.requestFrame,
             cancelFrame: frames.cancelFrame,
         });
@@ -283,6 +286,7 @@ describe('FrameScheduler time contracts (#19)', () => {
         const scheduler = new FrameScheduler({
             clock,
             onFrame,
+            onFault: () => {},
             requestFrame: frames.requestFrame,
             cancelFrame: frames.cancelFrame,
         });
@@ -326,6 +330,7 @@ describe('FrameScheduler time contracts (#19)', () => {
                     throw new Error('frame-boom');
                 }
             },
+            onFault: () => {},
             requestFrame: frames.requestFrame,
             cancelFrame: frames.cancelFrame,
         });
@@ -363,6 +368,7 @@ describe('FrameScheduler fault semantics', () => {
                     throw new Error('frame-boom');
                 }
             },
+            onFault: () => {},
             requestFrame: frames.requestFrame,
             cancelFrame: frames.cancelFrame,
         });

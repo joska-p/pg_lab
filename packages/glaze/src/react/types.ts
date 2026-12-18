@@ -60,10 +60,13 @@ export interface GlazeCanvasProps {
      */
     readonly frameUniforms?: (context: FrameContext) => Record<string, UniformValue>;
     /**
-     * Receives every contained canvas-owned fault, annotated with its lifecycle phase (#23). A
-     * throwing handler propagates its own error without recursive invocation. Without a handler,
-     * asynchronous faults rethrow during React rendering so the nearest error boundary catches
-     * them.
+     * Receives every contained canvas-owned fault exactly once, annotated with its lifecycle phase
+     * (#23, C12). A throwing handler propagates its own error without recursive invocation; cleanup
+     * faults never throw at unmount (C13). Without a handler, faults are parked and rethrown during
+     * the next render so the nearest error boundary catches them. In DEV the facade also logs the
+     * fault chain alongside this channel (C14). Errors from non-canvas subscriptions (input,
+     * uniforms, pointer, view, clock) are consumer subscription bugs outside the fault contract;
+     * only frame listeners owned by the canvas join a fault episode (C15).
      */
     readonly onError?: (fault: GlazeFault) => void;
     /**

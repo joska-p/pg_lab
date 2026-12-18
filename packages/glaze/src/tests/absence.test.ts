@@ -44,6 +44,40 @@ const REMOVED_IDENTIFIERS = [
         wave: 'facade-W2',
         path: 'packages/glaze/src/react/GlazeCanvas.tsx',
     },
+    // Wave 3 of the facade restructuring (#81): one fault, one observation point (I9). The
+    // sync-throw and throw-out-of-RAF handler fallbacks and the dead `toGlazeFault` helper leave
+    // the consumer surface; the facade always supplies fault handlers.
+    { identifier: 'toGlazeFault', wave: 'facade-W3' },
+    {
+        identifier: 'readonly onError?:',
+        wave: 'facade-W3',
+        path: 'packages/glaze/src/core/engine/Engine.ts',
+    },
+    {
+        identifier: 'if (!this.onError)',
+        wave: 'facade-W3',
+        path: 'packages/glaze/src/core/engine/Engine.ts',
+    },
+    {
+        identifier: 'onFault?:',
+        wave: 'facade-W3',
+        path: 'packages/glaze/src/core/time/types.ts',
+    },
+    {
+        identifier: 'if (this.onFault === undefined)',
+        wave: 'facade-W3',
+        path: 'packages/glaze/src/core/time/FrameScheduler.ts',
+    },
+    {
+        identifier: 'asyncErrors',
+        wave: 'facade-W3',
+        path: 'packages/glaze/src/react/GlazeCanvas.tsx',
+    },
+    {
+        identifier: 'throw fault',
+        wave: 'facade-W3',
+        path: 'packages/glaze/src/react/GlazeCanvas.tsx',
+    },
     // W4 identifiers stay scoped to the Fps prop, its usages, and its EMA helper:
     // the bare word appears legitimately in unrelated packages (e.g. mol-demo's
     // pattern tests, which contain no `smoothing=`/`smoothing:` prop usage).
@@ -361,6 +395,14 @@ describe('C20 hygiene (wave 0)', () => {
         expect(canvasSource).toMatch(/referentially stable/u);
     });
 
+    it('guards DEV fault logging behind DEV (C14)', () => {
+        const canvasSource = readSource('packages/glaze/src/react/GlazeCanvas.tsx');
+
+        expect(canvasSource).toMatch(
+            /if \(!import\.meta\.env\.DEV\) \{\s*return;\s*\}\s*console\.error\(\s*`GlazeCanvas \$\{fault\.phase\} fault\.`,\s*\.\.\.fault\.errors,?\s*\)/u,
+        );
+    });
+
     it('leaves no French-accented comment in facade or core public surfaces', () => {
         const accentedComment = /^(?:\s*\/\*\*|\s*\*|\s*\/\/).*[éèêàçùôîâûëïœÉÀÇ]/u;
         const violations: { path: string; line: number; text: string }[] = [];
@@ -377,5 +419,21 @@ describe('C20 hygiene (wave 0)', () => {
         }
 
         expect(violations).toEqual([]);
+    });
+});
+
+describe('Wave 3 error surface documentation (C15)', () => {
+    it('documents non-canvas subscriber errors as consumer subscription bugs outside the fault contract', () => {
+        const workspaceRoot = findWorkspaceRoot();
+        const typesSource = readFileSync(
+            join(workspaceRoot, 'packages/glaze/src/react/types.ts'),
+            'utf8',
+        );
+        const glossarySource = readFileSync(join(workspaceRoot, 'docs/GLOSSARY.md'), 'utf8');
+
+        for (const source of [typesSource, glossarySource]) {
+            expect(source).toContain('non-canvas subscriptions');
+            expect(source).toContain('consumer subscription bugs');
+        }
     });
 });

@@ -93,6 +93,7 @@ function createTestEngine(options: Partial<Omit<EngineOptions, 'canvas'>> = {}) 
         clock: null,
         view: null,
         pointer: null,
+        onError: () => {},
         ...options,
     });
 
@@ -116,6 +117,7 @@ describe('Engine', () => {
                     clock: null,
                     view: null,
                     pointer: null,
+                    onError: () => {},
                 }),
         ).toThrow(/WebGL2/u);
     });
@@ -569,6 +571,7 @@ describe('Engine', () => {
             clock: null,
             view: null,
             pointer: null,
+            onError: () => {},
         });
 
         rect.width = 300;
@@ -779,6 +782,20 @@ describe('Engine fault contract (#23)', () => {
         engine.dispose();
     });
 
+    it('keeps non-canvas subscriber errors outside the fault contract (C15)', () => {
+        const onError = vi.fn<(fault: GlazeFault) => void>();
+        const view = new View();
+        const { engine } = createTestEngine({ view, onError });
+
+        view.subscribe(() => {
+            throw new Error('view-subscriber-boom');
+        });
+
+        expect(() => view.zoomAt(2, { x: 0, y: 0 })).toThrow(AggregateError);
+        expect(onError).not.toHaveBeenCalled();
+        engine.dispose();
+    });
+
     it('propagates a throwing onError without recursion and leaves the engine faulted', () => {
         const frames = installAnimationFrames();
         const handlerError = new Error('handler-boom');
@@ -795,20 +812,6 @@ describe('Engine fault contract (#23)', () => {
         engine.start();
         expect(() => frames.runNext(0)).toThrow(handlerError);
         expect(onError).toHaveBeenCalledOnce();
-        expect(frames.pendingCallbackCount).toBe(0);
-        engine.dispose();
-    });
-
-    it('propagates frame faults when no onError handler is supplied', () => {
-        const frames = installAnimationFrames();
-        const { engine } = createTestEngine({
-            frameUniforms: () => {
-                throw new Error('frame-boom');
-            },
-        });
-
-        engine.start();
-        expect(() => frames.runNext(0)).toThrow(/frame-boom/u);
         expect(frames.pendingCallbackCount).toBe(0);
         engine.dispose();
     });
@@ -845,6 +848,7 @@ describe('Engine fault contract (#23)', () => {
                 clock: null,
                 view,
                 pointer: null,
+                onError: () => {},
             });
         } catch (error) {
             caught = error;

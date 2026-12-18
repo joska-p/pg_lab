@@ -48,12 +48,6 @@ export class GlazeFault extends Error {
     }
 }
 
-export function toGlazeFault(phase: GlazeFaultPhase, value: unknown): GlazeFault {
-    return value instanceof GlazeFault && value.phase === phase
-        ? value
-        : new GlazeFault(phase, value);
-}
-
 /** Flattens an `AggregateError` into its member errors; wraps anything else as a singleton. */
 export function flattenErrors(value: unknown): Error[] {
     return value instanceof AggregateError ? value.errors.map(toError) : [toError(value)];

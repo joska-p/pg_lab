@@ -86,7 +86,7 @@ function createLossEngine(options: {
         pointer: null,
         onContextLost: options.onContextLost,
         onContextRestored: options.onContextRestored,
-        onError: options.onError,
+        onError: options.onError ?? (() => {}),
     });
 
     return { canvas, engine, mock };

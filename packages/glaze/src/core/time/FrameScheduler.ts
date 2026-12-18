@@ -144,16 +144,11 @@ export class FrameScheduler {
     };
 
     /**
-     * Routes a pre-delivery scheduling failure as a `frame` fault. With an `onFault` handler the
-     * fault is absorbed (the handler may rethrow it once contained, mirroring frame faults) and no
-     * frame is delivered; without one it propagates out of the RAF callback.
+     * Routes a pre-delivery scheduling failure as a `frame` fault: the handler may rethrow it once
+     * contained (mirroring frame faults), which is swallowed here; no frame is delivered.
      */
     private reportSchedulingFault(cause: unknown): void {
         const fault = new GlazeFault('frame', cause);
-
-        if (this.onFault === undefined) {
-            throw fault;
-        }
 
         try {
             this.onFault(fault);
