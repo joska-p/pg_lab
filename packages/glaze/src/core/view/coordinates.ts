@@ -19,9 +19,8 @@ import type { Point2D, ViewportSize } from './types.ts';
  */
 
 /**
- * Convertit une position en pixels relative au coin haut-gauche du canvas vers le repère scène
- * normalisé : origine (0, 0) au centre, axe y vers le haut, intervalle [-1, 1] sur le plus petit
- * côté.
+ * Converts a pixel position relative to the canvas top-left corner to normalized scene coordinates:
+ * origin (0, 0) at the center, y-axis up, interval [-1, 1] on the smallest side.
  */
 export function screenToScene(point: Point2D, viewport: ViewportSize): Point2D {
     const smallestSide = Math.min(viewport.width, viewport.height);
@@ -35,7 +34,7 @@ export function screenToScene(point: Point2D, viewport: ViewportSize): Point2D {
     };
 }
 
-/** Convertit une position client (ex. PointerEvent / WheelEvent) en position relative au canvas. */
+/** Converts a client position (e.g. PointerEvent / WheelEvent) to a position relative to the canvas. */
 export function clientToCanvasPoint(
     clientX: number,
     clientY: number,
@@ -48,8 +47,8 @@ export function clientToCanvasPoint(
 }
 
 /**
- * Convertit une position client (ex. `PointerEvent` / `WheelEvent`) directement vers le repère
- * scène normalisé du canvas.
+ * Converts a client position (e.g. `PointerEvent` / `WheelEvent`) directly to the canvas's
+ * normalized scene coordinates.
  */
 export function clientToScenePoint(
     clientX: number,
@@ -63,8 +62,8 @@ export function clientToScenePoint(
 }
 
 /**
- * Convertit un déplacement en pixels client vers un déplacement dans le repère scène normalisé (axe
- * y vers le haut). Retourne `null` si le rectangle a une dimension nulle.
+ * Converts a client-pixel delta to a delta in normalized scene coordinates (y-axis up). Returns
+ * `null` when the rectangle has a zero dimension.
  */
 export function clientDeltaToSceneDelta(
     deltaX: number,

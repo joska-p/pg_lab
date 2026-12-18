@@ -3,17 +3,16 @@ import { Clock } from './Clock.ts';
 import type { ClockStep } from './Clock.ts';
 import type { FrameInfo, FrameSchedulerOptions } from './types.ts';
 
-/** Temps figé quand la clock est désactivée (`null`) : aucun tick, pas de temps écoulé. */
+/** Frozen time when the clock is disabled (`null`): no tick, no elapsed time. */
 const FROZEN_CLOCK_STEP: ClockStep = { ticksDue: 0, elapsedSeconds: 0, tickCount: 0 };
 
 /**
- * Décide quand produire une frame. S'appuie sur un planificateur d'animation (requestAnimationFrame
- * par défaut) sans connaître le GPU.
+ * Decides when to produce a frame. Rests on an animation scheduler (requestAnimationFrame by
+ * default) without knowing anything about the GPU.
  *
- * La cadence de présentation est indépendante du taux de tick : tant que la clock tourne, une frame
- * est produite à chaque animation frame. Les ticks déterminent seulement combien de fois les passes
- * de cadence `tick` s'exécutent dans cette frame. Une clock lente ne fait donc plus chuter le frame
- * rate.
+ * The presentation cadence is independent of the tick rate: while the clock runs, a frame is
+ * produced on every animation frame. Ticks only determine how many times `tick`-cadence passes run
+ * in that frame. A slow clock therefore no longer drops the frame rate.
  */
 export class FrameScheduler {
     readonly clock: Clock | null;
@@ -30,7 +29,7 @@ export class FrameScheduler {
     private unsubscribeClock: (() => void) | null = null;
 
     constructor(options: FrameSchedulerOptions) {
-        // `undefined` crée la clock par défaut ; `null` la désactive explicitement (temps figé).
+        // `undefined` creates the default clock; `null` disables it explicitly (frozen time).
         this.clock = options.clock === undefined ? new Clock() : options.clock;
         this.onFrame = options.onFrame;
         this.onFault = options.onFault;
@@ -51,7 +50,7 @@ export class FrameScheduler {
         return this.running;
     }
 
-    /** Signale qu'une frame doit être produite au prochain passage. */
+    /** Signals that a frame must be produced on the next opportunity. */
     invalidate(): void {
         this.dirty = true;
         this.scheduleNextFrame();
@@ -123,9 +122,9 @@ export class FrameScheduler {
         // Clock can reject, so advancement here cannot fail on the timestamp.
         const clockStep = this.clock?.advance(timestampMilliseconds) ?? FROZEN_CLOCK_STEP;
 
-        // La cadence de présentation est indépendante du taux de tick : tant que la clock tourne, on
-        // rend à chaque animation frame. Si la clock est figée, on rend seulement sur invalidation ou
-        // quand des ticks manuels sont dus (pas à pas).
+        // The presentation cadence is independent of the tick rate: while the clock runs, we render
+        // on every animation frame. When the clock is frozen, we render only on invalidation or when
+        // manual ticks are due (step-by-step).
         const timeIsRunning = this.clock?.isRunning ?? false;
         const shouldRender = this.dirty || clockStep.ticksDue > 0 || timeIsRunning;
 
@@ -165,7 +164,7 @@ export class FrameScheduler {
     ): void {
         const deltaSeconds = this.computeRenderDeltaSeconds(timestampMilliseconds);
 
-        // Remis à zéro avant onFrame pour conserver une éventuelle invalidation déclenchée pendant le rendu.
+        // Reset before onFrame to keep any invalidation triggered during rendering.
         this.dirty = false;
 
         try {

@@ -7,13 +7,13 @@ import { useEngine, useGlazeControllers } from './hooks.ts';
  * `<GlazeCanvas>` under the same `<GlazeProvider>`; a disabled provider View keeps controls idle.
  */
 export interface CameraControlsProps {
-    /** Active le pan (bouton du milieu par défaut). */
+    /** Enables pan (middle button by default). */
     readonly enablePan?: boolean;
-    /** Active le zoom à la molette. */
+    /** Enables wheel zoom. */
     readonly enableZoom?: boolean;
-    /** Bouton souris utilisé pour le pan (1 = bouton du milieu par défaut). */
+    /** Mouse button used for pan (1 = middle button by default). */
     readonly panButton?: number;
-    /** Facteur multiplicatif appliqué à chaque cran de molette (> 1). */
+    /** Multiplicative factor applied per wheel notch (> 1). */
     readonly zoomFactor?: number;
 }
 

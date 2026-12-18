@@ -15,7 +15,7 @@ export interface FrameInfo {
 }
 
 export interface FrameSchedulerOptions {
-    /** `undefined` crée une Clock par défaut ; `null` fige le temps : aucun tick n'est dû. */
+    /** `undefined` creates a default Clock; `null` freezes time: no tick is due. */
     clock?: Clock | null;
     onFrame: (frame: FrameInfo) => void;
     /**

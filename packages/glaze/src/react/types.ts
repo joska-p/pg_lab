@@ -10,9 +10,9 @@ import type { Clock } from '../core/time/Clock.ts';
 import type { View } from '../core/view/View.ts';
 
 /**
- * Contrôleurs partagés entre l'interface du consumer et le canvas. `null` signifie que le
- * contrôleur est désactivé : la view n'alimente plus les uniforms `uView*`, le pointeur ne branche
- * plus d'événements, la clock fige le temps. Les uniforms ont toujours un objet.
+ * Controllers shared between the consumer UI and the canvas. `null` means the controller is
+ * disabled: the view no longer feeds the `uView*` uniforms, the pointer no longer wires events, and
+ * the clock freezes time. Uniforms always have an instance.
  */
 export interface GlazeControllers {
     readonly view: View | null;
@@ -22,8 +22,8 @@ export interface GlazeControllers {
 }
 
 /**
- * Valeur unique du contexte : les contrôleurs partagés et le store où le canvas publie son moteur.
- * Les deux champs restent distincts même s'ils transitent ensemble.
+ * Single context value: the shared controllers and the store where the canvas publishes its Engine.
+ * The two fields stay distinct even though they travel together.
  */
 export interface GlazeContextValue {
     readonly controllers: GlazeControllers;
@@ -31,10 +31,10 @@ export interface GlazeContextValue {
 }
 
 /**
- * Seul point de configuration des contrôleurs : `undefined` retombe sur le défaut, une instance
- * s'impose, `null` désactive — pour le canvas comme pour les hooks. La désactivation du pointeur
- * évite d'invalider le rendu quand l'expérience ne l'utilise pas ; celle de la clock fige le
- * temps.
+ * Single configuration point for controllers: `undefined` falls back to the default, an instance
+ * overrides it, and `null` disables it — for both the canvas and the hooks. Disabling the pointer
+ * avoids invalidating renders when the experiment does not use it; disabling the clock freezes
+ * time.
  */
 export interface GlazeProviderProps {
     readonly view?: View | null;
@@ -45,6 +45,12 @@ export interface GlazeProviderProps {
 }
 
 export interface GlazeCanvasProps {
+    /**
+     * Declarative pipeline rendered by the canvas. It must be referentially stable (a module-level
+     * constant or memoized value): a new object identity across renders recreates the Engine and
+     * therefore resets its GPU runtime and subscriptions. A DEV warning fires on unstable identity
+     * (inline literal footgun).
+     */
     readonly pipeline: PipelineDescription;
     /**
      * Computes experiment-specific frame uniforms from the current context. Called once per

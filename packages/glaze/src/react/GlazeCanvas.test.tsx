@@ -315,6 +315,27 @@ describe('GlazeCanvas', () => {
         );
     });
 
+    it('warns in DEV when the pipeline prop changes identity across renders', () => {
+        vi.stubGlobal('devicePixelRatio', 1);
+        installAnimationFrames();
+        installCanvas(createMockWebGl2().gl);
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+        const { rerender } = render(<Harness showCanvas pipeline={EMPTY_PIPELINE} />);
+        expect(warn).not.toHaveBeenCalled();
+
+        rerender(<Harness showCanvas pipeline={EMPTY_PIPELINE} />);
+        expect(warn).not.toHaveBeenCalled();
+
+        const replacementPipeline: PipelineDescription = { passes: [] };
+        rerender(<Harness showCanvas pipeline={replacementPipeline} />);
+        expect(warn).toHaveBeenCalledOnce();
+        expect(warn.mock.calls[0]?.[0]).toMatch(/referentially stable/u);
+
+        rerender(<Harness showCanvas pipeline={replacementPipeline} />);
+        expect(warn).toHaveBeenCalledOnce();
+    });
+
     it('publishes a transient null and resets presentation history while retaining controllers', () => {
         vi.stubGlobal('devicePixelRatio', 1);
         const frames = installAnimationFrames();

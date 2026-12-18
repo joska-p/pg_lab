@@ -8,6 +8,11 @@ import type { GlazeCanvasProps } from './types.ts';
 
 const canvasOwners = new WeakMap<EngineStore, symbol>();
 
+const UNSTABLE_PIPELINE_WARNING =
+    'GlazeCanvas received a new `pipeline` identity across renders. Keep the `pipeline` prop ' +
+    'referentially stable (module-level constant or memoized value) to avoid recreating the ' +
+    'Engine on every render.';
+
 /**
  * Thin React adapter over `Engine`. Controllers come from `<GlazeProvider>`; the canvas owns its
  * `Engine` instance and publishes it to the provider's store so controls can read it via
@@ -23,6 +28,7 @@ export function GlazeCanvas(props: GlazeCanvasProps) {
 
     const onErrorRef = useRef(onError);
     const frameUniformsRef = useRef(frameUniforms);
+    const previousPipelineRef = useRef(pipeline);
     useLayoutEffect(() => {
         const hasFrameUniformsChanged = frameUniformsRef.current !== frameUniforms;
         onErrorRef.current = onError;
@@ -33,6 +39,12 @@ export function GlazeCanvas(props: GlazeCanvasProps) {
     });
 
     useEffect(() => {
+        if (previousPipelineRef.current !== pipeline) {
+            if (import.meta.env.DEV) {
+                console.warn(UNSTABLE_PIPELINE_WARNING);
+            }
+            previousPipelineRef.current = pipeline;
+        }
         const canvas = canvasRef.current;
         if (!canvas) {
             return;

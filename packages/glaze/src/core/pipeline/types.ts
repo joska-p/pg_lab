@@ -61,13 +61,13 @@ export interface CanvasMatchedResourceDescription extends ResourceDescriptionBas
 /** Declarative GPU resource description, without state or WebGL reference. */
 export type ResourceDescription = FixedResourceDescription | CanvasMatchedResourceDescription;
 
-/** Liaison d'une passe vers une ressource lue dans un uniform de type sampler. */
+/** Binding from a pass to a resource read through a sampler uniform. */
 export interface PassRead {
     readonly uniform: string;
     readonly resource: string;
 }
 
-/** Destination d'une passe : l'écran ou une ressource. */
+/** Destination of a pass: the screen or a resource. */
 export type PassTarget = 'screen' | { readonly resource: string };
 
 /**
@@ -90,7 +90,7 @@ export interface PassPointsDraw {
     readonly vertexShader: string;
 }
 
-/** Description déclarative d'une passe de rendu, sans état ni référence WebGL. */
+/** Declarative description of a render pass, without state or WebGL references. */
 export interface PassDescription {
     readonly id: string;
     readonly cadence: PassCadence;
@@ -103,7 +103,7 @@ export interface PassDescription {
     readonly blend?: PassBlend;
 }
 
-/** Graphe de passes décrit comme donnée pure. */
+/** Pass graph described as plain data. */
 export interface PipelineDescription {
     readonly resources?: readonly ResourceDescription[];
     readonly passes: readonly PassDescription[];

@@ -289,3 +289,63 @@ describe('workspace absence', () => {
         expect(sources.some((source) => source.path === SELF_PATH_PARTS.join('/'))).toBe(false);
     });
 });
+
+describe('C20 hygiene (wave 0)', () => {
+    const workspaceRoot = findWorkspaceRoot();
+
+    function readSource(relativePath: string): string {
+        return readFileSync(join(workspaceRoot, relativePath), 'utf8');
+    }
+
+    function collectSurfaceSources(relativeDirectory: string): { path: string; text: string }[] {
+        const directory = join(workspaceRoot, relativeDirectory);
+        return readdirSync(directory, { encoding: 'utf8', recursive: true })
+            .filter(
+                (file) =>
+                    (file.endsWith('.ts') || file.endsWith('.tsx')) && !file.includes('.test.'),
+            )
+            .map((file) => ({
+                path: `${relativeDirectory}/${file.split(sep).join('/')}`,
+                text: readFileSync(join(directory, file), 'utf8'),
+            }));
+    }
+
+    it('marks every exported hook in the facade as @public', () => {
+        const hooksSource = readSource('packages/glaze/src/react/hooks.ts');
+        const exportedHooks = [...hooksSource.matchAll(/^export function (?<name>\w+)/gmu)];
+        expect(exportedHooks.map((match) => match.groups?.['name'])).toContain('useView');
+        expect(exportedHooks.length).toBeGreaterThanOrEqual(8);
+        const undocumented = exportedHooks
+            .filter((match) => {
+                const preceding = hooksSource.slice(0, match.index).trimEnd();
+                const docStart = preceding.lastIndexOf('/**');
+                return docStart === -1 || !preceding.slice(docStart).includes('@public');
+            })
+            .map((match) => match.groups?.['name']);
+        expect(undocumented).toEqual([]);
+    });
+
+    it('guards the unstable pipeline identity warning behind DEV', () => {
+        const canvasSource = readSource('packages/glaze/src/react/GlazeCanvas.tsx');
+        expect(canvasSource).toContain('UNSTABLE_PIPELINE_WARNING');
+        expect(canvasSource).toContain('import.meta.env.DEV');
+        expect(canvasSource).toContain('console.warn(UNSTABLE_PIPELINE_WARNING)');
+        expect(canvasSource).toMatch(/referentially stable/u);
+    });
+
+    it('leaves no French-accented comment in facade or core public surfaces', () => {
+        const accentedComment = /^(?:\s*\/\*\*|\s*\*|\s*\/\/).*[éèêàçùôîâûëïœÉÀÇ]/u;
+        const violations: { path: string; line: number; text: string }[] = [];
+        for (const source of [
+            ...collectSurfaceSources('packages/glaze/src/react'),
+            ...collectSurfaceSources('packages/glaze/src/core'),
+        ]) {
+            for (const [index, line] of source.text.split('\n').entries()) {
+                if (accentedComment.test(line)) {
+                    violations.push({ path: source.path, line: index + 1, text: line });
+                }
+            }
+        }
+        expect(violations).toEqual([]);
+    });
+});

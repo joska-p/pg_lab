@@ -17,8 +17,8 @@ export interface ClockStep {
 export type ClockChangeListener = () => void;
 
 /**
- * Plafond de sécurité limitant le nombre de ticks exécutés sur une seule frame afin d'éviter la
- * spirale de la mort lors d'un ralentissement ou d'un retour d'onglet.
+ * Safety cap limiting the number of ticks executed in a single frame to avoid a death spiral after
+ * a slowdown or tab return.
  */
 const MAX_TICKS_PER_FRAME = 8;
 
@@ -39,8 +39,8 @@ function normalizeNonNegative(value: number | undefined, fallback: number): numb
 }
 
 /**
- * Source du temps : transforme le temps réel en ticks dus selon l'intervalle, la vitesse et l'état
- * de pause. Ignore tout du rendu et du GPU.
+ * Time source: turns real time into ticks due according to the interval, speed and paused state. It
+ * knows nothing about rendering or the GPU.
  */
 export class Clock {
     private tickIntervalValue: number;
@@ -70,7 +70,7 @@ export class Clock {
         return this.speedValue;
     }
 
-    /** Vrai quand le temps avance réellement : ni en pause, ni à vitesse nulle. */
+    /** True when time is actually advancing: neither paused nor at zero speed. */
     get isRunning(): boolean {
         return !this.pausedValue && this.speedValue > 0;
     }
@@ -142,7 +142,7 @@ export class Clock {
         this.notifyListeners();
     }
 
-    /** Programme un ou plusieurs ticks manuels (utile en mode pas à pas). */
+    /** Queues one or more manual ticks (useful for step-by-step mode). */
     step(count = 1): void {
         if (count > 0 && Number.isFinite(count)) {
             const steps = Math.floor(count);

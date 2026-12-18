@@ -47,8 +47,8 @@ export class Pointer {
     }
 
     press(position: Point2D): void {
-        // La position précédente s'aligne sur le point d'enfoncement : le trait ne part pas d'un
-        // point antérieur au clic.
+        // The previous position aligns with the press point: the stroke does not start from a
+        // point preceding the click.
         this.currentPosition = copyPoint(position);
         this.currentPreviousPosition = copyPoint(position);
         this.currentPressed = true;
@@ -73,8 +73,8 @@ export class Pointer {
     }
 
     /**
-     * Clôt la frame : la position courante devient la position précédente de la frame suivante. Un
-     * pinceau peut ainsi tracer le segment parcouru entre deux frames.
+     * Closes the frame: the current position becomes the next frame's previous position. A brush
+     * can thus draw the segment traversed between two frames.
      */
     endFrame(): void {
         this.currentPreviousPosition = this.currentPosition;

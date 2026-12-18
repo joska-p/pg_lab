@@ -11,8 +11,8 @@ export type UniformValue =
 export type UniformChangeListener = () => void;
 
 /**
- * Contrôleur d'uniforms créé hors du canvas et partagé entre l'interface et le runtime. Ignore tout
- * de WebGL : les valeurs sont stockées sous forme de données JavaScript pures.
+ * Uniform controller created outside the canvas and shared between the UI and the runtime. It knows
+ * nothing about WebGL: values are stored as plain JavaScript data.
  */
 export class Uniforms {
     private readonly values = new Map<string, UniformValue>();

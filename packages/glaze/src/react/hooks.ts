@@ -22,7 +22,11 @@ function useGlazeContext(): GlazeContextValue {
     return context;
 }
 
-/** Shared controllers from the nearest provider: UI and canvas talk to the same instances. */
+/**
+ * Shared controllers from the nearest provider: UI and canvas talk to the same instances.
+ *
+ * @public
+ */
 export function useGlazeControllers(): GlazeControllers {
     return useGlazeContext().controllers;
 }
@@ -37,6 +41,7 @@ function requireController<T>(value: T | null, hookName: string): T {
     return value;
 }
 
+/** @public */
 export function useView(): View {
     return requireController(useGlazeControllers().view, 'useView');
 }
@@ -46,6 +51,7 @@ export function usePointer(): Pointer {
     return requireController(useGlazeControllers().pointer, 'usePointer');
 }
 
+/** @public */
 export function useClock(): Clock {
     return requireController(useGlazeControllers().clock, 'useClock');
 }
@@ -55,7 +61,11 @@ export function useUniforms(): Uniforms {
     return useGlazeControllers().uniforms;
 }
 
-/** Observe a numeric uniform without duplicating its mutable value in React state. */
+/**
+ * Observe a numeric uniform without duplicating its mutable value in React state.
+ *
+ * @public
+ */
 export function useNumberUniform(name: string): number {
     const uniforms = useUniforms();
     const getSnapshot = () => uniforms.get(name);
@@ -69,6 +79,8 @@ export function useNumberUniform(name: string): number {
 /**
  * Store for the canvas engine. Reserved for internal adapters: consumers should use `useEngine`,
  * which subscribes to engine availability.
+ *
+ * @public
  */
 export function useEngineStore(): EngineStore {
     return useGlazeContext().engineStore;
@@ -77,6 +89,8 @@ export function useEngineStore(): EngineStore {
 /**
  * Engine of the nearest `<GlazeCanvas>`, or `null` before it mounts. Re-renders when the engine
  * appears or disappears so callers do not need to guess mount order.
+ *
+ * @public
  */
 export function useEngine(): Engine | null {
     const store = useEngineStore();

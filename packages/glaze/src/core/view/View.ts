@@ -18,8 +18,8 @@ function assertStrictlyPositive(value: number, name: string): void {
 }
 
 /**
- * Contrôleur de vue 2D (center + zoom) créé hors du canvas et partagé entre l'interface et le
- * runtime. Ignore tout de WebGL et de React.
+ * 2D view controller (center + zoom) created outside the canvas and shared between the UI and the
+ * runtime. It knows nothing about WebGL or React.
  */
 export class View {
     private readonly initialCenter: Point2D;
@@ -61,7 +61,7 @@ export class View {
         this.notifyListeners();
     }
 
-    /** Déplace le centre proportionnellement à 1 / zoom à partir d'un delta normalisé. */
+    /** Moves the center by 1 / zoom of a normalized delta. */
     panBy(deltaNormalizedX: number, deltaNormalizedY: number): void {
         if (deltaNormalizedX === 0 && deltaNormalizedY === 0) {
             return;
@@ -73,7 +73,7 @@ export class View {
         this.notifyListeners();
     }
 
-    /** Applique un zoom multiplicatif centré sur un point exprimé dans le repère scène. */
+    /** Applies a multiplicative zoom centered on a point expressed in scene coordinates. */
     zoomAt(factor: number, cursorScenePoint: Point2D): void {
         if (factor <= 0 || !Number.isFinite(factor) || factor === 1) {
             return;
@@ -83,7 +83,7 @@ export class View {
             return;
         }
 
-        // Maintient le point du monde sous le curseur immobile après le changement d'échelle.
+        // Keeps the world point under the cursor stationary after the scale change.
         const scaleOffset = 1 / this.currentZoom - 1 / nextZoom;
         this.currentCenter = {
             x: this.currentCenter.x + cursorScenePoint.x * scaleOffset,

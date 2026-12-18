@@ -1,14 +1,14 @@
 /**
- * Gestionnaire unifié des entrées sur un canvas.
+ * Unified input manager for a canvas.
  *
- * Au lieu que chaque comportement (pan, zoom, pointeur, geste tactile…) ajoute ses propres
- * écouteurs DOM sur le canvas, un seul `InputManager` attache les écouteurs et dispatch vers des
- * abonnés nommés. Cela évite les écouteurs redondants et prépare les gestes tactiles
- * (pinch-to-zoom, drag multi-doigt) sans multiplier les `addEventListener`.
+ * Instead of each behavior (pan, zoom, pointer, touch gestures…) adding its own DOM listeners to
+ * the canvas, a single `InputManager` attaches the listeners and dispatches to named subscribers.
+ * This avoids redundant listeners and prepares touch gestures (pinch-to-zoom, multi-finger drag)
+ * without multiplying `addEventListener` calls.
  *
- * Les conflits d'entrée sont évités par construction : chaque comportement écoute une entrée
- * distincte (bouton, molette, nombre de doigts…). Glaze n'arbitre jamais entre deux abonnés sur la
- * même entrée ; c'est la responsabilité du consumer.
+ * Input conflicts are avoided by construction: each behavior listens to a distinct input (button,
+ * wheel, finger count…). Glaze never arbitrates between two subscribers on the same input; that is
+ * the consumer's responsibility.
  */
 import { ListenerRegistry } from '../listeners.ts';
 
@@ -66,30 +66,30 @@ export class InputManager {
         canvas.removeEventListener('lostpointercapture', this.handlePointerUp);
     }
 
-    /** S'abonne aux événements de molette. Retourne le désabonnement. */
+    /** Subscribes to wheel events. Returns the unsubscription function. */
     subscribeWheel(handler: WheelHandler): () => void {
         return this.wheelHandlers.subscribe(handler);
     }
 
-    /** S'abonne aux événements `pointerdown`. Retourne le désabonnement. */
+    /** Subscribes to `pointerdown` events. Returns the unsubscription function. */
     subscribePointerDown(handler: PointerHandler): () => void {
         return this.pointerDownHandlers.subscribe(handler);
     }
 
-    /** S'abonne aux événements `pointermove`. Retourne le désabonnement. */
+    /** Subscribes to `pointermove` events. Returns the unsubscription function. */
     subscribePointerMove(handler: PointerHandler): () => void {
         return this.pointerMoveHandlers.subscribe(handler);
     }
 
     /**
-     * S'abonne aux événements terminaux `pointerup` / `pointercancel` / `pointerleave` /
-     * `lostpointercapture`. Retourne le désabonnement.
+     * Subscribes to terminal events `pointerup` / `pointercancel` / `pointerleave` /
+     * `lostpointercapture`. Returns the unsubscription function.
      */
     subscribePointerUp(handler: PointerHandler): () => void {
         return this.pointerUpHandlers.subscribe(handler);
     }
 
-    /** Détache tous les écouteurs DOM et vide les abonnements. */
+    /** Detaches every DOM listener and clears all subscriptions. */
     dispose(): void {
         this.detach();
         this.wheelHandlers.clear();
