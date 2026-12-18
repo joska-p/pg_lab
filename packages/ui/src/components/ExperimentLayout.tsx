@@ -178,12 +178,14 @@ export function ExperimentLayout({
 
     const handlePointerDown = (event: React.PointerEvent<HTMLButtonElement>) => {
         const panelEl = panelRef.current;
+
         if (!panelEl || event.button !== 0) {
             return;
         }
 
         const vertical = window.matchMedia(PORTRAIT_QUERY).matches;
         const rect = panelEl.getBoundingClientRect();
+
         dragRef.current = {
             vertical,
             pointerStart: vertical ? event.clientY : event.clientX,
@@ -196,11 +198,13 @@ export function ExperimentLayout({
     const handlePointerMove = (event: React.PointerEvent<HTMLButtonElement>) => {
         const drag = dragRef.current;
         const panelEl = panelRef.current;
+
         if (!drag || !panelEl) {
             return;
         }
 
         const pointer = drag.vertical ? event.clientY : event.clientX;
+
         if (Math.abs(pointer - drag.pointerStart) > 4) {
             drag.hasMoved = true;
         }
@@ -215,6 +219,7 @@ export function ExperimentLayout({
         if (event.currentTarget.hasPointerCapture(event.pointerId)) {
             event.currentTarget.releasePointerCapture(event.pointerId);
         }
+
         dragRef.current = null;
     };
 

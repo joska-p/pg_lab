@@ -17,14 +17,17 @@ interface FakeElement {
 
 function createFakeElement(): FakeElement {
     const handlers = new Map<string, Set<Handler>>();
+
     return {
         handlers,
         addEventListener(type: string, fn: Handler): void {
             let set = handlers.get(type);
+
             if (set === undefined) {
                 set = new Set();
                 handlers.set(type, set);
             }
+
             set.add(fn);
         },
         removeEventListener(type: string, fn: Handler): void {
@@ -49,8 +52,10 @@ function asElement(element: FakeElement): HTMLElement {
 
 function demoCamera(): PerspectiveCamera {
     const camera = new PerspectiveCamera(40, 1, 0.01, 200);
+
     camera.position.set(4, 3, 11);
     camera.updateMatrixWorld();
+
     return camera;
 }
 
@@ -66,6 +71,7 @@ function applyQuat(v: Vec3, q: Quat): Vec3 {
     const iy = q.w * y + q.z * x - q.x * z;
     const iz = q.w * z + q.x * y - q.y * x;
     const iw = -q.x * x - q.y * y - q.z * z;
+
     return new Vec3(
         ix * q.w + iw * -q.x + iy * -q.z - iz * -q.y,
         iy * q.w + iw * -q.y + iz * -q.x - ix * -q.z,
@@ -80,6 +86,7 @@ describe('OrbitControls', () => {
         const before = camera.position.clone();
         const controls = new OrbitControls(camera, asElement(element));
         let changes = 0;
+
         controls.addEventListener('change', () => {
             changes += 1;
         });
@@ -94,6 +101,7 @@ describe('OrbitControls', () => {
         expect(changes).toBe(1);
         // matrixWorldInverse stays fresh for external pattern readers (A6).
         const product = camera.matrixWorldInverse.clone().multiply(camera.matrixWorld);
+
         expect(product.elements[0]).toBeCloseTo(1, 4);
         expect(product.elements[5]).toBeCloseTo(1, 4);
         expect(product.elements[10]).toBeCloseTo(1, 4);
@@ -106,10 +114,12 @@ describe('OrbitControls', () => {
             handlers,
             addEventListener(type: string, fn: Handler): void {
                 let set = handlers.get(type);
+
                 if (set === undefined) {
                     set = new Set();
                     handlers.set(type, set);
                 }
+
                 set.add(fn);
             },
             removeEventListener(type: string, fn: Handler): void {
@@ -154,6 +164,7 @@ describe('OrbitControls', () => {
 
         const forward = applyQuat(new Vec3(0, 0, -1), camera.quaternion).normalize();
         const toOrigin = camera.position.clone().normalize();
+
         expect(forward.x).toBeCloseTo(-toOrigin.x, 4);
         expect(forward.y).toBeCloseTo(-toOrigin.y, 4);
         expect(forward.z).toBeCloseTo(-toOrigin.z, 4);
@@ -167,6 +178,7 @@ describe('OrbitControls', () => {
             enableDamping: false,
         });
         let changes = 0;
+
         controls.addEventListener('change', () => {
             changes += 1;
         });
@@ -177,6 +189,7 @@ describe('OrbitControls', () => {
         controls.update();
 
         const afterFirst = camera.position.clone();
+
         controls.update();
 
         expect(afterFirst.x).not.toBeCloseTo(4);
@@ -199,6 +212,7 @@ describe('OrbitControls', () => {
         controls.update();
 
         const afterFirst = camera.position.clone();
+
         controls.update();
 
         // Decayed delta still moves the camera on the following frame.
@@ -211,6 +225,7 @@ describe('OrbitControls', () => {
         const camera = demoCamera();
         // Demo-compatible mutable flags (mol-demo.js.txt:717-722).
         const controls = new OrbitControls(camera, asElement(element));
+
         controls.enablePan = false;
         controls.enableZoom = false;
         controls.autoRotate = true;
@@ -218,12 +233,14 @@ describe('OrbitControls', () => {
         controls.enableDamping = true;
         controls.dampingFactor = 0.07;
         let changes = 0;
+
         controls.addEventListener('change', () => {
             changes += 1;
         });
 
         controls.update();
         const afterFirst = camera.position.clone();
+
         controls.update();
 
         expect(afterFirst.x).not.toBeCloseTo(4);
@@ -242,6 +259,7 @@ describe('OrbitControls', () => {
             enableZoom: true,
         });
         let prevented = false;
+
         element.dispatch('wheel', {
             deltaY: -100,
             preventDefault: () => {
@@ -258,6 +276,7 @@ describe('OrbitControls', () => {
             enableZoom: false,
         });
         let fixedChanges = 0;
+
         fixedControls.addEventListener('change', () => {
             fixedChanges += 1;
         });
@@ -275,6 +294,7 @@ describe('OrbitControls', () => {
         const controls = new OrbitControls(camera, asElement(element), {
             enableDamping: false,
         });
+
         controls.dispose();
 
         expect(element.handlers.get('pointerdown')?.size ?? 0).toBe(0);
@@ -283,6 +303,7 @@ describe('OrbitControls', () => {
         element.dispatch('pointerdown', { button: 0, clientX: 0, clientY: 0, pointerId: 1 });
         expect(element.handlers.get('pointermove')?.size ?? 0).toBe(0);
         const before = camera.position.clone();
+
         controls.update();
         expect(camera.position.x).toBeCloseTo(before.x);
     });

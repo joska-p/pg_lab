@@ -56,6 +56,7 @@ function createRebuildRuntime(description: PipelineDescription = FEEDBACK_PIPELI
         uniforms,
         onInvalidate,
     });
+
     return { runtime, harness: { ...mock, uniforms, onInvalidate } };
 }
 
@@ -96,13 +97,16 @@ describe('PipelineRuntime.rebuild', () => {
     it('re-uploads the retained CPU copy with the most recent data (last wins, C3)', () => {
         const { runtime, harness } = createRebuildRuntime();
         const latest = new Float32Array(2 * 2 * 2).fill(7);
+
         runtime.uploadResource('data', latest, 2, 2);
 
         runtime.rebuild();
 
         const dataUploads = harness.textureUploads.filter((upload) => upload.width === 2);
+
         expect(dataUploads.length).toBeGreaterThanOrEqual(2);
         const last = dataUploads.at(-1);
+
         expect(last?.data).toEqual(latest);
     });
 
@@ -116,17 +120,20 @@ describe('PipelineRuntime.rebuild', () => {
 
         const dataUploads = harness.textureUploads.filter((upload) => upload.width === 2);
         const last = dataUploads.at(-1);
+
         expect(last?.data).toEqual(duringLoss);
     });
 
     it('re-arms init passes and notifies invalidation for the Reseed (C4)', () => {
         const { runtime, harness } = createRebuildRuntime();
         const { onInvalidate } = harness;
+
         runtime.render(0);
 
         const seedDrawsBefore = harness.draws.filter((draw) =>
             draw.shader.includes('uSeedMarker'),
         ).length;
+
         runtime.rebuild();
         runtime.render(0);
 
@@ -134,6 +141,7 @@ describe('PipelineRuntime.rebuild', () => {
         const seedDrawsAfter = harness.draws.filter((draw) =>
             draw.shader.includes('uSeedMarker'),
         ).length;
+
         expect(seedDrawsAfter).toBe(seedDrawsBefore + 1);
         expect(onInvalidate).toHaveBeenCalledWith();
     });
@@ -153,6 +161,7 @@ describe('PipelineRuntime.rebuild', () => {
 
     it('rolls back allocated GPU state when a recompile fails mid-rebuild', () => {
         const { runtime, harness } = createRebuildRuntime();
+
         runtime.rebuild();
         const programsBefore = harness.deletions.programs.length;
         const texturesBefore = harness.deletions.textures.length;
@@ -167,6 +176,7 @@ describe('PipelineRuntime.rebuild', () => {
 
     it('stays a no-op after disposal', () => {
         const { runtime, harness } = createRebuildRuntime();
+
         runtime.dispose();
         const createShaderCalls = callsFor(harness, 'createShader');
 

@@ -20,9 +20,11 @@ const announceRef: { current: ((message: string) => void) | null } = {
 /** Renders nothing but captures the announcer so tests can drive it directly. */
 function AnnouncerProbe(): null {
     const { announce } = useErrorAnnouncer();
+
     useEffect(() => {
         announceRef.current = announce;
     });
+
     return null;
 }
 
@@ -30,6 +32,7 @@ function getAnnounce(): (message: string) => void {
     if (announceRef.current === null) {
         throw new Error('announcer was not captured');
     }
+
     return announceRef.current;
 }
 
@@ -44,6 +47,7 @@ describe('ErrorAnnouncerProvider', () => {
         expect(liveRegionCount()).toBe(1);
 
         const region = document.querySelector<HTMLElement>('[aria-live="polite"].visually-hidden');
+
         expect(region).not.toBeNull();
         expect(region?.getAttribute('class')).toBe('visually-hidden');
         expect(region?.getAttribute('aria-live')).toBe('polite');

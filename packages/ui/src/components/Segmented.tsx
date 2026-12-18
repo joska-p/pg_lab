@@ -113,6 +113,7 @@ export function Segmented<T extends string>({
         if (!isControlled) {
             setInternal(next);
         }
+
         onValueChange?.(next);
     }
 
@@ -134,6 +135,7 @@ export function Segmented<T extends string>({
             >
                 {items.map((option) => {
                     const chosen = option.value === current;
+
                     return (
                         <label
                             key={option.value}

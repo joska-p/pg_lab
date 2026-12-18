@@ -42,6 +42,7 @@ const SEEDED_PIPELINE = {
 
 function createCanvas(gl: WebGL2RenderingContext) {
     const canvas = document.createElement('canvas');
+
     Object.defineProperties(canvas, {
         getContext: { value: vi.fn<() => WebGL2RenderingContext | null>(() => gl) },
         getBoundingClientRect: {
@@ -62,6 +63,7 @@ function createCanvas(gl: WebGL2RenderingContext) {
         hasPointerCapture: { value: vi.fn<(pointerId: number) => boolean>(() => true) },
         releasePointerCapture: { value: vi.fn<(pointerId: number) => void>() },
     });
+
     return canvas;
 }
 
@@ -86,6 +88,7 @@ function createLossEngine(options: {
         onContextRestored: options.onContextRestored,
         onError: options.onError,
     });
+
     return { canvas, engine, mock };
 }
 
@@ -106,6 +109,7 @@ describe('Engine context-loss episode (ADR 0003, wave 1)', () => {
         const frames = installAnimationFrames();
         const onContextRestored = vi.fn<() => void>();
         const { canvas, engine } = createLossEngine({ onContextRestored });
+
         engine.start();
 
         loseContext(canvas);
@@ -147,6 +151,7 @@ describe('Engine context-loss episode (ADR 0003, wave 1)', () => {
         const onError = vi.fn<(fault: GlazeFault) => void>();
         const onContextRestored = vi.fn<() => void>();
         const { canvas, engine, mock } = createLossEngine({ onError, onContextRestored });
+
         engine.start();
         mock.faults.onNextCall('linkProgram', new Error('rebuild-boom'));
 
@@ -173,6 +178,7 @@ describe('Engine context-loss episode (ADR 0003, wave 1)', () => {
         const frames = installAnimationFrames();
         const onError = vi.fn<(fault: GlazeFault) => void>();
         const { canvas, engine, mock } = createLossEngine({ onError });
+
         engine.start();
         mock.faults.onNextCall('linkProgram', new Error('rebuild-boom'));
 
@@ -197,9 +203,11 @@ describe('Engine context-loss episode (ADR 0003, wave 1)', () => {
             pipeline: SEEDED_PIPELINE,
             uniforms: new Uniforms({ uSeedMarker: 0 }),
         });
+
         engine.start();
         frames.runNext(0);
         const seedsBefore = mock.draws.filter((draw) => draw.shader.includes('uSeedMarker')).length;
+
         expect(seedsBefore).toBe(1);
 
         loseContext(canvas);
@@ -207,6 +215,7 @@ describe('Engine context-loss episode (ADR 0003, wave 1)', () => {
         frames.runNext(16);
 
         const seedsAfter = mock.draws.filter((draw) => draw.shader.includes('uSeedMarker')).length;
+
         expect(seedsAfter).toBe(seedsBefore + 1);
         engine.dispose();
     });
@@ -217,6 +226,7 @@ describe('Engine context-loss episode (ADR 0003, wave 1)', () => {
             uniforms: new Uniforms({ uValue: 0 }),
         });
         const received: FrameInfo[] = [];
+
         engine.subscribeFrame((frame) => received.push(frame));
         engine.start();
         frames.runNext(1000);
@@ -254,6 +264,7 @@ describe('Engine context-loss episode (ADR 0003, wave 1)', () => {
                 ],
             },
         });
+
         engine.start();
         const duringLoss = new Float32Array(2 * 2 * 2).fill(5);
 
@@ -262,6 +273,7 @@ describe('Engine context-loss episode (ADR 0003, wave 1)', () => {
         restoreContext(canvas);
 
         const uploads = mock.textureUploads.filter((upload) => upload.width === 2);
+
         expect(uploads.at(-1)?.data).toEqual(duringLoss);
         engine.dispose();
     });
@@ -273,6 +285,7 @@ describe('Engine context-loss episode (ADR 0003, wave 1)', () => {
             onContextLost,
             uniforms: new Uniforms({ uValue: 0 }),
         });
+
         engine.start();
         frames.runNext(0);
 
@@ -291,6 +304,7 @@ describe('Engine context-loss episode (ADR 0003, wave 1)', () => {
         const frames = installAnimationFrames();
         const onContextRestored = vi.fn<() => void>();
         const { canvas, engine } = createLossEngine({ onContextRestored });
+
         engine.start();
 
         restoreContext(canvas);

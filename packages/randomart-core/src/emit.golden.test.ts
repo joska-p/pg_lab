@@ -12,6 +12,7 @@ describe('emit golden', () => {
             const compiled = compile(generate(preset.grammar, seedOf(42)), {
                 space: preset.space,
             });
+
             expect(compiled.source).toMatchSnapshot();
         });
     }
@@ -21,6 +22,7 @@ describe('emit golden', () => {
             const compiled = compile(generate(getGrammarPreset('default').grammar, seedOf(7)), {
                 space,
             });
+
             expect(compiled.source).toMatchSnapshot();
         });
     }

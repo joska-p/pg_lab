@@ -9,6 +9,7 @@ export function RandomJumpButton() {
     const handleRandomJump = () => {
         const randomItem =
             EXPERIMENT_ENTRIES[Math.floor(Math.random() * EXPERIMENT_ENTRIES.length)];
+
         if (randomItem) {
             void navigate(experimentPath(randomItem));
         }

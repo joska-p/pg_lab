@@ -8,6 +8,7 @@ import { Uniforms } from './Uniforms.ts';
 function createRuntime(description: PipelineDescription, maxTextureUnits?: number) {
     const mock = createMockWebGl2({ maxTextureUnits });
     const runtime = new PipelineRuntime({ gl: mock.gl, description });
+
     return { ...mock, runtime };
 }
 
@@ -394,13 +395,16 @@ describe('PipelineRuntime description validation', () => {
 
     it.each(invalidCases)('rejects $name', ({ description, error }) => {
         const { gl } = createMockWebGl2();
+
         expect(() => new PipelineRuntime({ gl, description })).toThrow(error);
     });
 
     it('rejects reserved built-in names and sampler collisions in the initial store', () => {
         const cases = ['uResolution', 'uTargetResolution', 'uTime', 'uFrame'];
+
         for (const name of cases) {
             const { gl } = createMockWebGl2();
+
             expect(
                 () =>
                     new PipelineRuntime({
@@ -421,6 +425,7 @@ describe('PipelineRuntime description validation', () => {
         }
 
         const { gl } = createMockWebGl2();
+
         expect(
             () =>
                 new PipelineRuntime({
@@ -444,6 +449,7 @@ describe('PipelineRuntime description validation', () => {
 
     it('rejects initial store values with wrong arity or non-finite components', () => {
         const { gl } = createMockWebGl2();
+
         expect(
             () =>
                 new PipelineRuntime({
@@ -463,6 +469,7 @@ describe('PipelineRuntime description validation', () => {
         ).toThrow(/arity|width|components/u);
 
         const { gl: other } = createMockWebGl2();
+
         expect(
             () =>
                 new PipelineRuntime({
@@ -597,13 +604,17 @@ describe('PipelineRuntime execution', () => {
         runtime.render(0);
 
         expect(draws).toHaveLength(2);
+
         for (const draw of draws) {
             expect(draw.mode).toBe(gl.POINTS);
             expect(draw.count).toBe(15);
         }
+
         const equationCalls = calls.filter((call) => call.method === 'blendEquation');
+
         expect(equationCalls.map((call) => call.args)).toEqual([[gl.FUNC_ADD], [gl.MIN]]);
         const blendCalls = calls.filter((call) => call.method === 'blendFuncSeparate');
+
         expect(blendCalls.map((call) => call.args)).toEqual([
             [1, 1, 1, 1],
             [1, 1, 1, 1],
@@ -646,6 +657,7 @@ describe('PipelineRuntime execution', () => {
         const secondDraw = draws[1];
         const firstTarget = firstDraw?.targetTextureId;
         const firstRead = firstDraw?.textureUnitIds.get(0);
+
         expect(firstTarget).not.toBeNull();
         expect(firstRead).toBeDefined();
         expect(firstTarget).not.toBe(firstRead);
@@ -872,9 +884,11 @@ describe('PipelineRuntime execution', () => {
         const { runtime, draws } = createRuntime({
             passes: [{ id: 'draw', cadence: 'tick', fragmentShader: '', target: 'screen' }],
         });
+
         for (const ticksDue of [-1, 0.5, Number.NaN, Infinity]) {
             expect(() => runtime.render(ticksDue)).toThrow(/finite nonnegative integer/u);
         }
+
         expect(draws).toHaveLength(0);
         runtime.dispose();
         expect(() => runtime.render(Number.NaN)).not.toThrow();
@@ -888,11 +902,13 @@ describe('PipelineRuntime execution', () => {
                 passes: [{ id: 'draw', cadence: 'frame', fragmentShader: '', target: 'screen' }],
             },
         });
+
         mock.faults.onNextCall('drawArrays', new Error('draw failed'));
 
         expect(() => runtime.render(0)).toThrow('draw failed');
         const methods = mock.calls.map((call) => call.method);
         const failedDraw = methods.lastIndexOf('drawArrays');
+
         expect(methods.slice(failedDraw + 1)).toEqual([
             'bindVertexArray',
             'bindFramebuffer',
@@ -912,17 +928,21 @@ describe('PipelineRuntime execution', () => {
                 passes: [{ id: 'draw', cadence: 'frame', fragmentShader: '', target: 'screen' }],
             },
         });
+
         mock.faults.onEveryCall('bindVertexArray', new Error('VAO binding failed'));
 
         let thrown: unknown;
+
         try {
             runtime.render(0);
         } catch (error) {
             thrown = error;
         }
+
         if (!(thrown instanceof AggregateError)) {
             throw new Error('Expected an AggregateError from rendering and cleanup.');
         }
+
         expect(thrown.errors).toHaveLength(2);
         expect(mock.calls.map((call) => call.method).slice(-4)).toEqual([
             'bindVertexArray',
@@ -1092,6 +1112,7 @@ describe('PipelineRuntime resources and lifecycle', () => {
             ]);
             expect(mock.draws).toHaveLength(2);
             const writeTarget = mock.draws[0]?.targetTextureId;
+
             expect(writeTarget).not.toBeNull();
             expect(mock.draws[1]?.textureUnitIds.get(0)).toBe(writeTarget);
             expect(mock.draws[1]?.targetTextureId).toBeNull();
@@ -1218,6 +1239,7 @@ describe('PipelineRuntime resources and lifecycle', () => {
             passes: [],
         });
         const initialUploads = textureUploads.length;
+
         for (const [width, height] of [
             [0, 1],
             [-1, 1],
@@ -1228,6 +1250,7 @@ describe('PipelineRuntime resources and lifecycle', () => {
                 runtime.uploadResource('samples', new Float32Array(2), width, height),
             ).toThrow(/positive integer dimensions/u);
         }
+
         expect(textureUploads).toHaveLength(initialUploads);
         runtime.dispose();
     });
@@ -1244,6 +1267,7 @@ describe('PipelineRuntime resources and lifecycle', () => {
                 passes: [],
             },
         });
+
         expect(minFilterModes(mock)).toEqual([
             mock.gl.NEAREST,
             mock.gl.NEAREST,
@@ -1262,6 +1286,7 @@ describe('PipelineRuntime resources and lifecycle', () => {
                 passes: [],
             },
         });
+
         Object.assign(mock.gl, { drawingBufferWidth: 0, drawingBufferHeight: 0 });
 
         expect(runtime.resizeCanvasMatchedResources()).toBe(false);
@@ -1293,6 +1318,7 @@ describe('PipelineRuntime resources and lifecycle', () => {
                 ],
             },
         });
+
         expect(mock.textureUploads.map((upload) => [upload.width, upload.height])).toEqual([
             [100, 100],
             [100, 100],
@@ -1386,6 +1412,7 @@ describe('PipelineRuntime resources and lifecycle', () => {
                 { name: 'uState', values: [0] },
             ]);
             const initialWrite = mock.draws[0];
+
             expect(initialWrite?.targetTextureId).not.toBeNull();
             expect(mock.draws[1]?.textureUnitIds.get(0)).toBe(initialWrite?.targetTextureId);
 
@@ -1411,6 +1438,7 @@ describe('PipelineRuntime resources and lifecycle', () => {
                 { name: 'uState', values: [0] },
             ]);
             const resizedWrite = mock.draws[0];
+
             expect(resizedWrite?.targetTextureId).not.toBeNull();
             expect(resizedWrite?.targetTextureId).not.toBe(initialWrite?.targetTextureId);
             expect(mock.draws[1]?.textureUnitIds.get(0)).toBe(resizedWrite?.targetTextureId);

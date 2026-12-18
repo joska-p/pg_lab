@@ -21,6 +21,7 @@ interface ControlSectionProps {
 
 export function ControlSection({ title, style, children }: ControlSectionProps) {
     const titleId = useId();
+
     return (
         <section aria-labelledby={titleId} {...stylex.props(styles.base, style)}>
             {title !== undefined && (

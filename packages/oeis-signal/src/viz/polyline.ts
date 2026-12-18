@@ -120,6 +120,7 @@ export function createPolylineViz(options: PolylineOptions = {}): Viz {
             }));
 
             const { ctx } = target;
+
             ctx.save();
             drawLine(ctx, points, color, lineWidth);
             drawPoints(ctx, points, color, lineWidth, pointRadius);

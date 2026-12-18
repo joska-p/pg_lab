@@ -61,6 +61,7 @@ describe('isSameDraft', () => {
             ...CURRENT,
             grammar: withWeight(CURRENT.grammar, 'sin', weightOf(CURRENT.grammar, 'sin')),
         };
+
         expect(candidate.grammar).not.toBe(CURRENT.grammar);
         expect(isSameDraft(CURRENT, candidate)).toBe(true);
     });
@@ -71,6 +72,7 @@ describe('isSameDraft', () => {
 
     it('distinguishes different sin weights', () => {
         const w = weightOf(CURRENT.grammar, 'sin');
+
         expect(
             isSameDraft(CURRENT, {
                 ...CURRENT,
@@ -81,6 +83,7 @@ describe('isSameDraft', () => {
 
     it('distinguishes different color spaces', () => {
         const otherSpace = CURRENT.space === 'srgb' ? 'oklch' : 'srgb';
+
         expect(isSameDraft(CURRENT, { ...CURRENT, space: otherSpace })).toBe(false);
     });
 });

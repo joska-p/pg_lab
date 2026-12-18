@@ -12,6 +12,7 @@
         "@playwright/cli": "catalog:"
     },
     "devDependencies": {
+        "@stylistic/eslint-plugin": "catalog:",
         "@swc/core": "catalog:",
         "@types/node": "catalog:",
         "@vitejs/plugin-react": "catalog:",

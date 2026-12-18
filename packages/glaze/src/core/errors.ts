@@ -38,6 +38,7 @@ export class GlazeFault extends Error {
     constructor(phase: GlazeFaultPhase, cause: unknown, extraErrors: readonly Error[] = []) {
         const errors = [toError(cause), ...extraErrors];
         const first = errors[0];
+
         super(first?.message ?? 'Glaze fault.', { cause });
         this.name = 'GlazeFault';
         this.phase = phase;

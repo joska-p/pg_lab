@@ -74,6 +74,7 @@ export function lower(expression: Expression): LoweredDag {
 
             const key = `${context}|${node.op}|${paramsKey(node.params)}|${dx},${dy}`;
             let inner = contextIds.get(key);
+
             if (inner === undefined) {
                 inner = nextContextId++;
                 contextIds.set(key, inner);
@@ -97,19 +98,23 @@ export function lower(expression: Expression): LoweredDag {
         const inputs = node.inputs.map((child) => lowerNode(child, context));
         const key = `${context}|${node.op}|${paramsKey(node.params)}|${inputs.join(',')}`;
         const known = vertexIds.get(key);
+
         if (known !== undefined) {
             return known;
         }
 
         const id = nextVertexId++;
+
         vertexIds.set(key, id);
         steps.push({
             kind: 'vertex',
             vertex: { id, op: node.op, params: node.params, inputs, context },
         });
+
         for (const input of inputs) {
             addUsage(input);
         }
+
         return id;
     }
 
@@ -118,6 +123,7 @@ export function lower(expression: Expression): LoweredDag {
         lowerNode(expression.g, ROOT_CONTEXT),
         lowerNode(expression.b, ROOT_CONTEXT),
     ];
+
     for (const root of roots) {
         addUsage(root);
     }

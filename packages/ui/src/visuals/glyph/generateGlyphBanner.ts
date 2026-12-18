@@ -90,6 +90,7 @@ export function buildGlyphBanner(
     }
 
     const trail = trailPath(cells, rand, r);
+
     if (trail.d) {
         paths.push({
             d: trail.d,
@@ -185,6 +186,7 @@ export function buildGlyphBanner(
         }
 
         const isAnimated = i === animatedIndex;
+
         paths.push({
             d,
             strokeWidth: 1.25,
@@ -229,5 +231,6 @@ export function generateGlyphBanner(
 ): CardGraphic {
     const seed = toSeed(seedInput);
     const rand = mulberry32(seed);
+
     return buildGlyphBanner(rand, options);
 }

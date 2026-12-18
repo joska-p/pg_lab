@@ -23,8 +23,11 @@ export class EngineStore {
         if (this.claimOwner !== null) {
             throw new Error('A GlazeProvider supports at most one GlazeCanvas.');
         }
+
         const owner = Symbol('GlazeCanvas');
+
         this.claimOwner = owner;
+
         return owner;
     }
 
@@ -42,9 +45,11 @@ export class EngineStore {
         if (this.engine === engine) {
             return;
         }
+
         if (this.engine !== null) {
             throw new Error('An Engine is already published in this store.');
         }
+
         this.engine = engine;
         this.notifyListeners();
     }
@@ -53,6 +58,7 @@ export class EngineStore {
         if (this.engine !== expectedEngine) {
             return;
         }
+
         this.engine = null;
         this.notifyListeners();
     }

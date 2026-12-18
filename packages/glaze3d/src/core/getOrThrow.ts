@@ -11,8 +11,10 @@
  */
 export function getOrThrow<T>(array: ArrayLike<T>, index: number): T {
     const value = array[index];
+
     if (value === undefined) {
         throw new Error(`glaze3d: index ${index} is out of bounds (length ${array.length})`);
     }
+
     return value;
 }

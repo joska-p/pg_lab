@@ -38,9 +38,11 @@ export class Pointer {
     move(position: Point2D): void {
         const hasPositionChanged =
             position.x !== this.currentPosition.x || position.y !== this.currentPosition.y;
+
         if (!hasPositionChanged && this.currentPresent) {
             return;
         }
+
         this.currentPosition = copyPoint(position);
         this.currentPresent = true;
         this.notifyListeners();
@@ -60,6 +62,7 @@ export class Pointer {
         if (!this.currentPresent) {
             return;
         }
+
         this.currentPresent = false;
         this.notifyListeners();
     }
@@ -68,6 +71,7 @@ export class Pointer {
         if (!this.currentPressed) {
             return;
         }
+
         this.currentPressed = false;
         this.notifyListeners();
     }

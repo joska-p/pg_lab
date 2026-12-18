@@ -60,26 +60,34 @@ interface RenderResult {
 function renderInBrowser(args: RenderArgs): RenderResult {
     const canvas = document.createElement('canvas');
     const context = canvas.getContext('webgl2');
+
     if (context === null) {
         throw new Error('WebGL2 is unavailable in the browser harness.');
     }
+
     const gl: WebGL2RenderingContext = context;
+
     if (gl.getExtension('EXT_color_buffer_float') === null) {
         throw new Error('EXT_color_buffer_float is unavailable; cannot render to RGBA32F.');
     }
 
     function compileShader(type: number, source: string): WebGLShader {
         const shader = gl.createShader(type);
+
         if (shader === null) {
             throw new Error('createShader failed.');
         }
+
         gl.shaderSource(shader, source);
         gl.compileShader(shader);
+
         if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
             const log = gl.getShaderInfoLog(shader);
+
             gl.deleteShader(shader);
             throw new Error(`Shader compilation failed: ${log}`);
         }
+
         return shader;
     }
 
@@ -89,19 +97,24 @@ function renderInBrowser(args: RenderArgs): RenderResult {
     );
     const fragmentShader = compileShader(gl.FRAGMENT_SHADER, args.fragmentSource);
     const program = gl.createProgram();
+
     if (program === null) {
         throw new Error('createProgram failed.');
     }
+
     gl.attachShader(program, vertexShader);
     gl.attachShader(program, fragmentShader);
     gl.linkProgram(program);
+
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
         const log = gl.getProgramInfoLog(program);
+
         throw new Error(`Program linking failed: ${log}`);
     }
 
     const vertexArray = gl.createVertexArray();
     const vertexBuffer = gl.createBuffer();
+
     gl.bindVertexArray(vertexArray);
     gl.bindBuffer(gl.ARRAY_BUFFER, vertexBuffer);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
@@ -109,6 +122,7 @@ function renderInBrowser(args: RenderArgs): RenderResult {
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
 
     const orbitTexture = gl.createTexture();
+
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, orbitTexture);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
@@ -128,6 +142,7 @@ function renderInBrowser(args: RenderArgs): RenderResult {
     );
 
     const targetTexture = gl.createTexture();
+
     gl.bindTexture(gl.TEXTURE_2D, targetTexture);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
@@ -145,44 +160,61 @@ function renderInBrowser(args: RenderArgs): RenderResult {
         null,
     );
     const framebuffer = gl.createFramebuffer();
+
     gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, targetTexture, 0);
+
     if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) {
         throw new Error('RGBA32F framebuffer is incomplete.');
     }
+
     gl.viewport(0, 0, args.targetWidth, args.targetHeight);
     gl.useProgram(program);
 
     function setUniforms(): void {
         const sampler = gl.getUniformLocation(program, 'uRefOrbit');
+
         if (sampler !== null) {
             gl.uniform1i(sampler, 0);
         }
+
         const resolution = gl.getUniformLocation(program, 'uResolution');
+
         if (resolution !== null) {
             gl.uniform2f(resolution, args.targetWidth, args.targetHeight);
         }
+
         const targetResolution = gl.getUniformLocation(program, 'uTargetResolution');
+
         if (targetResolution !== null) {
             gl.uniform2f(targetResolution, args.targetWidth, args.targetHeight);
         }
+
         const viewCenter = gl.getUniformLocation(program, 'uViewCenter');
+
         if (viewCenter !== null) {
             gl.uniform2f(viewCenter, 0, 0);
         }
+
         const viewZoom = gl.getUniformLocation(program, 'uViewZoom');
+
         if (viewZoom !== null) {
             gl.uniform1f(viewZoom, args.viewZoom);
         }
+
         const refLength = gl.getUniformLocation(program, 'uRefLength');
+
         if (refLength !== null) {
             gl.uniform1i(refLength, args.orbit.length);
         }
+
         const maxIterations = gl.getUniformLocation(program, 'uMaxIterations');
+
         if (maxIterations !== null) {
             gl.uniform1i(maxIterations, args.maxIterations);
         }
     }
+
     setUniforms();
 
     // Creating the target texture above rebased TEXTURE0 onto it; restore the orbit
@@ -191,6 +223,7 @@ function renderInBrowser(args: RenderArgs): RenderResult {
     gl.bindTexture(gl.TEXTURE_2D, orbitTexture);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     const pixels = new Float32Array(args.targetWidth * args.targetHeight * 4);
+
     gl.readPixels(0, 0, args.targetWidth, args.targetHeight, gl.RGBA, gl.FLOAT, pixels);
     const error = gl.getError();
     const result: RenderResult = { pixels: [...pixels], error };
@@ -204,6 +237,7 @@ function renderInBrowser(args: RenderArgs): RenderResult {
     gl.deleteShader(vertexShader);
     gl.deleteShader(fragmentShader);
     gl.getExtension('WEBGL_lose_context')?.loseContext();
+
     return result;
 }
 
@@ -219,9 +253,11 @@ function renderShader(page: Page, args: RenderArgs): Promise<RenderResult> {
  */
 function buildOrbitFetchShader(productionSource: string): string {
     const renamed = productionSource.replace('void main()', 'void productionMainUnused()');
+
     if (renamed === productionSource) {
         throw new Error('Production shader has no `void main()` to rename for the fetch dump.');
     }
+
     return `${renamed}\nvoid main() {\n    fragColor = vec4(ref(int(gl_FragCoord.x)), 7.0, 1.0);\n}\n`;
 }
 
@@ -238,7 +274,9 @@ function serializeOrbit(orbit: ReferenceOrbit): OrbitUpload {
 function repackOrbit(orbit: ReferenceOrbit, width: number): OrbitUpload {
     const height = Math.max(1, Math.ceil(orbit.length / width));
     const texels = new Float32Array(width * height * 2);
+
     texels.set(orbit.data.subarray(0, orbit.length * 2));
+
     return { texels: [...texels], width, height, length: orbit.length };
 }
 
@@ -250,11 +288,13 @@ interface FetchCase {
 
 function maskAgreement(a: readonly boolean[], b: readonly boolean[]): number {
     let same = 0;
+
     for (const [index, value] of a.entries()) {
         if (value === b[index]) {
             same += 1;
         }
     }
+
     return same / a.length;
 }
 
@@ -266,6 +306,7 @@ function fractionTrue(mask: readonly boolean[]): number {
 function cpuInteriorMask(size: number): boolean[] {
     const halfScale = size / 2;
     const mask: boolean[] = [];
+
     for (let y = 0; y < size; y += 1) {
         for (let x = 0; x < size; x += 1) {
             const sceneX = (x + 0.5 - size / 2) / halfScale;
@@ -275,19 +316,24 @@ function cpuInteriorMask(size: number): boolean[] {
             let zx = 0;
             let zy = 0;
             let escaped = false;
+
             for (let iteration = 0; iteration < 5000; iteration += 1) {
                 const nextX = zx * zx - zy * zy + cx;
                 const nextY = 2 * zx * zy + cy;
+
                 zx = nextX;
                 zy = nextY;
+
                 if (zx * zx + zy * zy > 4) {
                     escaped = true;
                     break;
                 }
             }
+
             mask.push(!escaped);
         }
     }
+
     return mask;
 }
 
@@ -347,11 +393,13 @@ test.describe('reference-orbit fetch through the production shader (#60)', () =>
             expect(result.error, `${fetchCase.label}: unexpected GL error`).toBe(0);
 
             const mismatchedIndexes: number[] = [];
+
             for (let n = 0; n < fetchCase.upload.length; n += 1) {
                 const gotX = result.pixels[4 * n];
                 const gotY = result.pixels[4 * n + 1];
                 const expectedX = fetchCase.upload.texels[2 * n];
                 const expectedY = fetchCase.upload.texels[2 * n + 1];
+
                 if (
                     gotX === undefined ||
                     gotY === undefined ||
@@ -363,6 +411,7 @@ test.describe('reference-orbit fetch through the production shader (#60)', () =>
                     mismatchedIndexes.push(n);
                 }
             }
+
             expect(
                 mismatchedIndexes,
                 `${fetchCase.label}: shader fetch disagrees with the CPU orbit`,
@@ -405,18 +454,22 @@ test.describe('reference-orbit fetch through the production shader (#60)', () =>
             viewZoom: INITIAL_ZOOM,
             maxIterations,
         });
+
         expect(claudeResult.error, 'mandelclaude render: unexpected GL error').toBe(0);
         expect(brootResult.error, 'mandelbroot render: unexpected GL error').toBe(0);
 
         // mandelclaude writes the -1.0 interior sentinel; mandelbroot its interior colour.
         const claudeMask: boolean[] = [];
         const brootMask: boolean[] = [];
+
         for (let pixel = 0; pixel < size * size; pixel += 1) {
             const claudeR = claudeResult.pixels[4 * pixel];
+
             claudeMask.push(claudeR !== undefined && claudeR < 0);
             const brootR = brootResult.pixels[4 * pixel];
             const brootG = brootResult.pixels[4 * pixel + 1];
             const brootB = brootResult.pixels[4 * pixel + 2];
+
             brootMask.push(
                 brootR !== undefined &&
                     brootG !== undefined &&
@@ -426,11 +479,13 @@ test.describe('reference-orbit fetch through the production shader (#60)', () =>
                     Math.abs(brootB - 0.08) < 1e-4,
             );
         }
+
         const cpuMask = cpuInteriorMask(size);
 
         const agreementAB = maskAgreement(claudeMask, brootMask);
         const agreementClaudeCpu = maskAgreement(claudeMask, cpuMask);
         const agreementBrootCpu = maskAgreement(brootMask, cpuMask);
+
         console.log(
             `[#60 A/B] size=${size} maxIterations=${maxIterations} ` +
                 `interior(claude)=${fractionTrue(claudeMask).toFixed(4)} ` +
@@ -447,9 +502,11 @@ test.describe('reference-orbit fetch through the production shader (#60)', () =>
             ['cpu', cpuMask],
         ] as const) {
             const fraction = fractionTrue(mask);
+
             expect(fraction, `${label}: degenerate interior fraction`).toBeGreaterThan(0.05);
             expect(fraction, `${label}: degenerate interior fraction`).toBeLessThan(0.95);
         }
+
         expect(agreementAB, 'mandelclaude vs mandelbroot interior masks').toBeGreaterThan(0.99);
         expect(agreementClaudeCpu, 'mandelclaude vs CPU interior masks').toBeGreaterThan(0.99);
         expect(agreementBrootCpu, 'mandelbroot vs CPU interior masks').toBeGreaterThan(0.99);

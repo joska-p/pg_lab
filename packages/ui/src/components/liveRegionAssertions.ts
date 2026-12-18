@@ -6,5 +6,6 @@ export function liveRegionCount(): number {
 
 export function liveRegionText(): string {
     const region = document.querySelector<HTMLElement>('[aria-live="polite"].visually-hidden');
+
     return region?.textContent ?? '';
 }

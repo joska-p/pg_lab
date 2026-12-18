@@ -11,9 +11,11 @@ import { createSeed } from './seed';
 
 describe('glslangValidator', () => {
     const glslang = 'glslangValidator';
+
     const checkAvailable = () => {
         try {
             const result = spawnSync(glslang, ['--version'], { encoding: 'utf8' });
+
             return result.status === 0;
         } catch {
             return false;
@@ -29,6 +31,7 @@ describe('glslangValidator', () => {
                 'glslangValidator is unavailable in CI. Install glslang-tools in the workflow so E3 suites run.',
             );
         }
+
         return;
     }
 
@@ -39,6 +42,7 @@ describe('glslangValidator', () => {
             encoding: 'utf8',
             timeout: 10000,
         });
+
         return {
             valid: result.status === 0,
             output: result.stdout + result.stderr,

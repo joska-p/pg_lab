@@ -76,5 +76,6 @@ export function buildOrbit(rand: () => number): CardGraphic {
 export function generateOrbit(seedInput: number | string = 42): CardGraphic {
     const seed = toSeed(seedInput);
     const rand = mulberry32(seed);
+
     return buildOrbit(rand);
 }

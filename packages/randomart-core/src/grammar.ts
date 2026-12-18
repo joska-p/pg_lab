@@ -57,24 +57,31 @@ export function createMinimumSizer(
 
     function minimumSize(depth: number): number {
         const cached = memo.get(depth);
+
         if (cached !== undefined) {
             return cached;
         }
+
         if (depth >= minDepth) {
             return 1;
         }
 
         let smallest = Number.POSITIVE_INFINITY;
+
         for (const name of vocab) {
             const { arity } = getOp(name);
+
             if (arity === 0) {
                 continue;
             }
+
             smallest = Math.min(smallest, 1 + arity * minimumSize(depth + 1));
         }
 
         const size = smallest === Number.POSITIVE_INFINITY ? 1 : smallest;
+
         memo.set(depth, size);
+
         return size;
     }
 
@@ -99,6 +106,7 @@ export function maxFeasibleMinDepth(grammar: Grammar, limit: number): number {
             return depth;
         }
     }
+
     return 1;
 }
 
@@ -109,16 +117,20 @@ function normalizeWeights(weights: Weights): Partial<Record<OpName, number>> {
         if (!isOpName(name)) {
             throw new RandomArtError(`Unknown operator in grammar: ${name}`);
         }
+
         if (weight === undefined || weight === 0) {
             continue;
         }
+
         if (!Number.isInteger(weight) || weight < 0 || weight > MAX_WEIGHT) {
             throw new RandomArtError(
                 `Weight of "${name}" must be an integer in [0, ${MAX_WEIGHT}], got ${weight}`,
             );
         }
+
         normalized[name] = weight;
     }
+
     return normalized;
 }
 
@@ -128,9 +140,11 @@ function assertVocabulary(weights: Weights): void {
     if (enabled.length === 0) {
         throw new RandomArtError('Grammar must enable at least one operator');
     }
+
     if (!enabled.some((op) => op.arity === 0)) {
         throw new RandomArtError('Grammar must enable at least one terminal');
     }
+
     if (!enabled.some((op) => op.arity > 0)) {
         throw new RandomArtError('Grammar must enable at least one non-terminal');
     }
@@ -139,12 +153,16 @@ function assertVocabulary(weights: Weights): void {
 function ensureEnabled(weights: Partial<Record<OpName, number>>, terminal: boolean): void {
     const enabled = OP_NAMES.some((name) => {
         const weight = weights[name];
+
         return weight !== undefined && weight > 0 && isTerminal(name) === terminal;
     });
+
     if (enabled) {
         return;
     }
+
     const fallback = OP_NAMES.find((name) => isTerminal(name) === terminal);
+
     if (fallback !== undefined) {
         weights[fallback] = 1;
     }
@@ -161,19 +179,23 @@ export function createGrammar(options: CreateGrammarOptions): Grammar {
     if (!Number.isInteger(minDepth) || minDepth < 1) {
         throw new RandomArtError(`minDepth must be an integer >= 1, got ${minDepth}`);
     }
+
     if (!Number.isInteger(maxDepth) || maxDepth < minDepth) {
         throw new RandomArtError(
             `maxDepth must be an integer >= minDepth (${minDepth}), got ${maxDepth}`,
         );
     }
+
     if (!Number.isInteger(maxNodes) || maxNodes < 1) {
         throw new RandomArtError(`maxNodes must be an integer >= 1, got ${maxNodes}`);
     }
 
     const weights = normalizeWeights(options.weights);
+
     assertVocabulary(weights);
 
     const { shareDepth } = options;
+
     if (!Number.isInteger(shareDepth) || shareDepth < 0 || shareDepth > maxDepth) {
         throw new RandomArtError(
             `shareDepth must be an integer in [0, ${maxDepth}], got ${shareDepth}`,
@@ -190,6 +212,7 @@ export function createGrammar(options: CreateGrammarOptions): Grammar {
     });
 
     const minNodes = minimumNodes(tempGrammar);
+
     if (minNodes > maxNodes) {
         throw new InfeasibleGrammarError(
             `Grammar is infeasible: minimumNodes (${minNodes}) > maxNodes (${maxNodes}). ` +
@@ -217,6 +240,7 @@ function preset<TId extends string>(
 /** Stable identity of a grammar, independent of how its weights were built. */
 export function grammarKey(grammar: Grammar): string {
     const weights = OP_NAMES.map((name) => `${name}:${weightOf(grammar, name)}`);
+
     return JSON.stringify([
         weights,
         grammar.minDepth,
@@ -239,6 +263,7 @@ export function drawGrammar(rng: Rng, pins: GrammarPins = {}): Grammar {
 
     for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
         const weights: Partial<Record<OpName, number>> = {};
+
         for (const name of OP_NAMES) {
             weights[name] = rng.int(MAX_WEIGHT + 1);
         }
@@ -257,6 +282,7 @@ export function drawGrammar(rng: Rng, pins: GrammarPins = {}): Grammar {
             if (error instanceof InfeasibleGrammarError) {
                 continue; // Try again with different random values
             }
+
             throw error;
         }
     }
@@ -268,6 +294,7 @@ function isOnlyKind(grammar: Grammar, name: OpName, terminal: boolean): boolean 
     if (weightOf(grammar, name) === 0 || isTerminal(name) !== terminal) {
         return false;
     }
+
     return vocabulary(grammar).filter((enabled) => isTerminal(enabled) === terminal).length === 1;
 }
 
@@ -438,5 +465,6 @@ export function getGrammarPreset(id: GrammarPresetId): GrammarPresetDefinition {
 /** Registry id of the preset a grammar equals, if any. */
 export function presetOf(grammar: Grammar): GrammarPresetId | undefined {
     const key = grammarKey(grammar);
+
     return GRAMMAR_PRESETS.find((entry) => grammarKey(entry.grammar) === key)?.id;
 }

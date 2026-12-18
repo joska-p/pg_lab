@@ -64,6 +64,7 @@ describe('useTheme', () => {
 
     it('syncs the theme when another tab updates storage', () => {
         const { result } = renderHook(() => useTheme());
+
         localStorage.setItem('theme', 'light');
 
         act(() => {
@@ -80,6 +81,7 @@ describe('useTheme', () => {
     it('ignores storage events for other keys', () => {
         localStorage.setItem('theme', 'dark');
         const { result } = renderHook(() => useTheme());
+
         localStorage.setItem('theme', 'light');
 
         act(() => {

@@ -29,6 +29,7 @@ describe('scenario smoke', () => {
         vi.stubGlobal('devicePixelRatio', 1);
         installAnimationFrames();
         const mock = createMockWebGl2();
+
         installCanvas(mock.gl);
 
         const firstMount = render(<Scenario selector={null} />);
@@ -36,6 +37,7 @@ describe('scenario smoke', () => {
         expect(firstMount.container.querySelector('canvas')).not.toBeNull();
         expect(screen.queryByRole('alert')).toBeNull();
         const programCount = mock.calls.filter(({ method }) => method === 'createProgram').length;
+
         expect(programCount).toBeGreaterThan(0);
 
         firstMount.unmount();
@@ -43,6 +45,7 @@ describe('scenario smoke', () => {
 
         installCanvas(null);
         const failedMount = render(<Scenario selector={null} />);
+
         expect(screen.getByRole('alert').textContent).toMatch(/WebGL2/u);
         failedMount.unmount();
     });

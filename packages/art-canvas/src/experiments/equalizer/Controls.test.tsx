@@ -12,6 +12,7 @@ afterEach(cleanup);
 describe('equalizer controls', () => {
     it('uses Uniforms as the source of truth for sliders', () => {
         const uniforms = new Uniforms({ uDivisions: 5, uLightness: 0.7, uChroma: 0.15 });
+
         render(
             <GlazeProvider uniforms={uniforms} clock={null}>
                 <Controls />

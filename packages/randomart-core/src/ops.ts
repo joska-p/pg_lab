@@ -98,11 +98,14 @@ function modulatedGlsl(
     params: Readonly<Record<string, number>>,
 ): string {
     const amp = paramValue(params, 'amp', 0);
+
     if (amp === 0) {
         return `${point}.${axis}`;
     }
+
     const phase = paramValue(params, 'phase', 0);
     const cycles = paramValue(params, 'cycles', 1);
+
     return `mix(${point}.${axis}, sin(2.0*PI*${glslFloat(cycles)}*u_phase+PI*${glslFloat(phase)}), ${glslFloat(amp)})`;
 }
 
@@ -112,18 +115,22 @@ function modulatedValue(
     params: Readonly<Record<string, number>>,
 ): number {
     const amp = paramValue(params, 'amp', 0);
+
     if (amp === 0) {
         return point[axis];
     }
+
     const phase = paramValue(params, 'phase', 0);
     const cycles = paramValue(params, 'cycles', 1);
     const oscillation = Math.sin(2 * Math.PI * cycles * point.phase + Math.PI * phase);
+
     return point[axis] * (1 - amp) + oscillation * amp;
 }
 
 /** JS twin of `ra_fold2`'s component rule. */
 function foldComponent(value: number): number {
     const wrapped = (((value + 3) % 4) + 4) % 4;
+
     return Math.abs(wrapped - 2) - 1;
 }
 
@@ -134,21 +141,25 @@ function usesModulation(params: Readonly<Record<string, number>>): boolean {
 /** CPU twin of `ra_smin`. */
 function sminCpu(a: number, b: number, k: number): number {
     const h = Math.max(0, Math.min(1, 0.5 - (0.5 * (a - b)) / k));
+
     return Math.max(-1, Math.min(1, b + (a - b) * h - k * h * (1 - h)));
 }
 
 /** CPU twin of `ra_smax`; smooth max is the negation twin of smooth min. */
 function smaxCpu(a: number, b: number, k: number): number {
     const h = Math.max(0, Math.min(1, 0.5 + (0.5 * (a - b)) / k));
+
     return Math.max(-1, Math.min(1, b + (a - b) * h + k * h * (1 - h)));
 }
 
 /** Reads operand `index` and throws when it is missing (guards against a violated arity). */
 function operand<T>(inputs: readonly T[], index: number): T {
     const value = inputs[index];
+
     if (value === undefined) {
         throw new RandomArtError(`Missing operand ${index}`);
     }
+
     return value;
 }
 
@@ -261,6 +272,7 @@ export const OPS = [
         arity: 0,
         glsl: ({ params }) => {
             const value = paramValue(params, 'value', 0);
+
             return value < 0 ? `(${glslFloat(value)})` : glslFloat(value);
         },
         eval: ({ params }) => paramValue(params, 'value', 0),

@@ -9,9 +9,11 @@ interface PostProcessingState {
 
 function createInitialActiveEffects(): Partial<Record<PostProcessEffectId, boolean>> {
     const effects: Partial<Record<PostProcessEffectId, boolean>> = {};
+
     for (const effect of POST_PROCESS_EFFECTS) {
         effects[effect.id] = effect.defaultActive;
     }
+
     return effects;
 }
 

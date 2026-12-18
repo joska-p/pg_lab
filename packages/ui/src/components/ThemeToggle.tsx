@@ -80,6 +80,7 @@ export function ThemeToggle({
 
     const handleClick = (event: React.MouseEvent<HTMLButtonElement>) => {
         onClick?.(event);
+
         if (!event.defaultPrevented) {
             setTheme(nextTheme);
         }

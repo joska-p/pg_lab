@@ -7,6 +7,7 @@ import { App } from './App.tsx';
 import './style.css';
 
 const appElement = document.querySelector<HTMLDivElement>('#app');
+
 if (appElement) {
     createRoot(appElement).render(
         createElement(

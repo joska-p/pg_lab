@@ -18,6 +18,7 @@ const PATTERN_ENTRIES = [
 ] as const satisfies readonly PatternDefinition[];
 
 type Pattern = (typeof PATTERN_ENTRIES)[number];
+
 export type PatternId = Pattern['id'];
 
 export const DEFAULT_PATTERN_ID: PatternId = 'rosette';

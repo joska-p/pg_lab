@@ -24,6 +24,7 @@ describe('EngineStore', () => {
         // Boundary doubles: identity is the only Engine behavior used by EngineStore.
         const currentEngine = {} as Engine;
         const secondEngine = {} as Engine;
+
         store.publish(currentEngine);
 
         expect(() => store.publish(secondEngine)).toThrow(/already published/u);
@@ -36,6 +37,7 @@ describe('EngineStore', () => {
         // Boundary doubles: identity is the only Engine behavior used by EngineStore.
         const staleEngine = {} as Engine;
         const currentEngine = {} as Engine;
+
         store.publish(currentEngine);
 
         store.unpublish(staleEngine);
@@ -73,6 +75,7 @@ describe('EngineStore canvas claim', () => {
         const store = new EngineStore();
 
         const owner = store.claim();
+
         expect(() => store.claim()).toThrow('A GlazeProvider supports at most one GlazeCanvas.');
 
         store.release(owner);
@@ -82,6 +85,7 @@ describe('EngineStore canvas claim', () => {
     it('ignores a stale release after a newer claim owns the slot', () => {
         const store = new EngineStore();
         const firstOwner = store.claim();
+
         store.release(firstOwner);
         store.claim();
 
@@ -109,6 +113,7 @@ describe('EngineStore listener contract', () => {
         const store = new EngineStore();
         const engine = {} as Engine;
         const calls: string[] = [];
+
         store.subscribe(() => {
             calls.push('a');
             throw new Error('a-boom');

@@ -120,6 +120,7 @@ describe('PipelineRuntime blend', () => {
         };
 
         const runtime = new PipelineRuntime({ gl, description });
+
         runtime.render(0);
 
         expect(events).toEqual([
@@ -158,6 +159,7 @@ describe('PipelineRuntime blend', () => {
         };
 
         const runtime = new PipelineRuntime({ gl, description });
+
         runtime.render(0);
 
         expect(events).toEqual([

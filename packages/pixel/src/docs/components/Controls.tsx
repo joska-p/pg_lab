@@ -121,12 +121,15 @@ function Controls() {
         if (item.type === 'overview') {
             return { kind: 'overview' };
         }
+
         if (item.type === 'pipeline') {
             return { kind: 'pipeline', id: item.id };
         }
+
         if (item.type === 'internals') {
             return { kind: 'internals', id: item.id };
         }
+
         return { kind: 'manip', id: item.id };
     }
 

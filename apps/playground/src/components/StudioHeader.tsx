@@ -74,10 +74,12 @@ export function StudioHeader({ currentPage }: StudioHeaderProps) {
     const navigateToExperiment = (id: string) => {
         if (id === 'home') {
             void navigate('/');
+
             return;
         }
 
         const experiment = getExperiment(id);
+
         if (experiment) {
             void navigate(experimentPath(experiment));
         }

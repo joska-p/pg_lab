@@ -9,8 +9,10 @@ export interface PhongMaterialOptions {
 export function parseColor(input: number | ColorTuple): ColorTuple {
     if (typeof input === 'number') {
         const hex = Math.floor(input);
+
         return [((hex >> 16) & 255) / 255, ((hex >> 8) & 255) / 255, (hex & 255) / 255];
     }
+
     return [input[0], input[1], input[2]];
 }
 

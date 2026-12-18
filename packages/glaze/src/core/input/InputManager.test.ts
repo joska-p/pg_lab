@@ -18,6 +18,7 @@ describe('InputManager', () => {
         const onMove = vi.fn<PointerHandler>();
         const onUp = vi.fn<PointerHandler>();
         const unsubscribeWheel = manager.subscribeWheel(onWheel);
+
         manager.subscribePointerDown(onDown);
         manager.subscribePointerMove(onMove);
         manager.subscribePointerUp(onUp);
@@ -47,6 +48,7 @@ describe('InputManager', () => {
         const manager = new InputManager(canvas);
         const onWheel = vi.fn<WheelHandler>();
         const onDown = vi.fn<PointerHandler>();
+
         manager.subscribeWheel(onWheel);
         manager.subscribePointerDown(onDown);
 

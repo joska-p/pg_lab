@@ -58,5 +58,6 @@ export function buildWeave(rand: () => number): CardGraphic {
 export function generateWeave(seedInput: number | string = 42): CardGraphic {
     const seed = toSeed(seedInput);
     const rand = mulberry32(seed);
+
     return buildWeave(rand);
 }

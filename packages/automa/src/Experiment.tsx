@@ -29,6 +29,7 @@ export function Experiment() {
     const uniforms = useMemo(() => {
         const dpr = globalThis.devicePixelRatio || 1;
         const cellSizePhys = Math.max(1, DEFAULT_CELL_SIZE * dpr);
+
         return new Uniforms({
             uBrushRadius: 0.5,
             uBrushErase: 0,
@@ -40,6 +41,7 @@ export function Experiment() {
 
     useLayoutEffect(() => {
         const container = containerRef.current;
+
         if (!container) {
             return;
         }
@@ -61,7 +63,9 @@ export function Experiment() {
         updateGridDimensions();
 
         const observer = new ResizeObserver(updateGridDimensions);
+
         observer.observe(container);
+
         return () => observer.disconnect();
     }, [cellSizeCss, uniforms]);
 

@@ -28,6 +28,7 @@ function normalizePositive(value: number | undefined, fallback: number): number 
     if (value === undefined || !Number.isFinite(value) || value <= 0) {
         return fallback;
     }
+
     return value;
 }
 
@@ -35,6 +36,7 @@ function normalizeNonNegative(value: number | undefined, fallback: number): numb
     if (value === undefined || !Number.isFinite(value) || value < 0) {
         return fallback;
     }
+
     return value;
 }
 
@@ -99,6 +101,7 @@ export class Clock {
         if (this.pausedValue) {
             return;
         }
+
         this.pausedValue = true;
         this.lastTimestampMilliseconds = null;
         this.notifyListeners();
@@ -108,36 +111,46 @@ export class Clock {
         if (!this.pausedValue) {
             return;
         }
+
         this.pausedValue = false;
         this.notifyListeners();
     }
 
     togglePause(): boolean {
         this.pausedValue = !this.pausedValue;
+
         if (this.pausedValue) {
             this.lastTimestampMilliseconds = null;
         }
+
         this.notifyListeners();
+
         return this.pausedValue;
     }
 
     setSpeed(speed: number): void {
         const nextSpeed = normalizeNonNegative(speed, this.speedValue);
+
         if (nextSpeed === this.speedValue) {
             return;
         }
+
         this.speedValue = nextSpeed;
+
         if (nextSpeed === 0) {
             this.lastTimestampMilliseconds = null;
         }
+
         this.notifyListeners();
     }
 
     setTickInterval(tickIntervalSeconds: number): void {
         const nextInterval = normalizePositive(tickIntervalSeconds, this.tickIntervalValue);
+
         if (nextInterval === this.tickIntervalValue) {
             return;
         }
+
         this.tickIntervalValue = nextInterval;
         this.notifyListeners();
     }
@@ -146,6 +159,7 @@ export class Clock {
     step(count = 1): void {
         if (count > 0 && Number.isFinite(count)) {
             const steps = Math.floor(count);
+
             if (steps > 0) {
                 this.pendingStepTicks += steps;
                 this.notifyListeners();
@@ -180,6 +194,7 @@ export class Clock {
         if (!Number.isFinite(nowMilliseconds)) {
             throw new RangeError('Clock timestamps must be finite milliseconds.');
         }
+
         if (
             this.lastTimestampMilliseconds !== null &&
             nowMilliseconds < this.lastTimestampMilliseconds
@@ -192,6 +207,7 @@ export class Clock {
         }
 
         const manualTicks = Math.min(this.pendingStepTicks, MAX_TICKS_PER_FRAME);
+
         this.pendingStepTicks -= manualTicks;
 
         if (this.pausedValue || this.speedValue === 0) {
@@ -201,27 +217,33 @@ export class Clock {
         const deltaSeconds = this.consumeDeltaSeconds(nowMilliseconds);
 
         const scaledDelta = deltaSeconds * this.speedValue;
+
         this.elapsedSecondsValue += scaledDelta;
         this.accumulatorSeconds += scaledDelta;
 
         const scheduledTicks = this.consumeAccumulatedTicks(MAX_TICKS_PER_FRAME - manualTicks);
+
         return this.commitStep(manualTicks + scheduledTicks);
     }
 
     private consumeDeltaSeconds(nowMilliseconds: number): number {
         if (this.lastTimestampMilliseconds === null) {
             this.lastTimestampMilliseconds = nowMilliseconds;
+
             return 0;
         }
 
         // Backward timestamps were rejected in `advance`, so this delta is never negative.
         const deltaMilliseconds = nowMilliseconds - this.lastTimestampMilliseconds;
+
         this.lastTimestampMilliseconds = nowMilliseconds;
+
         return deltaMilliseconds / 1000;
     }
 
     private consumeAccumulatedTicks(capacity: number): number {
         const rawTicks = Math.floor(this.accumulatorSeconds / this.tickIntervalValue);
+
         if (rawTicks <= 0) {
             return 0;
         }
@@ -229,11 +251,13 @@ export class Clock {
         // Discard every excess whole tick (delivered or over-cap) so no backlog is
         // maintained, but keep the fractional sub-tick remainder (#19).
         this.accumulatorSeconds -= rawTicks * this.tickIntervalValue;
+
         return Math.min(rawTicks, capacity);
     }
 
     private commitStep(ticksDue: number): ClockStep {
         this.tickCountValue += ticksDue;
+
         return {
             ticksDue,
             elapsedSeconds: this.elapsedSecondsValue,

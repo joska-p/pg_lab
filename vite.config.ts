@@ -35,6 +35,7 @@ export default defineConfig({
     lint: {
         jsPlugins: [
             { name: 'vite-plus', specifier: 'vite-plus/oxlint-plugin' },
+            { name: '@stylistic', specifier: '@stylistic/eslint-plugin' },
             './tools/lint/types-plugin.js',
         ],
         options: { typeAware: true, typeCheck: true },

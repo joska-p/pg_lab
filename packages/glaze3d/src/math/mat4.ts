@@ -22,6 +22,7 @@ export class Mat4 {
         const nf = 1 / (near - far);
         const m = new Mat4();
         const te = m.elements;
+
         te[0] = f / aspect;
         te[1] = 0;
         te[2] = 0;
@@ -38,11 +39,13 @@ export class Mat4 {
         te[13] = 0;
         te[14] = 2 * far * near * nf;
         te[15] = 0;
+
         return m;
     }
 
     copy(m: Mat4): this {
         this.elements.set(m.elements);
+
         return this;
     }
 
@@ -88,6 +91,7 @@ export class Mat4 {
         te[13] = position.y;
         te[14] = position.z;
         te[15] = 1;
+
         return this;
     }
 
@@ -206,9 +210,11 @@ export class Mat4 {
             n12 * n23 * n34;
 
         const det = n11 * t11 + n21 * t12 + n31 * t13 + n41 * t14;
+
         if (det === 0) {
             return this;
         }
+
         const detInv = 1 / det;
 
         te[0] = t11 * detInv;

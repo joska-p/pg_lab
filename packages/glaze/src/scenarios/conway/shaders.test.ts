@@ -18,6 +18,7 @@ const PRODUCTION_SHADERS = {
 
 describe('Conway production GLSL compilation', () => {
     const glslang = 'glslangValidator';
+
     const checkAvailable = () => {
         try {
             return spawnSync(glslang, ['--version'], { encoding: 'utf8' }).status === 0;
@@ -32,6 +33,7 @@ describe('Conway production GLSL compilation', () => {
                 'glslangValidator is unavailable in CI. Install glslang-tools in the workflow so E3 suites run.',
             );
         }
+
         return;
     }
 
@@ -47,6 +49,7 @@ describe('Conway production GLSL compilation', () => {
                 console.error(source);
                 console.error(result.stdout + result.stderr);
             }
+
             expect(result.status).toBe(0);
         });
     }

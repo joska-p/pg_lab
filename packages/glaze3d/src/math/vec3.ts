@@ -21,6 +21,7 @@ export class Vec3 {
         this.x = x;
         this.y = y;
         this.z = z;
+
         return this;
     }
 
@@ -32,6 +33,7 @@ export class Vec3 {
         this.x = v.x;
         this.y = v.y;
         this.z = v.z;
+
         return this;
     }
 
@@ -39,6 +41,7 @@ export class Vec3 {
         this.x += v.x;
         this.y += v.y;
         this.z += v.z;
+
         return this;
     }
 
@@ -46,6 +49,7 @@ export class Vec3 {
         this.x -= v.x;
         this.y -= v.y;
         this.z -= v.z;
+
         return this;
     }
 
@@ -53,6 +57,7 @@ export class Vec3 {
         this.x += (target.x - this.x) * t;
         this.y += (target.y - this.y) * t;
         this.z += (target.z - this.z) * t;
+
         return this;
     }
 
@@ -66,9 +71,11 @@ export class Vec3 {
 
     normalize(): this {
         const len = this.length() || 1;
+
         this.x /= len;
         this.y /= len;
         this.z /= len;
+
         return this;
     }
 
@@ -80,9 +87,11 @@ export class Vec3 {
         const ax = this.x;
         const ay = this.y;
         const az = this.z;
+
         this.x = ay * v.z - az * v.y;
         this.y = az * v.x - ax * v.z;
         this.z = ax * v.y - ay * v.x;
+
         return this;
     }
 }

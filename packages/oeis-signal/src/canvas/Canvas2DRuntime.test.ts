@@ -41,6 +41,7 @@ function setup(): Setup {
         dpr: 2,
         schedule: (callback) => {
             scheduled.push(callback);
+
             return () => {
                 cancelCount += 1;
             };
@@ -111,6 +112,7 @@ describe('Canvas2DRuntime', () => {
         const frames: number[] = [];
 
         const unsubscribe = runtime.onFrame(() => frames.push(1));
+
         unsubscribe();
         nextFrame(1000);
 

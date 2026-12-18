@@ -16,6 +16,7 @@ export class SphereGeometry extends Geometry {
             const theta = v * Math.PI;
             const sinTheta = Math.sin(theta);
             const cosTheta = Math.cos(theta);
+
             for (let ix = 0; ix <= width; ix++) {
                 const u = ix / width;
                 const phi = u * Math.PI * 2;
@@ -26,6 +27,7 @@ export class SphereGeometry extends Geometry {
                 const ny = cosTheta;
                 const nz = sinPhi * sinTheta;
                 const o = (iy * row + ix) * 3;
+
                 positions[o] = radius * nx;
                 positions[o + 1] = radius * ny;
                 positions[o + 2] = radius * nz;
@@ -41,6 +43,7 @@ export class SphereGeometry extends Geometry {
                 const b = ix + row * (iy + 1);
                 const c = ix + 1 + row * (iy + 1);
                 const d = ix + 1 + row * iy;
+
                 packed.push(a, b, d, b, c, d);
             }
         }

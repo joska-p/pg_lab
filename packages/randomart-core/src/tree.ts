@@ -43,6 +43,7 @@ function readRecord(value: unknown, path: string): Record<string, unknown> {
     if (!isRecord(value)) {
         throw new RandomArtError(`Expression invalid at ${path}: object expected`);
     }
+
     return value;
 }
 
@@ -65,9 +66,11 @@ function paramProblem(range: ParamSpec, value: unknown): string | null {
     if (typeof value !== 'number' || !Number.isFinite(value)) {
         return `finite number expected, got ${String(value)}`;
     }
+
     if (value < range.min || value > range.max) {
         return `${value} out of [${range.min}, ${range.max}]`;
     }
+
     return null;
 }
 
@@ -78,9 +81,11 @@ function isValidParam(range: ParamSpec, value: unknown): value is number {
 
 function readParams(op: OpName, value: unknown, path: string): Readonly<Record<string, number>> {
     const spec = getOp(op).params ?? {};
+
     if (value !== undefined && !isRecord(value)) {
         throw new RandomArtError(`Expression invalid at ${path}: object expected at "params"`);
     }
+
     const provided = value ?? {};
 
     for (const name of Object.keys(provided)) {
@@ -92,28 +97,35 @@ function readParams(op: OpName, value: unknown, path: string): Readonly<Record<s
     }
 
     const params: Record<string, number> = {};
+
     for (const [name, range] of Object.entries(spec)) {
         const raw = provided[name];
+
         if (raw === undefined) {
             throw new RandomArtError(
                 `Expression invalid at ${path}: missing parameter "${name}" of "${op}"`,
             );
         }
+
         if (!isValidParam(range, raw)) {
             throw new RandomArtError(
                 `Expression invalid at ${path}.params.${name}: ${paramProblem(range, raw)}`,
             );
         }
+
         params[name] = raw;
     }
+
     return params;
 }
 
 function normalizeParams(params: Readonly<Record<string, number>>): Record<string, number> {
     const normalized: Record<string, number> = {};
+
     for (const [name, value] of Object.entries(params)) {
         normalized[name] = value === 0 ? 0 : value;
     }
+
     return normalized;
 }
 
@@ -140,10 +152,13 @@ export function createNode(
     // Parameter range assertion (step validation skipped here as it's only relevant for generation)
     for (const [name, range] of Object.entries(spec)) {
         const value = params[name];
+
         if (value === undefined) {
             throw new RandomArtError(`Operator "${op}" missing required parameter "${name}"`);
         }
+
         const problem = paramProblem(range, value);
+
         if (problem !== null) {
             throw new RandomArtError(`Operator "${op}" parameter "${name}": ${problem}`);
         }
@@ -163,46 +178,58 @@ export function createExpression(r: Node, g: Node, b: Node): Expression {
 /** `dx`, `dy`, then the body of a warp node. Arity is guaranteed by `createNode`. */
 export function warpOperands(node: Node): readonly [Node, Node, Node] {
     const [dx, dy, body] = node.inputs;
+
     if (dx === undefined || dy === undefined || body === undefined) {
         throw new RandomArtError(`Warp "${node.op}" expects 3 inputs, got ${node.inputs.length}`);
     }
+
     return [dx, dy, body];
 }
 
 function readNode(value: unknown, path: string, depth: number, counter: { nodes: number }): Node {
     counter.nodes += 1;
+
     if (counter.nodes > MAX_IMPORT_NODES) {
         throw new RandomArtError(
             `Expression invalid at ${path}: more than ${MAX_IMPORT_NODES} nodes`,
         );
     }
+
     if (depth > MAX_IMPORT_DEPTH) {
         throw new RandomArtError(
             `Expression invalid at ${path}: deeper than ${MAX_IMPORT_DEPTH} levels`,
         );
     }
+
     const record = readRecord(value, path);
+
     readFields(record, ['op', 'params', 'in'], path);
 
     const op = record['op'];
+
     if (!isOpName(op)) {
         throw new RandomArtError(`Expression invalid at ${path}: unknown operator ${String(op)}`);
     }
+
     const params = readParams(op, record['params'], path);
     const { arity } = getOp(op);
 
     const raw = record['in'];
+
     if (raw === undefined) {
         if (arity > 0) {
             throw new RandomArtError(
                 `Expression invalid at ${path}: ${arity} input(s) expected at "in"`,
             );
         }
+
         return createNode(op, [], params);
     }
+
     if (!Array.isArray(raw)) {
         throw new RandomArtError(`Expression invalid at ${path}: array expected at "in"`);
     }
+
     if (raw.length !== arity) {
         throw new RandomArtError(
             `Expression invalid at ${path}: ${arity} input(s) expected, got ${raw.length}`,
@@ -212,6 +239,7 @@ function readNode(value: unknown, path: string, depth: number, counter: { nodes:
     const inputs = raw.map((child, index) =>
         readNode(child, `${path}.in[${index}]`, depth + 1, counter),
     );
+
     return createNode(op, inputs, params);
 }
 
@@ -238,23 +266,30 @@ function formatNumber(value: number): string {
 
 function formatNodeLabel(node: Node): string {
     const params = Object.entries(node.params);
+
     if (params.length === 0) {
         return node.op;
     }
+
     const formatted = params.map(([name, value]) => `${name}=${formatNumber(value)}`);
+
     return `${node.op}(${formatted.join(', ')})`;
 }
 
 /** `add(sin(x(amp=0.3)), const(value=0.5))`, with non-terminals elided past `maxDepth`. */
 export function formatFormula(node: Node, maxDepth: number = Number.POSITIVE_INFINITY): string {
     const label = formatNodeLabel(node);
+
     if (node.inputs.length === 0) {
         return label;
     }
+
     if (maxDepth <= 0) {
         return `${label}(…)`;
     }
+
     const inputs = node.inputs.map((child) => formatFormula(child, maxDepth - 1));
+
     return `${label}(${inputs.join(', ')})`;
 }
 
@@ -262,6 +297,7 @@ function nodeUsesTime(node: Node): boolean {
     if (getOp(node.op).usesTime?.(node.params) === true) {
         return true;
     }
+
     return node.inputs.some(nodeUsesTime);
 }
 
@@ -274,18 +310,24 @@ function sameNode(a: Node, b: Node): boolean {
     if (a === b) {
         return true;
     }
+
     if (a.op !== b.op || a.inputs.length !== b.inputs.length) {
         return false;
     }
+
     const names = Object.keys(a.params);
+
     if (names.length !== Object.keys(b.params).length) {
         return false;
     }
+
     if (names.some((name) => a.params[name] !== b.params[name])) {
         return false;
     }
+
     return a.inputs.every((child, index) => {
         const other = b.inputs[index];
+
         return other !== undefined && sameNode(child, other);
     });
 }
@@ -301,9 +343,11 @@ export function isMonoExpression(expression: Expression): boolean {
  */
 export function deserialize(data: unknown): Expression {
     const record = readRecord(data, 'expression');
+
     readFields(record, ['version', 'r', 'g', 'b'], 'expression');
 
     const version = record['version'];
+
     if (version !== EXPRESSION_VERSION) {
         throw new RandomArtError(
             `Expression invalid: version mismatch — expected ${EXPRESSION_VERSION}, got ${String(version)}`,

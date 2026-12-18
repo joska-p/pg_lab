@@ -12,6 +12,7 @@ import { useGap } from './store';
 export function Experiment({ selector }: ExperimentProps) {
     const gap = useGap();
     const [uniforms] = useState(() => new Uniforms({ uGap: gap }));
+
     useEffect(() => {
         uniforms.set('uGap', gap);
     }, [uniforms, gap]);

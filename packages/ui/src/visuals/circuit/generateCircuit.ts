@@ -80,5 +80,6 @@ export function buildCircuit(rand: () => number): CardGraphic {
 export function generateCircuit(seedInput: number | string = 42): CardGraphic {
     const seed = toSeed(seedInput);
     const rand = mulberry32(seed);
+
     return buildCircuit(rand);
 }

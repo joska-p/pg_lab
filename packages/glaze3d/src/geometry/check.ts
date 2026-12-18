@@ -6,6 +6,7 @@ import type { GeometryData } from './geometry';
 // of the sphere emit zero-area triangles, skipped here.
 export function getOutwardWinding(data: GeometryData): number | undefined {
     const { positions, indices } = data;
+
     for (let t = 0; t < indices.length; t += 3) {
         const ia = getOrThrow(indices, t);
         const ib = getOrThrow(indices, t + 1);
@@ -25,6 +26,7 @@ export function getOutwardWinding(data: GeometryData): number | undefined {
         const centroidX = (ax + bx + cx) / 3;
         const centroidY = (ay + by + cy) / 3;
         const centroidZ = (az + bz + cz) / 3;
+
         if (nx * nx + ny * ny + nz * nz < 1e-24) {
             continue;
         }

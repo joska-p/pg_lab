@@ -36,6 +36,7 @@ export function useFieldError({ invalid, errorId }: UseFieldErrorOptions): UseFi
     // latest callback / prop without listing them as effect dependencies.
     const announceRef = useRef(announce);
     const errorIdRef = useRef(errorId);
+
     useEffect(() => {
         announceRef.current = announce;
         errorIdRef.current = errorId;
@@ -47,31 +48,41 @@ export function useFieldError({ invalid, errorId }: UseFieldErrorOptions): UseFi
     // refs only, so it never needs to be an effect dependency. Guards against
     // double scheduling and double announcement.
     const scheduleRef = useRef<() => void>(() => {});
+
     useEffect(() => {
         if (!invalid) {
             announced.current = false;
         }
+
         scheduleRef.current = () => {
             if (timer.current !== null) {
                 return;
             }
+
             if (!invalid || !touched.current || announced.current) {
                 return;
             }
+
             const currentErrorId = errorIdRef.current;
+
             if (!currentErrorId) {
                 return;
             }
+
             timer.current = setTimeout(() => {
                 const message = document.getElementById(currentErrorId)?.textContent ?? '';
+
                 if (message && !announced.current) {
                     announceRef.current(message);
                     announced.current = true;
                 }
+
                 timer.current = null;
             }, ANNOUNCE_DELAY_MS);
         };
+
         scheduleRef.current();
+
         return () => {
             if (timer.current !== null) {
                 clearTimeout(timer.current);
@@ -88,6 +99,7 @@ export function useFieldError({ invalid, errorId }: UseFieldErrorOptions): UseFi
         if (touched.current) {
             return;
         }
+
         touched.current = true;
         scheduleRef.current();
     }

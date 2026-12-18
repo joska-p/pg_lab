@@ -40,5 +40,6 @@ export function buildContour(rand: () => number): CardGraphic {
 export function generateContour(seedInput: number | string = 42): CardGraphic {
     const seed = toSeed(seedInput);
     const rand = mulberry32(seed);
+
     return buildContour(rand);
 }

@@ -26,6 +26,7 @@ describe('postProcessingStore', () => {
 
     it('initializes effects according to their defaultActive settings', () => {
         const effects = getActiveEffects();
+
         for (const effect of POST_PROCESS_EFFECTS) {
             expect(effects[effect.id]).toBe(effect.defaultActive);
         }

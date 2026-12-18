@@ -31,6 +31,7 @@ describe('RadioGroup', () => {
 
     it('sélectionne la valeur par défaut et la signale au changement', () => {
         const onValueChange = vi.fn<() => void>();
+
         render(
             <RadioGroup
                 label="Précision"
@@ -59,6 +60,7 @@ describe('RadioGroup', () => {
                 onValueChange={vi.fn<() => void>()}
             />,
         );
+
         expect(radio('float16').checked).toBe(true);
 
         rerender(

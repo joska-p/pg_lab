@@ -42,7 +42,9 @@ export function useTheme() {
                 setTheme(readStoredTheme());
             }
         };
+
         window.addEventListener('storage', handleStorage);
+
         return () => {
             window.removeEventListener('storage', handleStorage);
         };
@@ -50,6 +52,7 @@ export function useTheme() {
 
     useEffect(() => {
         const meta = document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]');
+
         if (meta) {
             meta.content = theme === 'system' ? 'light dark' : theme;
         }

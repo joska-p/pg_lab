@@ -37,6 +37,7 @@ function ShapeRenderer({ shape, colors }: { shape: Shape; colors: string[] }) {
         case 'circle': {
             return <circle cx={shape.cx} cy={shape.cy} r={shape.r} {...commonProps} />;
         }
+
         case 'rect': {
             return (
                 <rect
@@ -48,12 +49,15 @@ function ShapeRenderer({ shape, colors }: { shape: Shape; colors: string[] }) {
                 />
             );
         }
+
         case 'path': {
             return <path d={shape.d} {...commonProps} />;
         }
+
         case 'polygon': {
             return <polygon points={shape.points} {...commonProps} />;
         }
+
         default: {
             return null;
         }

@@ -19,13 +19,16 @@ async function waitForSettledImage(
 ): Promise<Buffer> {
     let latest: Buffer | undefined;
     let previous: Buffer | undefined;
+
     await expect
         .poll(
             async () => {
                 const shot = await canvas.screenshot();
                 const settled = previous !== undefined && shot.equals(previous);
+
                 previous = shot;
                 latest = shot;
+
                 return (
                     shot.length >= options.minBytes &&
                     settled &&
@@ -35,9 +38,11 @@ async function waitForSettledImage(
             { timeout: 90_000, intervals: [500, 1_000, 2_000] },
         )
         .toBe(true);
+
     if (latest === undefined) {
         throw new Error('No canvas image was captured.');
     }
+
     return latest;
 }
 
@@ -48,6 +53,7 @@ test.describe('mandelclaude-perturbation Experiment: final image and interaction
         test.setTimeout(300_000);
         const pageErrors: string[] = [];
         const consoleErrors: string[] = [];
+
         page.on('pageerror', (error) => {
             pageErrors.push(error.message);
         });
@@ -59,17 +65,22 @@ test.describe('mandelclaude-perturbation Experiment: final image and interaction
 
         await page.goto('/');
         const initialCanvas = await page.locator('canvas').elementHandle();
+
         await page.getByLabel('Choose an experiment').selectOption('mandelclaude-perturbation');
+
         // The previous Experiment's canvas unmounts while the lazy one loads.
         if (initialCanvas !== null) {
             await page.waitForFunction((el) => !el.isConnected, initialCanvas);
         }
+
         const canvas = page.locator('canvas');
+
         await canvas.waitFor({ state: 'visible' });
 
         // Initial view: a recognizable, non-uniform fractal on the app canvas.
         const initial = await waitForSettledImage(canvas, { minBytes: 20_000 });
         const initialPath = testInfo.outputPath('experiment-initial.png');
+
         await canvas.screenshot({ path: initialPath });
         await testInfo.attach('experiment-initial', {
             path: initialPath,
@@ -81,6 +92,7 @@ test.describe('mandelclaude-perturbation Experiment: final image and interaction
         await page.mouse.wheel(0, -120);
         await waitForSettledImage(canvas, { minBytes: 20_000, differentFrom: initial });
         const zoomPath = testInfo.outputPath('experiment-zoom.png');
+
         await canvas.screenshot({ path: zoomPath });
         await testInfo.attach('experiment-zoom', { path: zoomPath, contentType: 'image/png' });
         const zoomed = await canvas.screenshot();
@@ -88,11 +100,14 @@ test.describe('mandelclaude-perturbation Experiment: final image and interaction
         // Pan with the middle button, far enough that the view-center drift
         // crosses the Scene's re-anchoring threshold (|center| * zoom > 0.25).
         const box = await canvas.boundingBox();
+
         if (box === null) {
             throw new Error('The Experiment canvas has no layout box.');
         }
+
         const centerX = box.x + box.width / 2;
         const centerY = box.y + box.height / 2;
+
         await page.mouse.move(centerX, centerY);
         await page.mouse.down({ button: 'middle' });
         await page.mouse.move(centerX + 320, centerY + 160, { steps: 12 });
@@ -106,6 +121,7 @@ test.describe('mandelclaude-perturbation Experiment: final image and interaction
             .poll(
                 async () => {
                     const shot = await canvas.screenshot();
+
                     return shot.equals(initial);
                 },
                 { timeout: 90_000, intervals: [500, 1_000, 2_000] },
@@ -124,6 +140,7 @@ test.describe('mandelclaude-perturbation Experiment: final image and interaction
         test.setTimeout(120_000);
         const pageErrors: string[] = [];
         const consoleErrors: string[] = [];
+
         page.on('pageerror', (error) => {
             pageErrors.push(error.message);
         });
@@ -135,19 +152,25 @@ test.describe('mandelclaude-perturbation Experiment: final image and interaction
 
         await page.goto('/');
         const initialCanvas = await page.locator('canvas').elementHandle();
+
         await page.getByLabel('Choose an experiment').selectOption('mandelclaude-perturbation');
+
         if (initialCanvas !== null) {
             await page.waitForFunction((el) => !el.isConnected, initialCanvas);
         }
+
         const canvas = page.locator('canvas');
+
         await canvas.waitFor({ state: 'visible' });
 
         const initial = await waitForSettledImage(canvas, { minBytes: 20_000 });
 
         const box = await canvas.boundingBox();
+
         if (box === null) {
             throw new Error('The Experiment canvas has no layout box.');
         }
+
         // Aim at Seahorse Valley (-0.75, 0.1) in canvas-center-relative pixels (halfScale = 350).
         const clientX = box.x + box.width / 2 - 66;
         const clientY = box.y + box.height / 2 - 26;
@@ -172,6 +195,7 @@ test.describe('mandelclaude-perturbation Experiment: final image and interaction
         );
 
         const settled = await waitForSettledImage(canvas, { minBytes: 0, differentFrom: initial });
+
         expect(settled.length).toBeGreaterThan(1_000);
 
         expect(pageErrors, 'Engine faults during rapid wheel burst').toEqual([]);

@@ -12,6 +12,7 @@ afterEach(cleanup);
 describe('Fractal controls', () => {
     it('resets only the provider View', () => {
         const view = new View({ center: { x: -0.5, y: 0 }, zoom: 0.75 });
+
         view.setCenter(2, 3);
         view.zoomAt(2, { x: 0, y: 0 });
         render(

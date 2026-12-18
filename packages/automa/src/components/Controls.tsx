@@ -42,6 +42,7 @@ export function Controls() {
 
     function handleSpeed(value: number): void {
         setSpeed(value);
+
         if (value >= 1) {
             clock.setTickInterval(1 / value);
         }

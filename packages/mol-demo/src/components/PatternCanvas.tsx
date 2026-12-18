@@ -86,16 +86,21 @@ void main() {
 
 function compileShader(gl: WebGL2RenderingContext, type: number, source: string): WebGLShader {
     const shader = gl.createShader(type);
+
     if (!shader) {
         throw new Error('pattern: could not create shader');
     }
+
     gl.shaderSource(shader, source);
     gl.compileShader(shader);
+
     if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
         const log = gl.getShaderInfoLog(shader);
+
         gl.deleteShader(shader);
         throw new Error(`pattern shader: ${log}`);
     }
+
     return shader;
 }
 
@@ -105,21 +110,27 @@ function linkProgram(
     fragmentSource: string,
 ): WebGLProgram {
     const program = gl.createProgram();
+
     if (!program) {
         throw new Error('pattern: could not create program');
     }
+
     const vertexShader = compileShader(gl, gl.VERTEX_SHADER, vertexSource);
     const fragmentShader = compileShader(gl, gl.FRAGMENT_SHADER, fragmentSource);
+
     gl.attachShader(program, vertexShader);
     gl.attachShader(program, fragmentShader);
     gl.linkProgram(program);
     gl.deleteShader(vertexShader);
     gl.deleteShader(fragmentShader);
+
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
         const log = gl.getProgramInfoLog(program);
+
         gl.deleteProgram(program);
         throw new Error(`pattern program: ${log}`);
     }
+
     return program;
 }
 
@@ -140,15 +151,20 @@ function uploadAtomFormFactorUniforms(
     molecule: Molecule,
 ): void {
     gl.uniform1i(uniformLoc(uniforms['uNatoms']), molecule.atoms.length);
+
     for (let i = 0; i < molecule.atoms.length; i++) {
         const el = molecule.atoms[i];
+
         if (!el) {
             continue;
         }
+
         const coeffs = FF[el];
+
         if (!coeffs) {
             continue;
         }
+
         gl.uniform4f(
             uniformLoc(uniforms[`uFFa${i}`]),
             coeffs[0] ?? 0,
@@ -195,28 +211,36 @@ function renderPatternOnCpu(
             const qx = (px - centerX) * qScale;
             const qy = (centerY - py) * qScale;
             const q = Math.sqrt(qx * qx + qy * qy);
+
             if (q < Q_MIN || q > Q_MAX) {
                 continue;
             }
+
             let real = 0;
             let imaginary = 0;
+
             for (const { el, vx, vy } of projectedAtoms) {
                 const formFactor = ff(el, q);
                 const phase = qx * vx + qy * vy;
+
                 real += formFactor * Math.cos(phase);
                 imaginary += formFactor * Math.sin(phase);
             }
+
             const intensity = Math.log(1 + real * real + imaginary * imaginary);
             const pixelIndex = py * width + px;
+
             intensityBuffer[pixelIndex] = intensity;
             validMask[pixelIndex] = 1;
             fadeBuffer[pixelIndex] =
                 Math.min(1, (q - Q_MIN) / (Q_MIN * 2)) * Math.min(1, (Q_MAX - q) / (Q_MAX * 0.06));
+
             if (intensity > maxIntensity) {
                 maxIntensity = intensity;
             }
         }
     }
+
     if (maxIntensity === 0) {
         return;
     }
@@ -225,36 +249,48 @@ function renderPatternOnCpu(
     // than the raw max, so a single very bright spot doesn't wash out the
     // rest of the pattern. Sampling every 8th pixel keeps this cheap.
     let sampleCount = 0;
+
     for (let i = 0; i < intensityBuffer.length; i += 8) {
         const v = intensityBuffer[i];
+
         if (v === undefined || v <= 0) {
             continue;
         }
+
         sampleBuffer[sampleCount++] = v;
     }
+
     const sortedSample = sampleBuffer.subarray(0, sampleCount);
+
     sortedSample.sort();
     const intensityNorm = sortedSample[Math.floor(sampleCount * 0.97)] ?? maxIntensity;
 
     const imageData = ctx.createImageData(width, height);
     const pixels = imageData.data;
+
     for (let i = 0; i < width * height; i++) {
         const pixelOffset = i * 4;
+
         if (!validMask[i]) {
             pixels[pixelOffset + 3] = 0;
             continue;
         }
+
         const intensity = intensityBuffer[i];
+
         if (intensity === undefined) {
             continue;
         }
+
         const intensityByte = Math.min(255, Math.trunc((intensity / intensityNorm) * 255));
         const lutOffset = intensityByte * 3;
+
         pixels[pixelOffset] = XRAY_LUT[lutOffset] ?? 0;
         pixels[pixelOffset + 1] = XRAY_LUT[lutOffset + 1] ?? 0;
         pixels[pixelOffset + 2] = XRAY_LUT[lutOffset + 2] ?? 0;
         pixels[pixelOffset + 3] = Math.trunc(intensityByte * (fadeBuffer[i] ?? 0));
     }
+
     ctx.putImageData(imageData, 0, 0);
 }
 
@@ -275,9 +311,11 @@ function supportsWebGL2(): boolean {
     if (typeof document === 'undefined') {
         return true;
     }
+
     try {
         const probe = document.createElement('canvas');
         const ctx = probe.getContext('webgl2');
+
         return ctx !== null && !ctx.isContextLost();
     } catch {
         return false;
@@ -314,6 +352,7 @@ function createGpuBackend(
         }
 
         const texture = gl.createTexture();
+
         if (texture === null) {
             throw new Error('pattern: could not create LUT texture');
         }
@@ -363,6 +402,7 @@ export function PatternCanvas({ viewerRef }: { viewerRef: ViewerRef }) {
 
     useEffect(() => {
         const canvas = canvasRef.current;
+
         if (canvas === null) {
             return;
         }
@@ -414,10 +454,12 @@ export function PatternCanvas({ viewerRef }: { viewerRef: ViewerRef }) {
             }
 
             const gpu = createGpuBackend(maybeGl, maxAtomCount, uniforms);
+
             if (gpu === null) {
                 gl = null;
                 program = null;
                 lutTexture = null;
+
                 return false;
             }
 
@@ -454,10 +496,12 @@ export function PatternCanvas({ viewerRef }: { viewerRef: ViewerRef }) {
                 console.warn(
                     'pattern: WebGL2 was available during the probe but initialization failed; pattern disabled',
                 );
+
                 return;
             }
         } else if (!initializeCpu()) {
             console.error('pattern: no supported rendering backend available');
+
             return;
         }
 
@@ -605,6 +649,7 @@ export function PatternCanvas({ viewerRef }: { viewerRef: ViewerRef }) {
 
                 for (let i = 0; i < projectedAtoms.length; i++) {
                     const atom = projectedAtoms[i];
+
                     if (!atom) {
                         continue;
                     }

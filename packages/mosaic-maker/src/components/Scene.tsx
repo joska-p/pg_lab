@@ -41,6 +41,7 @@ export function Scene() {
 
     useEffect(() => {
         const element = mosaicRef.current;
+
         if (!element) {
             return;
         }
@@ -56,12 +57,14 @@ export function Scene() {
             if (width === lastWidth && height === lastHeight) {
                 return;
             }
+
             lastWidth = width;
             lastHeight = height;
 
             if (timeout) {
                 clearTimeout(timeout);
             }
+
             timeout = setTimeout(regenerateTiles, 150);
         });
 
@@ -71,6 +74,7 @@ export function Scene() {
             if (timeout) {
                 clearTimeout(timeout);
             }
+
             observer.disconnect();
         };
     }, []);

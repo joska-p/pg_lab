@@ -32,6 +32,7 @@ export function ArtworkActions() {
                 disabled={exporting}
                 onClick={() => {
                     const time = compiledShader.animated ? clock.elapsedSeconds : 0;
+
                     setExporting(true);
                     void exportPng({
                         fragmentShader: compiledShader.source,

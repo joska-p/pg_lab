@@ -131,6 +131,7 @@ export function Scene() {
     // pulses coincide at speed 1. `uTime` comes from the standard environment.
     const frameUniforms = useCallback((context: FrameContext) => {
         const origin = realTimeOriginRef.current ?? context.timestampMilliseconds;
+
         realTimeOriginRef.current = origin;
 
         return {

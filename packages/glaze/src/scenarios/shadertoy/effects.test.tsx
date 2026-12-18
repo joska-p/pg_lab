@@ -25,6 +25,7 @@ describe('Shadertoy effects', () => {
         installAnimationFrames();
         installCanvas(createMockWebGl2().gl);
         const clock = new Clock();
+
         clock.advance(0);
         clock.advance(1000);
         clock.pause();
@@ -32,6 +33,7 @@ describe('Shadertoy effects', () => {
 
         function CaptureEngine() {
             engine = useEngine();
+
             return null;
         }
 
@@ -51,9 +53,11 @@ describe('Shadertoy effects', () => {
         }
 
         render(<Harness />);
+
         if (!engine) {
             throw new Error('Expected a published Engine.');
         }
+
         const initialEngine = engine;
         const initialElapsedSeconds = clock.elapsedSeconds;
 
@@ -71,6 +75,7 @@ describe('Shadertoy effects', () => {
         installAnimationFrames();
         installCanvas(createMockWebGl2().gl);
         const clock = new Clock();
+
         clock.advance(0);
         clock.advance(1000);
         clock.pause();
@@ -78,6 +83,7 @@ describe('Shadertoy effects', () => {
 
         function CaptureEngine() {
             engine = useEngine();
+
             return null;
         }
 
@@ -88,9 +94,11 @@ describe('Shadertoy effects', () => {
                 <CaptureEngine />
             </GlazeProvider>,
         );
+
         if (!engine) {
             throw new Error('Expected a published Engine.');
         }
+
         const invalidate = vi.spyOn(engine, 'invalidate');
 
         fireEvent.click(screen.getByRole('button', { name: 'Reset time' }));

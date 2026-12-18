@@ -52,8 +52,10 @@ function buildOpenPaths(rand: () => number): string[] {
             x = x2;
             y = y2;
         }
+
         paths.push(d);
     }
+
     return paths;
 }
 
@@ -73,15 +75,19 @@ function buildClosedPaths(rand: () => number): string[] {
             const rr = r * (0.7 + rand() * 0.6);
             const px = cx + Math.cos(angle) * rr;
             const py = cy + Math.sin(angle) * rr;
+
             d += `${i === 0 ? 'M' : ' L'}${px.toFixed(1)},${py.toFixed(1)}`;
         }
+
         paths.push(`${d} Z`);
     }
+
     return paths;
 }
 
 export function generateAtlasPaths(seed: number): Paths {
     const rand = mulberry32(seed);
+
     return {
         openPaths: buildOpenPaths(rand),
         closedPaths: buildClosedPaths(rand),

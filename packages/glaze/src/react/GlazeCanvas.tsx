@@ -6,16 +6,16 @@ import { useEngineStore, useGlazeControllers } from './hooks.ts';
 import type { GlazeCanvasProps } from './types.ts';
 
 const UNSTABLE_PIPELINE_WARNING =
-    'GlazeCanvas received a new `pipeline` identity across renders. Keep the `pipeline` prop ' +
-    'referentially stable (module-level constant or memoized value) to avoid recreating the ' +
-    'Engine on every render.';
+    'GlazeCanvas received a new `pipeline` identity across renders. Keep the `pipeline` prop referentially stable (module-level constant or memoized value) to avoid recreating the Engine on every render.';
 
 /** A cleanup fault carries the aggregated disposal failures of one unmount/recreation. */
 function createCleanupFault(errors: readonly Error[]): GlazeFault | null {
     const first = errors[0];
+
     if (!first) {
         return null;
     }
+
     return new GlazeFault('cleanup', first, errors.slice(1));
 }
 
@@ -23,10 +23,12 @@ function createCleanupFault(errors: readonly Error[]): GlazeFault | null {
 function toContextLossFault(error: unknown): GlazeFault {
     if (error instanceof GlazeFault) {
         const first = error.errors[0];
+
         return first
             ? new GlazeFault('context-loss', first, error.errors.slice(1))
             : new GlazeFault('context-loss', error);
     }
+
     return new GlazeFault('context-loss', error, flattenErrors(error).slice(1));
 }
 
@@ -46,18 +48,20 @@ export function GlazeCanvas(props: GlazeCanvasProps) {
     const [unhandledFault, setUnhandledFault] = useState<GlazeFault | null>(null);
     // Loss state observed from the mounted Engine: the facade never touches the GL context.
     const contextLostRef = useRef(false);
-
     const onErrorRef = useRef(onError);
     const onContextLostRef = useRef(onContextLost);
     const onContextRestoredRef = useRef(onContextRestored);
     const frameUniformsRef = useRef(frameUniforms);
     const previousPipelineRef = useRef(pipeline);
+
     useLayoutEffect(() => {
         const hasFrameUniformsChanged = frameUniformsRef.current !== frameUniforms;
+
         onErrorRef.current = onError;
         onContextLostRef.current = onContextLost;
         onContextRestoredRef.current = onContextRestored;
         frameUniformsRef.current = frameUniforms;
+
         if (hasFrameUniformsChanged) {
             engineRef.current?.invalidate();
         }
@@ -68,25 +72,31 @@ export function GlazeCanvas(props: GlazeCanvasProps) {
             if (import.meta.env.DEV) {
                 console.warn(UNSTABLE_PIPELINE_WARNING);
             }
+
             previousPipelineRef.current = pipeline;
         }
+
         const canvas = canvasRef.current;
+
         if (!canvas) {
             return;
         }
 
         const owner = engineStore.claim();
         let released = false;
+
         const releaseOwnership = (): void => {
             if (released) {
                 return;
             }
+
             released = true;
             engineStore.release(owner);
         };
 
         const reportFault = (fault: GlazeFault): void => {
             const handler = onErrorRef.current ?? setUnhandledFault;
+
             handler(fault);
         };
 
@@ -94,10 +104,13 @@ export function GlazeCanvas(props: GlazeCanvasProps) {
         // in `onError` when provided, else a DEV log, and never throws.
         const reportCleanupFault = (errors: readonly Error[]): void => {
             const fault = createCleanupFault(errors);
+
             if (!fault) {
                 return;
             }
+
             const handler = onErrorRef.current;
+
             if (handler) {
                 try {
                     handler(fault);
@@ -109,8 +122,10 @@ export function GlazeCanvas(props: GlazeCanvasProps) {
                         );
                     }
                 }
+
                 return;
             }
+
             if (import.meta.env.DEV) {
                 console.error('GlazeCanvas disposal failed.', ...errors);
             }
@@ -146,8 +161,10 @@ export function GlazeCanvas(props: GlazeCanvasProps) {
                         error instanceof GlazeFault
                             ? error
                             : new GlazeFault('construction', toError(error));
+
                     reportFault(fault);
                 }
+
                 return null;
             }
         };
@@ -159,11 +176,14 @@ export function GlazeCanvas(props: GlazeCanvasProps) {
 
         const startAndPublishEngine = (engine: Engine, restoration: boolean): boolean => {
             let resizeObserver: ResizeObserver | null = null;
+
             const cleanup = (): Error[] => {
                 if (engineRef.current === engine) {
                     engineRef.current = null;
                 }
+
                 const errors: Error[] = [];
+
                 const attempt = (step: () => void): void => {
                     try {
                         step();
@@ -171,9 +191,11 @@ export function GlazeCanvas(props: GlazeCanvasProps) {
                         errors.push(...flattenErrors(error));
                     }
                 };
+
                 attempt(() => engineStore.unpublish(engine));
                 attempt(() => resizeObserver?.disconnect());
                 attempt(() => engine.dispose());
+
                 return errors;
             };
 
@@ -186,6 +208,7 @@ export function GlazeCanvas(props: GlazeCanvasProps) {
                 engineStore.publish(engine);
                 engineRef.current = engine;
                 disposeMountedEngine = cleanup;
+
                 return true;
             } catch (error) {
                 const cleanupErrors = cleanup();
@@ -193,13 +216,16 @@ export function GlazeCanvas(props: GlazeCanvasProps) {
                     ...flattenErrors(error).slice(1),
                     ...cleanupErrors,
                 ]);
+
                 reportFault(fault);
+
                 return false;
             }
         };
 
         const mountCurrentPipeline = (restoration: boolean): boolean => {
             const engine = createCanvasEngine(restoration);
+
             return engine !== null && startAndPublishEngine(engine, restoration);
         };
 
@@ -209,15 +235,18 @@ export function GlazeCanvas(props: GlazeCanvasProps) {
             const mountOnRestore = (): void => {
                 canvas.removeEventListener('webglcontextrestored', mountOnRestore);
                 pendingRestore = null;
+
                 if (mountCurrentPipeline(true)) {
                     contextLostRef.current = false;
                     onContextRestoredRef.current?.();
                 }
             };
+
             canvas.addEventListener('webglcontextrestored', mountOnRestore);
             pendingRestore = mountOnRestore;
         } else if (!mountCurrentPipeline(false)) {
             releaseOwnership();
+
             return;
         }
 
@@ -226,10 +255,14 @@ export function GlazeCanvas(props: GlazeCanvasProps) {
                 canvas.removeEventListener('webglcontextrestored', pendingRestore);
                 pendingRestore = null;
             }
+
             const cleanup = disposeMountedEngine;
+
             disposeMountedEngine = null;
             const errors = cleanup ? cleanup() : [];
+
             releaseOwnership();
+
             if (errors.length > 0) {
                 reportCleanupFault(errors);
             }

@@ -62,31 +62,39 @@ function emitDag(dag: LoweredDag): Emitted {
 
     function operandOf(id: number): Operand {
         const operand = operands.get(id);
+
         if (operand === undefined) {
             throw new RandomArtError(`Missing lowered vertex ${id}`);
         }
+
         return operand;
     }
 
     function expressionOf(id: number): string {
         const operand = operandOf(id);
+
         return operand.isAtom ? operand.text : `(${operand.text})`;
     }
 
     function pointOf(context: number): string {
         const point = points.get(context);
+
         if (point === undefined) {
             throw new RandomArtError(`Context ${context} is used before it is emitted`);
         }
+
         return point;
     }
 
     function emitVertex(vertex: LoweredVertex): void {
         const op = getOp(vertex.op);
+
         if (op.kind === 'warp') {
             throw new RandomArtError(`Warp "${vertex.op}" must lower to a context, not a vertex`);
         }
+
         vertices++;
+
         for (const id of op.requires ?? []) {
             functions.add(id);
         }
@@ -99,21 +107,27 @@ function emitDag(dag: LoweredDag): Emitted {
 
         if ((dag.usages.get(vertex.id) ?? 0) >= 2) {
             const name = `v${variables++}`;
+
             lines.push(`    float ${name} = ${text};`);
             operands.set(vertex.id, { text: name, isAtom: true });
+
             return;
         }
+
         operands.set(vertex.id, { text, isAtom: op.arity === 0 });
     }
 
     function emitContext(context: LoweredContext): void {
         const op = getOp(context.op);
+
         if (op.kind !== 'warp') {
             throw new RandomArtError(`Context operator "${context.op}" is not a warp`);
         }
+
         for (const id of op.requires ?? []) {
             functions.add(id);
         }
+
         contexts++;
         const coordinates = op.glslPoint({
             inputs: context.inputs.map(expressionOf),
@@ -121,6 +135,7 @@ function emitDag(dag: LoweredDag): Emitted {
             point: pointOf(context.parent),
         });
         const name = `c${context.id}`;
+
         lines.push(`    vec2 ${name} = ${coordinates};`);
         points.set(context.id, name);
     }
@@ -155,12 +170,15 @@ export function compile(expression: Expression, options: CompileOptions): Compil
     const animated = usesTime(expression);
 
     const fragments = [SHADER_HEADER];
+
     for (const id of emitted.functions) {
         fragments.push('', GLSL_FUNCTIONS[id]);
     }
+
     if (animated) {
         fragments.push('', GLSL_TIME_HOOK);
     }
+
     fragments.push(
         '',
         getColorSpace(space).source,
@@ -168,13 +186,17 @@ export function compile(expression: Expression, options: CompileOptions): Compil
         'void mainImage(out vec4 fragColor, in vec2 fragCoord) {',
         '    vec2 v_p = fragCoord / iResolution.xy * 2.0 - 1.0;',
     );
+
     if (animated) {
         fragments.push('', '    float u_phase = ra_phase();');
     }
+
     if (emitted.lines.length > 0) {
         fragments.push('', ...emitted.lines);
     }
+
     const [r, g, b] = emitted.roots;
+
     fragments.push(
         '',
         `    fragColor = vec4(${colorSpaceFunction(space)}(vec3(${r}, ${g}, ${b})), 1.0);`,
@@ -182,6 +204,7 @@ export function compile(expression: Expression, options: CompileOptions): Compil
     );
 
     const source = fragments.join('\n');
+
     if (source.length > MAX_SOURCE_LENGTH) {
         throw new RandomArtError(
             `Shader source too long: ${source.length} characters (limit ${MAX_SOURCE_LENGTH})`,

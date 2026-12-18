@@ -32,6 +32,7 @@ export function parseMol(text: string, filename?: string): Molecule {
     // Counts line contains "V2000"; some files omit the comment line so it
     // lands at [2] instead of [3].
     let ci = 3;
+
     for (let i = 2; i <= 4; i++) {
         if ((lines[i] ?? '').includes('V2000')) {
             ci = i;
@@ -42,9 +43,11 @@ export function parseMol(text: string, filename?: string): Molecule {
     const counts = lines[ci] ?? '';
     const natoms = parseInt(counts.slice(0, 3), 10);
     const nbonds = parseInt(counts.slice(3, 6), 10);
+
     if (!natoms || Number.isNaN(natoms)) {
         fail('could not parse atom count');
     }
+
     if (Number.isNaN(nbonds)) {
         fail('could not parse bond count');
     }
@@ -52,25 +55,31 @@ export function parseMol(text: string, filename?: string): Molecule {
     const atoms: string[] = [];
     const pos: Vec3Tuple[] = [];
     const bonds: Bond[] = [];
+
     for (let i = 0; i < natoms; i++) {
         const parts = (lines[ci + 1 + i] ?? '').trim().split(/\s+/u);
         const x = parseFloat(parts[0] ?? '');
         const y = parseFloat(parts[1] ?? '');
         const z = parseFloat(parts[2] ?? '');
         const el = parts[3];
+
         if (!el) {
             fail(`atom ${i + 1}: missing element symbol`);
         }
+
         if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) {
             fail(`atom ${i + 1} (${el}): invalid coordinates`);
         }
+
         pos.push([x, y, z]);
         atoms.push(el);
     }
+
     for (let i = 0; i < nbonds; i++) {
         const parts = (lines[ci + 1 + natoms + i] ?? '').trim().split(/\s+/u);
         const a = parseInt(parts[0] ?? '', 10);
         const b = parseInt(parts[1] ?? '', 10);
+
         if (
             !Number.isInteger(a) ||
             !Number.isInteger(b) ||
@@ -81,6 +90,7 @@ export function parseMol(text: string, filename?: string): Molecule {
         ) {
             fail(`bond ${i + 1}: atom index out of range`);
         }
+
         bonds.push([a - 1, b - 1]);
     }
 
@@ -88,6 +98,7 @@ export function parseMol(text: string, filename?: string): Molecule {
     const cx = pos.reduce((s, p) => s + p[0], 0) / pos.length;
     const cy = pos.reduce((s, p) => s + p[1], 0) / pos.length;
     const cz = pos.reduce((s, p) => s + p[2], 0) / pos.length;
+
     pos.forEach((p) => {
         p[0] -= cx;
         p[1] -= cy;

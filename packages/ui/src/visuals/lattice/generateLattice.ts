@@ -32,6 +32,7 @@ export function meshSegments(cell: LatticeCell, r: number, rand: () => number): 
 
         const a = pts[i];
         const b = pts[(i + 1) % 6];
+
         if (!a || !b) {
             continue;
         }
@@ -73,9 +74,11 @@ export function trailPath(
     }
 
     const first = live[Math.floor(rand() * live.length)];
+
     if (!first) {
         return { d: '', circles };
     }
+
     let cursor = first;
     let trail = `M${f(cursor.x)},${f(cursor.y)}`;
 
@@ -172,5 +175,6 @@ export function buildLattice(rand: () => number): CardGraphic {
 export function generateLattice(seedInput: number | string = 42): CardGraphic {
     const seed = toSeed(seedInput);
     const rand = mulberry32(seed);
+
     return buildLattice(rand);
 }

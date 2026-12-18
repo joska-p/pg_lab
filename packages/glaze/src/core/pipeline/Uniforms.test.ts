@@ -39,6 +39,7 @@ describe('Uniforms listener contract', () => {
     it('runs every listener despite failures and throws AggregateError after the round', () => {
         const uniforms = new Uniforms();
         const calls: string[] = [];
+
         uniforms.onChange(() => {
             calls.push('a');
             throw new Error('a-boom');

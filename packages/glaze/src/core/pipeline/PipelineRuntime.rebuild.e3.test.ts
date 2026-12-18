@@ -78,6 +78,7 @@ function compileConwayPipeline(): {
         description: CONWAY_PIPELINE,
         uniforms,
     });
+
     return { runtime, mock };
 }
 
@@ -86,15 +87,19 @@ function submittedFragmentSources(
     sinceCallIndex = 0,
 ): string[] {
     const sources: string[] = [];
+
     for (const call of mock.calls.slice(sinceCallIndex)) {
         if (call.method !== 'shaderSource' || typeof call.args[1] !== 'string') {
             continue;
         }
+
         const shader = call.args[0] as { readonly type?: number } | null;
+
         if (shader?.type === FRAGMENT_SHADER) {
             sources.push(call.args[1]);
         }
     }
+
     return sources;
 }
 
@@ -112,11 +117,13 @@ function requireGlslang(): boolean {
     if (glslangAvailable()) {
         return true;
     }
+
     if (process.env['CI']) {
         throw new Error(
             'glslangValidator is unavailable in CI. Install glslang-tools in the workflow so E3 suites run.',
         );
     }
+
     return false;
 }
 
@@ -126,10 +133,12 @@ function compileFragmentWithGlslang(source: string): void {
         encoding: 'utf8',
         timeout: 10000,
     });
+
     if (result.status !== 0) {
         console.error(source);
         console.error(result.stdout + result.stderr);
     }
+
     expect(result.status).toBe(0);
 }
 
@@ -138,12 +147,14 @@ describe('Conway production GLSL through the rebuild path (E3, wave 1)', () => {
         if (!requireGlslang()) {
             return;
         }
+
         const { runtime, mock } = compileConwayPipeline();
         const callsBeforeRebuild = mock.calls.length;
 
         runtime.rebuild();
 
         const submitted = submittedFragmentSources(mock, callsBeforeRebuild);
+
         // Each pass recompiled its fragment shader through the real rebuild path.
         expect(submitted).toHaveLength(5);
         expect(new Set(submitted)).toEqual(
@@ -155,6 +166,7 @@ describe('Conway production GLSL through the rebuild path (E3, wave 1)', () => {
                 GRID_FRAGMENT_SHADER,
             ]),
         );
+
         for (const source of submitted) {
             compileFragmentWithGlslang(source);
         }

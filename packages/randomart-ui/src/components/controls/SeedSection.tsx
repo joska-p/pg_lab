@@ -17,16 +17,21 @@ function SeedInput({ seed }: { readonly seed: Seed }) {
 
     function commit(): void {
         const parsed = parseSeed(draft);
+
         if (parsed === null) {
             setError(`Enter a non-empty seed of at most ${MAX_SEED_LENGTH} characters.`);
+
             return;
         }
 
         setError(null);
+
         if (parsed === seed) {
             setDraft(seed); // reset the field to a clean version of what the user typed
+
             return;
         }
+
         newSeed(parsed);
     }
 

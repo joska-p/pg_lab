@@ -18,19 +18,23 @@ export class Object3D {
         if (child.parent !== null) {
             child.parent.remove(child);
         }
+
         if (!this.children.includes(child)) {
             this.children.push(child);
             child.parent = this;
         }
+
         return this;
     }
 
     remove(child: Object3D): this {
         const index = this.children.indexOf(child);
+
         if (index !== -1) {
             this.children.splice(index, 1);
             child.parent = null;
         }
+
         return this;
     }
 
@@ -39,7 +43,9 @@ export class Object3D {
         for (const child of this.children) {
             child.parent = null;
         }
+
         this.children.length = 0;
+
         return this;
     }
 
@@ -51,11 +57,13 @@ export class Object3D {
     // so a hierarchy is not recomputed on every `position.x = ...`.
     updateMatrixWorld(_force?: boolean): void {
         this.updateMatrix();
+
         if (this.parent === null) {
             this.matrixWorld.copy(this.matrix);
         } else {
             this.matrixWorld.multiplyMatrices(this.parent.matrixWorld, this.matrix);
         }
+
         for (const child of this.children) {
             child.updateMatrixWorld(_force);
         }
@@ -82,8 +90,10 @@ export type LightColor = [number, number, number];
 function normalizeLightColor(input: number | LightColor): LightColor {
     if (typeof input === 'number') {
         const hex = Math.floor(input);
+
         return [((hex >> 16) & 255) / 255, ((hex >> 8) & 255) / 255, (hex & 255) / 255];
     }
+
     return [input[0], input[1], input[2]];
 }
 

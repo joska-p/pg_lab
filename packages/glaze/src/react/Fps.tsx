@@ -68,15 +68,18 @@ function useFps(updateIntervalMs: number): number | null {
                 measurement.windowStartMs = null;
                 measurement.windowFrameCount = 0;
                 measurement.hasCompletedWindow = false;
+
                 if (measurement.lastFrameMs !== null) {
                     measurement.lastDisplayMs = measurement.lastFrameMs + idleTimeoutMs;
                 }
+
                 setFps(0);
             }, idleTimeoutMs);
         }
 
         const unsubscribe = engine.subscribeFrame((frame) => {
             const timestampMs = frame.timestampMilliseconds;
+
             measurement.lastFrameMs = timestampMs;
 
             if (!measurement.hasSeenFrame) {
@@ -94,7 +97,9 @@ function useFps(updateIntervalMs: number): number | null {
                         (timestampMs - measurement.windowStartMs),
                 );
                 const isFirstWindow = !measurement.hasCompletedWindow;
+
                 measurement.hasCompletedWindow = true;
+
                 if (
                     isFirstWindow ||
                     measurement.lastDisplayMs === null ||
@@ -103,6 +108,7 @@ function useFps(updateIntervalMs: number): number | null {
                     measurement.lastDisplayMs = timestampMs;
                     setFps(sample);
                 }
+
                 measurement.windowStartMs = timestampMs;
                 measurement.windowFrameCount = 1;
             } else {

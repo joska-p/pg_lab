@@ -25,31 +25,38 @@ export function MolCanvas({ viewerRef }: { viewerRef?: ViewerRef }) {
 
     useEffect(() => {
         const canvas = canvasRef.current;
+
         if (canvas === null) {
             return;
         }
 
         const scene = new Group();
         const camera = new PerspectiveCamera(40, 1, 0.01, 200);
+
         camera.position.set(4, 3, 11);
         scene.add(camera);
 
         const molGroup = new Group();
+
         molGroupRef.current = molGroup;
         scene.add(molGroup);
 
         scene.add(new AmbientLight(0xffffff, 0.5));
         const keyLight = new DirectionalLight(0xffffff, 1.2);
+
         keyLight.position.set(5, 8, -6);
         camera.add(keyLight);
         const fillLight = new DirectionalLight(0x88aaff, 0.4);
+
         fillLight.position.set(-4, -2, -4);
         camera.add(fillLight);
         const rimLight = new DirectionalLight(0x44ccff, 0.25);
+
         rimLight.position.set(0, -5, 5);
         camera.add(rimLight);
 
         const renderer = new Renderer({ canvas, antialias: true, alpha: true });
+
         renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
         renderer.setClearColor([0, 0, 0], 0);
 
@@ -63,6 +70,7 @@ export function MolCanvas({ viewerRef }: { viewerRef?: ViewerRef }) {
             enableDamping: true,
             dampingFactor: 0.07,
         });
+
         if (viewerRef) {
             // Stable handle: mutate fields, never replace the object — PatternCanvas
             // may have already registered requestPatternDraw (mount order:
@@ -79,31 +87,40 @@ export function MolCanvas({ viewerRef }: { viewerRef?: ViewerRef }) {
             const rect = canvas.getBoundingClientRect();
             const w = Math.round(rect.width);
             const h = Math.round(rect.height);
+
             if (!w || !h) {
                 return;
             }
+
             renderer.setSize(w, h);
             camera.aspect = w / h;
             camera.updateProjectionMatrix();
         };
+
         resizeMol();
         window.addEventListener('resize', resizeMol);
 
         let rafId = 0;
         let disposed = false;
         const perf = isPerfEnabled();
+
         if (perf) {
             perfLoopEnter();
         }
+
         const loop = () => {
             if (disposed) {
                 return;
             }
+
             rafId = requestAnimationFrame(loop);
+
             try {
                 controls.update();
                 const t0 = perf ? performance.now() : 0;
+
                 renderer.render(scene, camera);
+
                 if (perf) {
                     recordMolFrame(
                         performance.now() - t0,
@@ -112,6 +129,7 @@ export function MolCanvas({ viewerRef }: { viewerRef?: ViewerRef }) {
                         canvas.height,
                     );
                 }
+
                 // P2: single RAF owner — the pattern redraws on demand through the
                 // callback it registered (throttle + angle early-out live there).
                 viewerRef?.current?.requestPatternDraw?.();
@@ -119,6 +137,7 @@ export function MolCanvas({ viewerRef }: { viewerRef?: ViewerRef }) {
                 // WebGL context may be temporarily lost; keep the loop alive.
             }
         };
+
         rafId = requestAnimationFrame(loop);
 
         // Page lifecycle (cf. mol-demo.js pageshow): after a bfcache restore
@@ -126,23 +145,28 @@ export function MolCanvas({ viewerRef }: { viewerRef?: ViewerRef }) {
         // again. Cancelling first keeps a single loop when nothing was lost.
         const onPageShow = (e: PageTransitionEvent) => {
             resizeMol();
+
             if (e.persisted && !disposed) {
                 cancelAnimationFrame(rafId);
                 rafId = requestAnimationFrame(loop);
             }
         };
+
         window.addEventListener('pageshow', onPageShow);
 
         return () => {
             disposed = true;
             cancelAnimationFrame(rafId);
+
             if (perf) {
                 perfLoopExit();
             }
+
             window.removeEventListener('resize', resizeMol);
             window.removeEventListener('pageshow', onPageShow);
             controls.dispose();
             molGroupRef.current = null;
+
             // Clear our own fields only — the handle object is shared and stable
             // (owned by App); nulling it would drop PatternCanvas's callback.
             if (viewerRef?.current) {
@@ -154,6 +178,7 @@ export function MolCanvas({ viewerRef }: { viewerRef?: ViewerRef }) {
 
     useEffect(() => {
         const molGroup = molGroupRef.current;
+
         if (molecule !== null && molGroup !== null) {
             buildMolMesh(molGroup, molecule);
         }

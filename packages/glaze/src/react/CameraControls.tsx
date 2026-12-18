@@ -30,6 +30,7 @@ export function CameraControls({
         if (!view || !engine) {
             return;
         }
+
         return engine.bindViewControls({
             enablePan,
             enableZoom,

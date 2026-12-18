@@ -159,6 +159,7 @@ export const EXPERIMENT_ENTRIES = [
 ] as const satisfies readonly ExperimentEntryDefinition[];
 
 type ExperimentEntryId = (typeof EXPERIMENT_ENTRIES)[number]['id'];
+
 export type ExperimentEntry = ExperimentEntryDefinition<ExperimentEntryId>;
 
 export const experimentCount = EXPERIMENT_ENTRIES.length;
@@ -197,6 +198,7 @@ function cached<Key, Value>(
     }
 
     const promise = load();
+
     cache.set(key, promise);
 
     // Drop failures so ErrorBoundary Retry refetches instead of rethrowing.

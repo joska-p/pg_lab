@@ -30,6 +30,7 @@ export class Uniforms {
 
     set(name: string, value: UniformValue, options?: { notify?: boolean }): void {
         this.values.set(name, value);
+
         if (options?.notify ?? true) {
             this.notifyListeners();
         }

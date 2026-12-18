@@ -11,6 +11,7 @@ function decimals(step: number) {
     if (Number.isInteger(step)) {
         return 0;
     }
+
     return (
         step
             .toFixed(10)
@@ -121,9 +122,11 @@ export function Slider({
     function handleChange(event: React.ChangeEvent<HTMLInputElement>) {
         // Arrondi à la précision du pas pour éviter 0.30000000000000004.
         const next = clamp(Number(Number(event.currentTarget.value).toFixed(precision)), min, max);
+
         if (!isControlled) {
             setInternal(next);
         }
+
         onValueChange?.(next);
     }
 

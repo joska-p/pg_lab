@@ -60,6 +60,7 @@ export class FrameScheduler {
         if (this.running || this.disposed) {
             return;
         }
+
         this.running = true;
         this.dirty = true;
         this.scheduleNextFrame();
@@ -67,6 +68,7 @@ export class FrameScheduler {
 
     stop(): void {
         this.running = false;
+
         if (this.animationFrameHandle !== null) {
             this.cancelFrame(this.animationFrameHandle);
             this.animationFrameHandle = null;
@@ -77,6 +79,7 @@ export class FrameScheduler {
         if (this.disposed) {
             return;
         }
+
         this.disposed = true;
         this.stop();
         this.unsubscribeClock?.();
@@ -93,6 +96,7 @@ export class FrameScheduler {
         if (this.disposed || !this.running || this.animationFrameHandle !== null) {
             return;
         }
+
         this.animationFrameHandle = this.requestFrame(this.handleAnimationFrame);
     }
 
@@ -103,6 +107,7 @@ export class FrameScheduler {
             this.reportSchedulingFault(
                 new RangeError('Frame timestamps must be finite milliseconds.'),
             );
+
             return;
         }
 
@@ -115,6 +120,7 @@ export class FrameScheduler {
             if (this.shouldKeepPolling()) {
                 this.scheduleNextFrame();
             }
+
             return;
         }
 
@@ -144,15 +150,18 @@ export class FrameScheduler {
      */
     private reportSchedulingFault(cause: unknown): void {
         const fault = new GlazeFault('frame', cause);
+
         if (this.onFault === undefined) {
             throw fault;
         }
+
         try {
             this.onFault(fault);
         } catch (error) {
             if (error instanceof GlazeFault && error.contained) {
                 return;
             }
+
             throw error;
         }
     }
@@ -183,6 +192,7 @@ export class FrameScheduler {
             if (error instanceof GlazeFault && error.contained) {
                 return;
             }
+
             throw error;
         }
 
@@ -192,11 +202,15 @@ export class FrameScheduler {
     private computeRenderDeltaSeconds(timestampMilliseconds: number): number {
         if (this.lastRenderTimestampMilliseconds === null) {
             this.lastRenderTimestampMilliseconds = timestampMilliseconds;
+
             return 0;
         }
+
         // Backwards timestamps never reach rendering, so this delta is never negative.
         const deltaMilliseconds = timestampMilliseconds - this.lastRenderTimestampMilliseconds;
+
         this.lastRenderTimestampMilliseconds = timestampMilliseconds;
+
         return deltaMilliseconds / 1000;
     }
 }

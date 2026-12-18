@@ -13,14 +13,17 @@ const SCENARIO_PARAM = 'scenario';
 
 function loadScenarioFromUrl(): ScenarioEntryId {
     const param = new URLSearchParams(window.location.search).get(SCENARIO_PARAM);
+
     if (param !== null && isScenarioEntryId(param)) {
         return param;
     }
+
     return DEFAULT_SCENARIO_ENTRY.id;
 }
 
 function saveScenarioToUrl(id: ScenarioEntryId): void {
     const url = new URL(window.location.href);
+
     url.searchParams.set(SCENARIO_PARAM, id);
     window.history.replaceState(null, '', url);
 }
@@ -37,6 +40,7 @@ export function Scenario({ syncUrl = true }: ScenarioProps) {
 
     function handleSelect(nextId: ScenarioEntryId) {
         setId(nextId);
+
         if (syncUrl) {
             saveScenarioToUrl(nextId);
         }

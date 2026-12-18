@@ -34,12 +34,15 @@ export function createFaultInjection(): FaultInjection & { take: (name: string) 
         },
         take: (name) => {
             const fault = armed.get(name);
+
             if (!fault) {
                 return null;
             }
+
             if (!fault.isPersistent) {
                 armed.delete(name);
             }
+
             return fault.error;
         },
     };
@@ -211,57 +214,75 @@ export function createMockWebGl2(options: MockWebGlOptions = {}): MockWebGl2 {
             case 'float': {
                 return constants.FLOAT;
             }
+
             case 'vec2': {
                 return constants.FLOAT_VEC2;
             }
+
             case 'vec3': {
                 return constants.FLOAT_VEC3;
             }
+
             case 'vec4': {
                 return constants.FLOAT_VEC4;
             }
+
             case 'int': {
                 return constants.INT;
             }
+
             case 'ivec2': {
                 return constants.INT_VEC2;
             }
+
             case 'ivec3': {
                 return constants.INT_VEC3;
             }
+
             case 'ivec4': {
                 return constants.INT_VEC4;
             }
+
             case 'bool': {
                 return constants.BOOL;
             }
+
             case 'bvec2': {
                 return constants.BOOL_VEC2;
             }
+
             case 'bvec3': {
                 return constants.BOOL_VEC3;
             }
+
             case 'bvec4': {
                 return constants.BOOL_VEC4;
             }
+
             case 'mat2': {
                 return constants.FLOAT_MAT2;
             }
+
             case 'mat3': {
                 return constants.FLOAT_MAT3;
             }
+
             case 'mat4': {
                 return constants.FLOAT_MAT4;
             }
+
             case 'uint': {
                 return constants.UNSIGNED_INT;
             }
+
             case 'samplerCube': {
                 return constants.SAMPLER_CUBE;
             }
+
             case 'sampler2D': {
                 return constants.SAMPLER_2D;
             }
+
             default: {
                 return null;
             }
@@ -272,23 +293,29 @@ export function createMockWebGl2(options: MockWebGlOptions = {}): MockWebGl2 {
         const uniforms: MockActiveUniform[] = [];
         const declaration =
             /uniform\s+(?<glslType>\w+)\s+(?<name>\w+)\s*(?:\[\s*(?<arraySize>\d+)\s*\])?\s*;/gu;
+
         for (const match of fragmentSource.matchAll(declaration)) {
             const glslType = match.groups?.['glslType'];
             const name = match.groups?.['name'];
             const isArray = match.groups?.['arraySize'] !== undefined;
             const arraySize = match.groups?.['arraySize'] ? Number(match.groups?.['arraySize']) : 1;
             const type = glslType ? uniformTypeFor(glslType) : null;
+
             if (!name || !glslType) {
                 continue;
             }
+
             const activeName = isArray ? `${name}[0]` : name;
+
             if (type === null) {
                 // Unknown declared GLSL types still reach construction as an unsupported type.
                 uniforms.push({ name: activeName, type: constants.UNKNOWN_TYPE, size: arraySize });
                 continue;
             }
+
             uniforms.push({ name: activeName, type, size: arraySize });
         }
+
         return uniforms;
     }
 
@@ -305,9 +332,11 @@ export function createMockWebGl2(options: MockWebGlOptions = {}): MockWebGl2 {
             if (name === 'EXT_color_buffer_float') {
                 return (options.hasColorBufferFloatExtension ?? true) ? {} : null;
             }
+
             if (name === 'EXT_float_blend') {
                 return (options.hasFloatBlendExtension ?? true) ? {} : null;
             }
+
             return null;
         },
         createVertexArray: () => ({ id: 1 }),
@@ -376,6 +405,7 @@ export function createMockWebGl2(options: MockWebGlOptions = {}): MockWebGl2 {
             if (shader.type === constants.FRAGMENT_SHADER) {
                 program.fragmentSource = shader.source;
             }
+
             if (shader.type === constants.VERTEX_SHADER) {
                 program.vertexSource = shader.source;
             }
@@ -390,9 +420,11 @@ export function createMockWebGl2(options: MockWebGlOptions = {}): MockWebGl2 {
             if (pname === constants.LINK_STATUS) {
                 return !program.fragmentSource.includes('link-error');
             }
+
             if (pname === constants.ACTIVE_UNIFORMS) {
                 return program.activeUniforms.length;
             }
+
             return 0;
         },
         getProgramInfoLog: () => 'mock program linking error',
@@ -432,6 +464,7 @@ export function createMockWebGl2(options: MockWebGlOptions = {}): MockWebGl2 {
             recordUniform(location, [x, y, z, w]),
         drawArrays: (mode: number, _first: number, count: number) => {
             const targetTextureId = currentFramebuffer?.texture?.id ?? null;
+
             draws.push({
                 shader: currentProgram?.fragmentSource ?? '',
                 targetTextureId,
@@ -445,15 +478,18 @@ export function createMockWebGl2(options: MockWebGlOptions = {}): MockWebGl2 {
     // Every GL method passes through the seam: calls are recorded, then armed
     // faults throw before the mock body runs.
     const gl: Record<string, unknown> = {};
+
     for (const [name, implementation] of Object.entries(implementations)) {
         gl[name] =
             typeof implementation === 'function'
                 ? (...args: never[]) => {
                       calls.push({ method: name, args });
                       const fault = injection.take(name);
+
                       if (fault) {
                           throw fault;
                       }
+
                       return implementation(...args);
                   }
                 : implementation;
@@ -490,12 +526,16 @@ export function installAnimationFrames(): FrameHarness {
 
     vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
         const fault = injection.take('requestAnimationFrame');
+
         if (fault) {
             throw fault;
         }
+
         const handle = nextHandle;
+
         nextHandle += 1;
         callbacks.set(handle, callback);
+
         return handle;
     });
     vi.stubGlobal('cancelAnimationFrame', (handle: number) => {
@@ -509,15 +549,20 @@ export function installAnimationFrames(): FrameHarness {
         },
         runNext(timestampMilliseconds: number): void {
             const next = callbacks.entries().next().value;
+
             if (!next) {
                 throw new Error('No animation frame is scheduled.');
             }
+
             const [handle, callback] = next;
+
             callbacks.delete(handle);
             const fault = injection.take('requestAnimationFrame.callback');
+
             if (fault) {
                 throw fault;
             }
+
             callback(timestampMilliseconds);
         },
     };
@@ -587,7 +632,9 @@ function dispatchPointer(
         cancelable: true,
         ...overrides,
     });
+
     target.dispatchEvent(event);
+
     return event;
 }
 
@@ -605,10 +652,12 @@ export function installCanvas(
 
     function captureSetFor(element: Element): Set<number> {
         let captured = capturedPointers.get(element);
+
         if (!captured) {
             captured = new Set<number>();
             capturedPointers.set(element, captured);
         }
+
         return captured;
     }
 
@@ -644,17 +693,21 @@ export function installCanvas(
 
     function createMockResizeObserver(callback: ResizeObserverCallback): ResizeObserver {
         const fault = injection.take('ResizeObserver');
+
         if (fault) {
             throw fault;
         }
+
         const observedTargets = new Set<Element>();
         let isDisconnected = false;
         const observer: ResizeObserver = {
             observe: (target) => {
                 const observeFault = injection.take('ResizeObserver.observe');
+
                 if (observeFault) {
                     throw observeFault;
                 }
+
                 observedTargets.add(target);
                 isDisconnected = false;
             },
@@ -666,21 +719,26 @@ export function installCanvas(
                 isDisconnected = true;
             },
         };
+
         resizeObservers.push({
             trigger: () => {
                 if (observedTargets.size === 0) {
                     return;
                 }
+
                 const callbackFault = injection.take('ResizeObserver.callback');
+
                 if (callbackFault) {
                     throw callbackFault;
                 }
+
                 // Test boundary: jsdom has no ResizeObserver implementation.
                 callback([], observer);
             },
             isObserved: () => observedTargets.size > 0,
             isDisconnected: () => isDisconnected,
         });
+
         return observer;
     }
 
@@ -695,6 +753,7 @@ export function installCanvas(
         leave: (target, options = {}) => dispatchPointer(target, 'pointerleave', options),
         loseCapture: (target, pointerId = DEFAULT_POINTER_ID) => {
             captureSetFor(target).delete(pointerId);
+
             return dispatchPointer(target, 'lostpointercapture', { pointerId });
         },
         wheel: (target, options = {}) => {
@@ -705,7 +764,9 @@ export function installCanvas(
                 bubbles: true,
                 cancelable: true,
             });
+
             target.dispatchEvent(event);
+
             return event;
         },
     };

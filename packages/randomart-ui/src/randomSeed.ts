@@ -5,6 +5,7 @@ import type { Seed } from '@repo/randomart-core/seed';
 export function randomSeed(): Seed {
     if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
         const [value] = crypto.getRandomValues(new Uint32Array(1));
+
         if (value !== undefined) {
             return createSeed(String(value));
         }

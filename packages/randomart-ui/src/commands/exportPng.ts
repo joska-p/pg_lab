@@ -10,6 +10,7 @@ const EXPORT_SIZE = 2048;
 function downloadBlob(blob: Blob, filename: string): void {
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement('a');
+
     anchor.href = url;
     anchor.download = filename;
     anchor.click();
@@ -40,5 +41,6 @@ export async function exportPng({
 }: ExportPngOptions): Promise<void> {
     const pipeline = buildEffectChain(fragmentShader, activeEffects);
     const blob = await renderToBlob({ pipeline, time, size: EXPORT_SIZE });
+
     downloadBlob(blob, `randomart-${filenameSeed(seed)}.png`);
 }

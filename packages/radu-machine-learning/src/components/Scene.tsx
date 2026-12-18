@@ -63,6 +63,7 @@ function StudentRow({ name, drawings }: { name: string; drawings: Drawing[] }) {
             <h3 {...stylex.props(styles.studentName)}>{name}</h3>
             {drawings.map((drawing) => {
                 const isSelected = selectedDrawingId === drawing.id;
+
                 return (
                     <button
                         key={drawing.id}

@@ -12,6 +12,7 @@ function assertFiniteNumber(value: number, name: string): void {
 
 function assertStrictlyPositive(value: number, name: string): void {
     assertFiniteNumber(value, name);
+
     if (value <= 0) {
         throw new RangeError(`${name} must be strictly positive (received: ${value}).`);
     }
@@ -31,12 +32,15 @@ export class View {
 
     constructor(options: ViewOptions = {}) {
         const center = options.center ?? DEFAULT_CENTER;
+
         assertFiniteNumber(center.x, 'center x');
         assertFiniteNumber(center.y, 'center y');
         const zoom = options.zoom ?? DEFAULT_ZOOM;
+
         assertStrictlyPositive(zoom, 'zoom');
         // Absent maxZoom stays unbounded (Infinity); an explicit value must be finite.
         const maxZoom = options.maxZoom;
+
         if (maxZoom !== undefined) {
             assertStrictlyPositive(maxZoom, 'maxZoom');
         }
@@ -66,6 +70,7 @@ export class View {
         if (deltaNormalizedX === 0 && deltaNormalizedY === 0) {
             return;
         }
+
         this.currentCenter = {
             x: this.currentCenter.x + deltaNormalizedX / this.currentZoom,
             y: this.currentCenter.y + deltaNormalizedY / this.currentZoom,
@@ -78,13 +83,16 @@ export class View {
         if (factor <= 0 || !Number.isFinite(factor) || factor === 1) {
             return;
         }
+
         const nextZoom = Math.min(this.currentZoom * factor, this.maxZoom);
+
         if (nextZoom === this.currentZoom) {
             return;
         }
 
         // Keeps the world point under the cursor stationary after the scale change.
         const scaleOffset = 1 / this.currentZoom - 1 / nextZoom;
+
         this.currentCenter = {
             x: this.currentCenter.x + cursorScenePoint.x * scaleOffset,
             y: this.currentCenter.y + cursorScenePoint.y * scaleOffset,

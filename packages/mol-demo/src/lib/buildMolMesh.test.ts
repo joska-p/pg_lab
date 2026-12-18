@@ -17,8 +17,10 @@ const MOL: Molecule = {
 describe('buildMolMesh', () => {
     it('creates one sphere per atom plus one cylinder per bond', () => {
         const group = new Group();
+
         buildMolMesh(group, MOL);
         expect(group.children).toHaveLength(3);
+
         for (const child of group.children) {
             expect(child).toBeInstanceOf(Mesh);
         }
@@ -26,6 +28,7 @@ describe('buildMolMesh', () => {
 
     it('clears previous children on rebuild (no ghosts)', () => {
         const group = new Group();
+
         buildMolMesh(group, MOL);
         buildMolMesh(group, MOL);
         expect(group.children).toHaveLength(3);
@@ -33,8 +36,10 @@ describe('buildMolMesh', () => {
 
     it('centers the bond mesh at the midpoint', () => {
         const group = new Group();
+
         buildMolMesh(group, MOL);
         const bond = group.children[2];
+
         expect(bond).toBeInstanceOf(Mesh);
 
         expect(bond?.position.x).toBeCloseTo(0);

@@ -85,6 +85,7 @@ export function FileInput({
 
     const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
         const fileList = event.currentTarget.files;
+
         if (!fileList || fileList.length === 0) {
             return;
         }
@@ -92,6 +93,7 @@ export function FileInput({
         onFiles?.(fileList);
 
         const firstFile = fileList[0];
+
         if (firstFile) {
             onFile?.(firstFile);
         }

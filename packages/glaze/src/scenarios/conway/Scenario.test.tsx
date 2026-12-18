@@ -14,6 +14,7 @@ import SEED_FRAGMENT_SHADER from './seed.glsl?raw';
 
 function CaptureUniforms({ onCapture }: { onCapture: (uniforms: Uniforms) => void }) {
     onCapture(useUniforms());
+
     return null;
 }
 
@@ -28,8 +29,10 @@ describe('Conway scenario', () => {
         vi.stubGlobal('devicePixelRatio', 1);
         const frames = installAnimationFrames();
         const mock = createMockWebGl2();
+
         installCanvas(mock.gl);
         let uniforms: Uniforms | undefined;
+
         render(
             <Scenario selector={<CaptureUniforms onCapture={(value) => (uniforms = value)} />} />,
         );

@@ -35,5 +35,6 @@ export const POST_PROCESS_EFFECTS = [
 ] as const satisfies readonly PostProcessEffect[];
 
 type PostProcessEffectDefinition = (typeof POST_PROCESS_EFFECTS)[number];
+
 export type PostProcessEffectId = PostProcessEffectDefinition['id'];
 export type ActivePostProcessEffects = Readonly<Partial<Record<PostProcessEffectId, boolean>>>;

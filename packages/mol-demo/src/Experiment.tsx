@@ -13,17 +13,22 @@ const stageProps = {
     onDrop: (e) => {
         e.preventDefault();
         const file = e.dataTransfer.files[0];
+
         if (!file) {
             return;
         }
+
         void (async () => {
             let text: string;
+
             try {
                 text = await file.text();
             } catch {
                 console.error('mol-demo: failed to read .mol file: unreadable file');
+
                 return;
             }
+
             try {
                 applyDroppedText(text, file.name);
             } catch (error) {

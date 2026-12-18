@@ -21,6 +21,7 @@ export class CylinderGeometry extends Geometry {
             nz: number,
         ): void => {
             const o = index * 3;
+
             positions[o] = x;
             positions[o + 1] = y;
             positions[o + 2] = z;
@@ -34,23 +35,29 @@ export class CylinderGeometry extends Geometry {
             const theta = (i / radial) * Math.PI * 2;
             const sin = Math.sin(theta);
             const cos = Math.cos(theta);
+
             setVertex(i, radiusTop * sin, halfHeight, radiusTop * cos, sin, 0, cos);
             setVertex(ring + i, radiusBottom * sin, -halfHeight, radiusBottom * cos, sin, 0, cos);
         }
+
         for (let i = 0; i < radial; i++) {
             const top = i;
             const topNext = i + 1;
             const bottom = ring + i;
             const bottomNext = ring + i + 1;
+
             packed.push(top, bottom, topNext, topNext, bottom, bottomNext);
         }
 
         // Caps: fan around a center vertex, ring duplicated with flat normals.
         const topCenter = ring * 2;
         const topRing = topCenter + 1;
+
         setVertex(topCenter, 0, halfHeight, 0, 0, 1, 0);
+
         for (let i = 0; i <= radial; i++) {
             const theta = (i / radial) * Math.PI * 2;
+
             setVertex(
                 topRing + i,
                 radiusTop * Math.sin(theta),
@@ -61,15 +68,19 @@ export class CylinderGeometry extends Geometry {
                 0,
             );
         }
+
         for (let i = 0; i < radial; i++) {
             packed.push(topCenter, topRing + i, topRing + i + 1);
         }
 
         const bottomCenter = topRing + ring;
         const bottomRing = bottomCenter + 1;
+
         setVertex(bottomCenter, 0, -halfHeight, 0, 0, -1, 0);
+
         for (let i = 0; i <= radial; i++) {
             const theta = (i / radial) * Math.PI * 2;
+
             setVertex(
                 bottomRing + i,
                 radiusBottom * Math.sin(theta),
@@ -80,6 +91,7 @@ export class CylinderGeometry extends Geometry {
                 0,
             );
         }
+
         for (let i = 0; i < radial; i++) {
             packed.push(bottomCenter, bottomRing + i + 1, bottomRing + i);
         }

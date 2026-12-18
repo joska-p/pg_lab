@@ -66,26 +66,33 @@ export class OrbitControls {
     ) {
         this.camera = camera;
         this.domElement = domElement;
+
         if (options.enableDamping !== undefined) {
             this.enableDamping = options.enableDamping;
         }
+
         if (options.dampingFactor !== undefined) {
             this.dampingFactor = clamp(options.dampingFactor, 0, 1);
         }
+
         if (options.autoRotate !== undefined) {
             this.autoRotate = options.autoRotate;
         }
+
         if (options.autoRotateSpeed !== undefined) {
             this.autoRotateSpeed = options.autoRotateSpeed;
         }
+
         if (options.enablePan !== undefined) {
             this.enablePan = options.enablePan;
         }
+
         if (options.enableZoom !== undefined) {
             this.enableZoom = options.enableZoom;
         }
 
         const offset = Vec3.subVectors(camera.position, new Vec3(0, 0, 0));
+
         this.radius = clamp(offset.length() || 1, MIN_RADIUS, MAX_RADIUS);
         this.theta = Math.atan2(offset.x, offset.z);
         this.phi = Math.acos(clamp(offset.y / this.radius, -1, 1));
@@ -126,14 +133,18 @@ export class OrbitControls {
 
         if (this.enableDamping) {
             const decay = 1 - this.dampingFactor;
+
             this.deltaTheta *= decay;
             this.deltaPhi *= decay;
+
             if (Math.abs(this.deltaTheta) < EPSILON) {
                 this.deltaTheta = 0;
             }
+
             if (Math.abs(this.deltaPhi) < EPSILON) {
                 this.deltaPhi = 0;
             }
+
             if (this.deltaTheta !== 0 || this.deltaPhi !== 0) {
                 this.theta += this.deltaTheta;
                 this.phi += this.deltaPhi;
@@ -159,6 +170,7 @@ export class OrbitControls {
 
         this.phi = clamp(this.phi, MIN_POLAR_ANGLE, MAX_POLAR_ANGLE);
         const sinPhi = Math.sin(this.phi);
+
         this.camera.position.set(
             this.radius * sinPhi * Math.sin(this.theta),
             this.radius * Math.cos(this.phi),
@@ -172,6 +184,7 @@ export class OrbitControls {
                 .multiply(this.tmpPitch.setFromAxisAngle(AXIS_X, this.phi - Math.PI / 2)),
         );
         this.camera.updateMatrixWorld();
+
         for (const listener of this.listeners) {
             listener();
         }
@@ -189,6 +202,7 @@ export class OrbitControls {
         this.domElement.addEventListener('pointermove', this.onPointerMove);
         this.domElement.addEventListener('pointerup', this.onPointerUp);
         this.domElement.addEventListener('pointercancel', this.onPointerUp);
+
         try {
             this.domElement.setPointerCapture(event.pointerId);
         } catch {
@@ -201,8 +215,10 @@ export class OrbitControls {
         if (!this.dragging) {
             return;
         }
+
         const dx = event.clientX - this.lastX;
         const dy = event.clientY - this.lastY;
+
         this.lastX = event.clientX;
         this.lastY = event.clientY;
         this.deltaTheta -= dx * ROTATE_SPEED;
@@ -220,6 +236,7 @@ export class OrbitControls {
         if (!this.enableZoom) {
             return;
         }
+
         event.preventDefault();
         this.zoomScale *= Math.exp(event.deltaY * 0.001);
     };

@@ -81,6 +81,7 @@ export const BUILDERS: Record<CardStyleId, CardStyleBuilder> = {
 
 export function styleFromSeed(seed: number): CardStyleId {
     const styleId = CARD_STYLE_IDS[seed % CARD_STYLE_IDS.length];
+
     return styleId ?? 'circuit';
 }
 
@@ -91,6 +92,7 @@ export function isCardStyleId(value: unknown): value is CardStyleId {
 export function generateGraphic(style: CardStyleId, seed: number): CardGraphic {
     const styleIndex = CARD_STYLE_IDS.indexOf(style);
     const rand = mulberry32(graphicSeed(seed, styleIndex));
+
     return BUILDERS[style](rand);
 }
 

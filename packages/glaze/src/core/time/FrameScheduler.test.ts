@@ -11,8 +11,10 @@ function createFrameQueue() {
     return {
         requestFrame: (callback: FrameRequestCallback): number => {
             const handle = nextHandle;
+
             nextHandle += 1;
             callbacks.set(handle, callback);
+
             return handle;
         },
         cancelFrame: (handle: number): void => {
@@ -23,10 +25,13 @@ function createFrameQueue() {
         },
         runNext(timestampMilliseconds: number): void {
             const next = callbacks.entries().next().value;
+
             if (!next) {
                 throw new Error('No animation frame is scheduled.');
             }
+
             const [handle, callback] = next;
+
             callbacks.delete(handle);
             callback(timestampMilliseconds);
         },
@@ -88,6 +93,7 @@ describe('FrameScheduler', () => {
         frames.runNext(150);
 
         const renderedFrames = onFrame.mock.calls.map(([frame]) => frame);
+
         expect(renderedFrames).toHaveLength(3);
         expect(renderedFrames[0]).toEqual({
             timestampMilliseconds: 0,
@@ -149,6 +155,7 @@ describe('FrameScheduler', () => {
             clock: null,
             onFrame: (frame) => {
                 onFrame(frame);
+
                 if (frame.frameIndex === 0) {
                     scheduler.invalidate();
                 }
@@ -209,16 +216,19 @@ describe('FrameScheduler time contracts (#19)', () => {
             requestFrame: frames.requestFrame,
             cancelFrame: frames.cancelFrame,
         });
+
         scheduler.start();
         frames.runNext(0);
         clock.step(2);
 
         let caught: unknown = null;
+
         try {
             frames.runNext(Number.NaN);
         } catch (error) {
             caught = error;
         }
+
         expect(caught).toMatchObject({ name: 'GlazeFault', phase: 'frame' });
         expect(caught).toBeInstanceOf(Error);
         expect(onFrame).toHaveBeenCalledOnce();
@@ -243,6 +253,7 @@ describe('FrameScheduler time contracts (#19)', () => {
             requestFrame: frames.requestFrame,
             cancelFrame: frames.cancelFrame,
         });
+
         scheduler.start();
         frames.runNext(0);
         frames.runNext(100);
@@ -275,6 +286,7 @@ describe('FrameScheduler time contracts (#19)', () => {
             requestFrame: frames.requestFrame,
             cancelFrame: frames.cancelFrame,
         });
+
         scheduler.start();
         frames.runNext(0);
         frames.runNext(100);
@@ -308,6 +320,7 @@ describe('FrameScheduler time contracts (#19)', () => {
             clock,
             onFrame: (frame) => {
                 seen.push(frame);
+
                 if (frame.frameIndex === 1 && failures === 0) {
                     failures += 1;
                     throw new Error('frame-boom');
@@ -316,6 +329,7 @@ describe('FrameScheduler time contracts (#19)', () => {
             requestFrame: frames.requestFrame,
             cancelFrame: frames.cancelFrame,
         });
+
         scheduler.start();
         frames.runNext(0);
         expect(() => frames.runNext(100)).toThrow(/frame-boom/u);
@@ -343,6 +357,7 @@ describe('FrameScheduler fault semantics', () => {
             clock: null,
             onFrame: (frame) => {
                 seen.push(frame);
+
                 if (failures > 0) {
                     failures -= 1;
                     throw new Error('frame-boom');
@@ -351,6 +366,7 @@ describe('FrameScheduler fault semantics', () => {
             requestFrame: frames.requestFrame,
             cancelFrame: frames.cancelFrame,
         });
+
         scheduler.start();
         expect(() => frames.runNext(0)).toThrow(/frame-boom/u);
         expect(Object.isFrozen(seen[0])).toBe(true);

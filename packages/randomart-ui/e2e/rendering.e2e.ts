@@ -22,6 +22,7 @@ type LivePixelImageHandle = JSHandle<LivePixelImage>;
 
 async function setCanvasSize(page: Page, size: number): Promise<void> {
     const canvas = page.locator('canvas');
+
     await canvas.evaluate((element, side) => {
         element.style.position = 'fixed';
         element.style.inset = '0';
@@ -40,6 +41,7 @@ async function setCanvasSize(page: Page, size: number): Promise<void> {
                     if (!(element instanceof HTMLCanvasElement)) {
                         throw new Error('The stage canvas is not an HTMLCanvasElement.');
                     }
+
                     return [element.width, element.height];
                 }),
             { timeout: 15_000 },
@@ -51,13 +53,16 @@ async function captureAfterChange(page: Page, action: () => Promise<void>): Prom
     const canvas = page.locator('canvas');
     const before = await canvas.screenshot();
     let capture = before;
+
     await action();
     await expect
         .poll(async () => {
             capture = await canvas.screenshot();
+
             return capture.equals(before);
         })
         .toBe(false);
+
     return capture;
 }
 
@@ -65,7 +70,9 @@ async function playAndPause(page: Page): Promise<Buffer> {
     const animated = await captureAfterChange(page, async () => {
         await page.getByRole('button', { name: 'Play', exact: true }).click();
     });
+
     await page.getByRole('button', { name: 'Pause', exact: true }).click();
+
     return animated;
 }
 
@@ -78,16 +85,21 @@ function resetAndCapture(page: Page): Promise<Buffer> {
 function readLivePixels(page: Page): Promise<LivePixelImageHandle> {
     return page.evaluateHandle(() => {
         const { promise, resolve, reject } = Promise.withResolvers<LivePixelImage>();
+
         requestAnimationFrame(() => {
             const canvas = document.querySelector('canvas');
             const gl = canvas?.getContext('webgl2');
+
             if (!canvas || !gl) {
                 reject(new Error('No WebGL2 canvas found.'));
+
                 return;
             }
+
             const width = gl.drawingBufferWidth;
             const height = gl.drawingBufferHeight;
             const pixels = new Uint8Array(width * height * 4);
+
             gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
             resolve({
                 width,
@@ -96,27 +108,35 @@ function readLivePixels(page: Page): Promise<LivePixelImageHandle> {
                 hasNonZeroBytes: pixels.some((byte) => byte !== 0),
             });
         });
+
         return promise;
     });
 }
 
 async function captureRenderedPixels(page: Page): Promise<LivePixelImageHandle> {
     let selected: LivePixelImageHandle | undefined;
+
     await expect
         .poll(async () => {
             await page.getByRole('button', { name: 'Reset', exact: true }).click();
             const candidate = await readLivePixels(page);
+
             if (await candidate.evaluate((image) => image.hasNonZeroBytes)) {
                 selected = candidate;
+
                 return true;
             }
+
             await candidate.dispose();
+
             return false;
         })
         .toBe(true);
+
     if (selected === undefined) {
         throw new Error('No rendered live frame was captured.');
     }
+
     return selected;
 }
 
@@ -126,10 +146,13 @@ function decodeExportedPng(page: Page, base64: string): Promise<PixelImageHandle
         const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
         const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
         const context = canvas.getContext('2d');
+
         if (context === null) {
             throw new Error('Unable to decode the exported PNG.');
         }
+
         context.drawImage(bitmap, 0, 0);
+
         return {
             width: bitmap.width,
             height: bitmap.height,
@@ -148,12 +171,15 @@ function comparePixelImages(
             if (liveImage.width !== exportImage.width || liveImage.height !== exportImage.height) {
                 return { width: 0, height: 0, mismatchedPixelCount: -1 };
             }
+
             const width = liveImage.width;
             const height = liveImage.height;
             let mismatchedPixelCount = 0;
+
             for (let y = 0; y < height; y += 1) {
                 const exportRow = y * width * 4;
                 const liveRow = (height - y - 1) * width * 4;
+
                 for (let x = 0; x < width * 4; x += 4) {
                     for (let channel = 0; channel < 4; channel += 1) {
                         if (
@@ -166,6 +192,7 @@ function comparePixelImages(
                     }
                 }
             }
+
             return { width, height, mismatchedPixelCount };
         },
         { liveImage: live, exportImage: exported },
@@ -181,14 +208,18 @@ test('PNG export pixel-equals the live render with active effects', async ({ pag
     const live = await captureRenderedPixels(page);
 
     const downloadPromise = page.waitForEvent('download');
+
     await page.getByRole('button', { name: 'Export PNG', exact: true }).click();
     const download = await downloadPromise;
     const path = await download.path();
+
     if (path === null) {
         throw new Error('The PNG download has no local path.');
     }
+
     const exported = await decodeExportedPng(page, readFileSync(path).toString('base64'));
     const comparison = await comparePixelImages(page, live, exported);
+
     await live.dispose();
     await exported.dispose();
 
@@ -206,8 +237,10 @@ test('paused Reset redraws the zeroed animation state', async ({ page }) => {
     await playAndPause(page);
     const initial = await resetAndCapture(page);
     const animated = await playAndPause(page);
+
     expect(animated.equals(initial)).toBe(false);
     const reset = await resetAndCapture(page);
+
     expect(reset.equals(initial)).toBe(true);
 
     mkdirSync(ARTIFACT_DIRECTORY, { recursive: true });

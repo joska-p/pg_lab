@@ -26,6 +26,7 @@ describe('post-process controls', () => {
 
     it('writes vignette intensity through the Uniforms store', () => {
         const uniforms = new Uniforms({ uIntensity: 1 });
+
         render(
             <GlazeProvider uniforms={uniforms} pointer={null}>
                 <Controls />
@@ -41,6 +42,7 @@ describe('post-process controls', () => {
 
     it('reflects external vignette intensity changes in the slider', () => {
         const uniforms = new Uniforms({ uIntensity: 1 });
+
         render(
             <GlazeProvider uniforms={uniforms} pointer={null}>
                 <Controls />

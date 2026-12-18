@@ -19,6 +19,7 @@ describe('XRAY_LUT', () => {
         for (const v of XRAY_LUT) {
             expect(v).toBeGreaterThanOrEqual(0);
         }
+
         for (const v of XRAY_LUT) {
             expect(v).toBeLessThanOrEqual(255);
         }

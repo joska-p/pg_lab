@@ -28,10 +28,12 @@ const createNoTypeBarrel = (context) => {
     if (!/[\\/]types\.ts$/u.test(context.filename)) {
         return {};
     }
+
     /** @type {Set<string>} */
     const imported = new Set();
     /** @param {LintNode} node - The node to report. */
     const report = (node) => context.report({ node, message: 'Pas de reexport dans types.ts.' });
+
     return {
         /** @param {ImportDeclaration} node - The import declaration to record. */
         ImportDeclaration(node) {

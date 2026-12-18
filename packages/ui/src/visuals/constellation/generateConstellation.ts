@@ -10,9 +10,11 @@ interface Star {
 
 function nearestNeighbors(stars: readonly Star[], from: number): readonly Star[] {
     const origin = stars[from];
+
     if (!origin) {
         return [];
     }
+
     return stars
         .map((b) => ({ b, d: dist(origin, b) }))
         .filter((n) => n.b !== origin)
@@ -27,6 +29,7 @@ function starLinks(stars: readonly Star[]): string {
 
     for (let i = 0; i < stars.length; i++) {
         const a = stars[i];
+
         if (!a) {
             continue;
         }
@@ -57,9 +60,11 @@ function fiducialMarks(stars: readonly Star[], rand: () => number): string {
 
     for (let i = 0; i < marks; i++) {
         const s = stars[Math.floor(rand() * stars.length)];
+
         if (!s) {
             continue;
         }
+
         const arm = 4 + rand() * 3;
 
         fiducials += `M${f(s.x - arm)},${f(s.y)} L${f(s.x + arm)},${f(s.y)}`;
@@ -123,5 +128,6 @@ export function buildConstellation(rand: () => number): CardGraphic {
 export function generateConstellation(seedInput: number | string = 42): CardGraphic {
     const seed = toSeed(seedInput);
     const rand = mulberry32(seed);
+
     return buildConstellation(rand);
 }

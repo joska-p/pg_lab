@@ -48,7 +48,9 @@ function renderHarness(updateIntervalMs?: number) {
     vi.stubGlobal('devicePixelRatio', 1);
     const frames = installAnimationFrames();
     const mock = createMockWebGl2();
+
     installCanvas(mock.gl);
+
     return {
         frames,
         mock,
@@ -96,9 +98,11 @@ describe('Fps', () => {
 
         runFrame(frames, 1_000);
         expect(container.textContent).toBe('0 fps');
+
         for (const ts of [1_100, 1_200, 1_300, 1_400]) {
             runFrame(frames, ts);
         }
+
         // First completed window: 5 frames in [1000, 1500) -> 10 fps, displayed
         // immediately even though only 500 ms passed since the 0 fps display.
         runFrame(frames, 1_500);
@@ -115,6 +119,7 @@ describe('Fps', () => {
         for (const ts of [2_100, 2_200, 2_300]) {
             runFrame(frames, ts);
         }
+
         runFrame(frames, 2_500);
         expect(container.textContent).toBe('8 fps');
     });

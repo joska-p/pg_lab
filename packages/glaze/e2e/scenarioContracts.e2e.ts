@@ -13,6 +13,7 @@ async function selectScenario(page: Page, id: string): Promise<void> {
 
 async function hasLitPixels(page: Page): Promise<boolean> {
     const summary = await readCanvasPixelSummary(page);
+
     return summary.hasLitPixels;
 }
 
@@ -24,21 +25,26 @@ test.describe('W7 scenario and consumer contracts', () => {
         await page.goto(ART_CANVAS_DEV_SERVER_URL);
         await page.getByLabel('Choose an experiment').selectOption('equalizer');
         const canvas = page.locator('canvas');
+
         await expect(canvas).toHaveCount(1);
         await expect(page.getByRole('slider', { name: 'Divisions' })).toBeVisible();
         const box = await canvas.boundingBox();
+
         if (!box) {
             throw new Error('The Equalizer canvas has no bounding box.');
         }
 
         const pointerX = box.x + box.width * 0.75;
+
         await page.mouse.move(pointerX, box.y + box.height * 0.75);
         const pointerReadout = page.getByText(/Pointer position \(client px\)/u);
+
         await expect
             .poll(async () => {
                 const text = await pointerReadout.textContent();
                 const match = /x = (?<x>[\d.]+)/u.exec(text ?? '');
                 const x = match?.groups?.['x'];
+
                 return x === undefined ? Number.NaN : Number(x);
             })
             .toBeCloseTo(pointerX, 0);
@@ -71,6 +77,7 @@ test.describe('W7 scenario and consumer contracts', () => {
         await expect
             .poll(async () => {
                 const geometry = await readCanvasGeometry(page);
+
                 return (
                     geometry !== null &&
                     geometry.bufferWidthPixels === geometry.cssWidthPixels &&
@@ -87,15 +94,19 @@ test.describe('W7 scenario and consumer contracts', () => {
         await expect(page.getByRole('button', { name: 'Reset view' })).toBeVisible();
         const canvas = page.locator('canvas');
         const initial: { screenshot: Buffer | null } = { screenshot: null };
+
         await expect
             .poll(async () => {
                 initial.screenshot = await canvas.screenshot();
+
                 return initial.screenshot.byteLength;
             })
             .toBeGreaterThan(10_000);
+
         if (!initial.screenshot) {
             throw new Error('The initial Fractal screenshot is missing.');
         }
+
         const initialScreenshot = initial.screenshot;
 
         await canvas.hover();
@@ -116,6 +127,7 @@ test.describe('W7 scenario and consumer contracts', () => {
         const importGate = new Promise<void>((resolve) => {
             gate.release = resolve;
         });
+
         await page.route(/\/src\/scenarios\/conway\/Scenario\.tsx/u, async (route) => {
             await importGate;
             await route.continue();
@@ -127,9 +139,11 @@ test.describe('W7 scenario and consumer contracts', () => {
         await captureScreenshot(page, 'w7-lazy-loading-fallback');
 
         const releaseImport = gate.release;
+
         if (!releaseImport) {
             throw new Error('The lazy import gate was not initialized.');
         }
+
         releaseImport();
         await expect(page.locator('canvas')).toHaveCount(1);
     });

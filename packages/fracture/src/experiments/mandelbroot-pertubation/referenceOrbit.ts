@@ -25,9 +25,11 @@ function doubleToFixed(value: number): bigint {
     // Multiplier par une puissance de 2 est exact en double ; si le résultat est entier, BigInt()
     // est exact. Math.round ne perd que des bits sous la résolution 2^-ANCHOR_FRAC.
     const scaled = value * 2 ** ANCHOR_FRAC;
+
     if (!Number.isFinite(scaled)) {
         throw new RangeError(`Value ${value} is out of range for the anchor.`);
     }
+
     return BigInt(Math.round(scaled));
 }
 
@@ -42,6 +44,7 @@ export function offsetAnchor(anchor: Anchor, dx: number, dy: number): Anchor {
 
 export function maxIterationsForZoom(zoom: number): number {
     const bits = Math.log2(Math.max(1, zoom));
+
     return Math.min(20000, Math.max(160, Math.floor(160 + 60 * bits)));
 }
 
@@ -83,6 +86,7 @@ export function computeReferenceOrbit(
     let x = 0n;
     let y = 0n;
     let count = 0;
+
     for (let n = 0; n < capacity; n++) {
         data[2 * n] = Number(x) / scale;
         data[2 * n + 1] = Number(y) / scale;
@@ -90,9 +94,11 @@ export function computeReferenceOrbit(
 
         const x2 = x * x;
         const y2 = y * y;
+
         if (x2 + y2 > limit) {
             break;
         }
+
         y = ((2n * x * y) >> F) + cy;
         x = ((x2 - y2) >> F) + cx;
     }

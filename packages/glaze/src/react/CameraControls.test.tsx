@@ -20,9 +20,11 @@ function installEngineEnvironment() {
 
 function canvasElement(container: HTMLElement): HTMLCanvasElement {
     const canvas = container.querySelector('canvas');
+
     if (!canvas) {
         throw new Error('Expected a mounted GlazeCanvas.');
     }
+
     return canvas;
 }
 

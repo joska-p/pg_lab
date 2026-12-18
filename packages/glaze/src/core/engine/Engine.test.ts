@@ -39,6 +39,7 @@ interface TestRect {
 
 function createCanvas(gl: WebGL2RenderingContext | null, rect: TestRect) {
     const canvas = document.createElement('canvas');
+
     Object.defineProperties(canvas, {
         getContext: { value: vi.fn<() => WebGL2RenderingContext | null>(() => gl) },
         getBoundingClientRect: {
@@ -59,6 +60,7 @@ function createCanvas(gl: WebGL2RenderingContext | null, rect: TestRect) {
         hasPointerCapture: { value: vi.fn<(pointerId: number) => boolean>(() => true) },
         releasePointerCapture: { value: vi.fn<(pointerId: number) => void>() },
     });
+
     return canvas;
 }
 
@@ -77,6 +79,7 @@ function createTestEngine(options: Partial<Omit<EngineOptions, 'canvas'>> = {}) 
     const mock = createMockWebGl2();
     const rect: TestRect = { width: 200, height: 100, left: 0, top: 0 };
     const canvas = createCanvas(mock.gl, rect);
+
     Object.assign(mock.gl, {
         drawingBufferWidth: rect.width * (globalThis.devicePixelRatio || 1),
         drawingBufferHeight: rect.height * (globalThis.devicePixelRatio || 1),
@@ -92,6 +95,7 @@ function createTestEngine(options: Partial<Omit<EngineOptions, 'canvas'>> = {}) 
         pointer: null,
         ...options,
     });
+
     return { canvas, engine, mock, rect };
 }
 
@@ -134,6 +138,7 @@ describe('Engine', () => {
                         present: false,
                     },
                 });
+
                 return { uExperiment: 42 };
             },
         );
@@ -144,6 +149,7 @@ describe('Engine', () => {
             uniforms: new Uniforms({ uValue: 7 }),
             frameUniforms,
         });
+
         engine.subscribeFrame(frameListener);
 
         expect(canvas.width).toBe(400);
@@ -185,6 +191,7 @@ describe('Engine', () => {
         const frames = installAnimationFrames();
         const pointer = new Pointer();
         const { canvas, engine, mock } = createTestEngine({ pointer });
+
         engine.start();
         frames.runNext(0);
         mock.uniformUploads.length = 0;
@@ -247,6 +254,7 @@ describe('Engine', () => {
         const view = new View();
         const { canvas, engine } = createTestEngine({ view });
         const unbind = engine.bindViewControls();
+
         engine.start();
 
         canvas.dispatchEvent(
@@ -361,6 +369,7 @@ describe('Engine', () => {
         const { canvas, engine } = createTestEngine({ view });
         const releasePointerCapture = vi.spyOn(canvas, 'releasePointerCapture');
         const unbind = engine.bindViewControls({ enableZoom: false });
+
         canvas.dispatchEvent(
             new PointerEvent('pointerdown', {
                 button: 1,
@@ -423,12 +432,14 @@ describe('Engine', () => {
 
     it('rejects panButton 0 at binding only when a pointer controller is bound', () => {
         const withPointer = createTestEngine({ view: new View(), pointer: new Pointer() });
+
         expect(() =>
             withPointer.engine.bindViewControls({ enableZoom: false, panButton: 0 }),
         ).toThrow(/panButton/u);
         withPointer.engine.dispose();
 
         const withoutPointer = createTestEngine({ view: new View() });
+
         expect(() =>
             withoutPointer.engine.bindViewControls({ enableZoom: false, panButton: 0 }),
         ).not.toThrow();
@@ -488,6 +499,7 @@ describe('Engine', () => {
                 passes: [],
             },
         });
+
         expect(mock.textureUploads.map((upload) => [upload.width, upload.height])).toEqual([
             [200, 100],
             [200, 100],
@@ -516,6 +528,7 @@ describe('Engine', () => {
                 passes: [],
             },
         });
+
         expect(
             mock.textureUploads.map((upload) => [
                 upload.internalFormat,
@@ -598,6 +611,7 @@ describe('Engine', () => {
         const view = new View();
         const frameListener = vi.fn<(frame: FrameInfo) => void>();
         const { engine } = createTestEngine({ view });
+
         engine.subscribeFrame(frameListener);
 
         engine.start();
@@ -626,6 +640,7 @@ describe('Engine', () => {
             },
         });
         const frameListener = vi.fn<(frame: FrameInfo) => void>();
+
         engine.subscribeFrame(frameListener);
         engine.start();
         frames.runNext(0);
@@ -645,6 +660,7 @@ describe('Engine', () => {
         const frames = installAnimationFrames();
         const frameListener = vi.fn<(frame: FrameInfo) => void>();
         const { engine, mock } = createTestEngine();
+
         engine.subscribeFrame(frameListener);
         engine.start();
         engine.dispose();
@@ -672,10 +688,12 @@ describe('Engine fault contract (#23)', () => {
                 if (fail) {
                     throw new Error('uniforms-boom');
                 }
+
                 return {};
             },
         });
         const listener = vi.fn<(frame: FrameInfo) => void>();
+
         engine.subscribeFrame(listener);
         engine.start();
         frames.runNext(0);
@@ -697,6 +715,7 @@ describe('Engine fault contract (#23)', () => {
         const clock = new Clock({ tickIntervalSeconds: 0.1 });
         const { engine } = createTestEngine({ clock, onError });
         const listener = vi.fn<(frame: FrameInfo) => void>();
+
         engine.subscribeFrame(listener);
         engine.start();
         frames.runNext(0);
@@ -723,6 +742,7 @@ describe('Engine fault contract (#23)', () => {
         const onError = vi.fn<(error: Error) => void>();
         const pointer = new Pointer();
         const { engine, mock } = createTestEngine({ pointer, onError });
+
         engine.start();
         frames.runNext(0);
         pointer.move({ x: 3, y: 4 });
@@ -738,6 +758,7 @@ describe('Engine fault contract (#23)', () => {
         const onError = vi.fn<(error: Error) => void>();
         const { engine } = createTestEngine({ onError });
         const calls: string[] = [];
+
         engine.subscribeFrame(() => {
             calls.push('a');
             throw new Error('a-boom');
@@ -752,6 +773,7 @@ describe('Engine fault contract (#23)', () => {
         expect(calls).toEqual(['a', 'b', 'c']);
         expect(onError).toHaveBeenCalledOnce();
         const fault = onError.mock.calls[0]?.[0] as unknown as { phase: string; cause: unknown };
+
         expect(fault.phase).toBe('frame');
         expect(fault.cause).toBeInstanceOf(AggregateError);
         engine.dispose();
@@ -769,6 +791,7 @@ describe('Engine fault contract (#23)', () => {
                 throw new Error('frame-boom');
             },
         });
+
         engine.start();
         expect(() => frames.runNext(0)).toThrow(handlerError);
         expect(onError).toHaveBeenCalledOnce();
@@ -783,6 +806,7 @@ describe('Engine fault contract (#23)', () => {
                 throw new Error('frame-boom');
             },
         });
+
         engine.start();
         expect(() => frames.runNext(0)).toThrow(/frame-boom/u);
         expect(frames.pendingCallbackCount).toBe(0);
@@ -792,9 +816,11 @@ describe('Engine fault contract (#23)', () => {
     it('makes post-disposal subscriptions no-ops', () => {
         const frames = installAnimationFrames();
         const { engine } = createTestEngine();
+
         engine.dispose();
         const listener = vi.fn<(frame: FrameInfo) => void>();
         const unsubscribe = engine.subscribeFrame(listener);
+
         expect(() => unsubscribe()).not.toThrow();
         engine.start();
         expect(frames.pendingCallbackCount).toBe(0);
@@ -803,12 +829,14 @@ describe('Engine fault contract (#23)', () => {
 
     it('rolls back setup atomically when a controller binding fails', () => {
         const view = new View();
+
         vi.spyOn(view, 'subscribe').mockImplementation(() => {
             throw new Error('bind-boom');
         });
         const mock = createMockWebGl2();
         const canvas = createCanvas(mock.gl, { width: 200, height: 100, left: 0, top: 0 });
         let caught: unknown;
+
         try {
             new Engine({
                 canvas,
@@ -821,6 +849,7 @@ describe('Engine fault contract (#23)', () => {
         } catch (error) {
             caught = error;
         }
+
         expect(caught).toMatchObject({ phase: 'setup' });
         expect(mock.calls.some((c) => c.method === 'deleteVertexArray')).toBe(true);
     });
@@ -831,11 +860,13 @@ describe('Engine fault contract (#23)', () => {
         const onContextLost = vi.fn<() => void>();
         const { canvas, engine } = createTestEngine({ onError, onContextLost });
         const listener = vi.fn<(frame: FrameInfo) => void>();
+
         engine.subscribeFrame(listener);
         engine.start();
         frames.runNext(0);
         expect(listener).toHaveBeenCalledOnce();
         const loss = new Event('webglcontextlost', { cancelable: true });
+
         canvas.dispatchEvent(loss);
         expect(loss.defaultPrevented).toBe(true);
         expect(onError).not.toHaveBeenCalled();
@@ -863,9 +894,11 @@ describe('Engine fault contract (#23)', () => {
                     Object.isFrozen(context.view?.center) &&
                     Object.isFrozen(context.pointer) &&
                     Object.isFrozen(context.pointer?.position);
+
                 return {};
             },
         });
+
         engine.start();
         frames.runNext(0);
         expect(frozen).toBe(true);
@@ -981,6 +1014,7 @@ describe('Engine pointer contracts (#27)', () => {
                 contexts.push(context.pointer);
             },
         });
+
         engine.start();
         frames.runNext(0);
         expect(contexts.at(-1)).toMatchObject({ present: false, pressed: false });
@@ -1025,6 +1059,7 @@ describe('Engine pointer contracts (#27)', () => {
         const frames = installAnimationFrames();
         const pointer = new Pointer();
         const { canvas, engine, mock, rect } = createTestEngine({ pointer });
+
         engine.start();
         frames.runNext(0);
 
@@ -1065,6 +1100,7 @@ describe('Engine pointer contracts (#27)', () => {
         const frames = installAnimationFrames();
         const pointer = new Pointer();
         const { canvas, engine, rect } = createTestEngine({ pointer });
+
         engine.start();
         frames.runNext(0);
         expect(frames.pendingCallbackCount).toBe(0);
@@ -1125,6 +1161,7 @@ describe('Engine pointer contracts (#27)', () => {
         const view = new View();
         const pointer = new Pointer();
         const { canvas, engine } = createTestEngine({ view, pointer });
+
         engine.bindViewControls({ enableZoom: false });
 
         dispatchPointer(canvas, 'pointerdown', {
@@ -1194,6 +1231,7 @@ describe('Engine pointer contracts (#27)', () => {
         installAnimationFrames();
         const view = new View();
         const { canvas, engine } = createTestEngine({ view });
+
         engine.bindViewControls({ enableZoom: false });
 
         dispatchPointer(canvas, 'pointerdown', {
@@ -1240,8 +1278,10 @@ describe('Engine pointer contracts (#27)', () => {
 
     it('re-evaluates the drawing buffer when the device pixel ratio changes', () => {
         const frames = installAnimationFrames();
+
         vi.stubGlobal('devicePixelRatio', 1);
         const mediaListeners = new Set<(event: { matches: boolean }) => void>();
+
         vi.stubGlobal('matchMedia', (query: string) => ({
             media: query,
             matches: true,
@@ -1266,6 +1306,7 @@ describe('Engine pointer contracts (#27)', () => {
 
         const pointer = new Pointer();
         const { canvas, engine } = createTestEngine({ pointer });
+
         engine.start();
         frames.runNext(0);
         expect(canvas.width).toBe(200);
@@ -1274,9 +1315,11 @@ describe('Engine pointer contracts (#27)', () => {
         vi.stubGlobal('devicePixelRatio', 2);
         // Snapshot: firing a listener re-registers it for the new DPR during iteration.
         const listeners = [...mediaListeners];
+
         for (const listener of listeners) {
             listener({ matches: true });
         }
+
         expect(canvas.width).toBe(400);
         expect(canvas.height).toBe(200);
         expect(frames.pendingCallbackCount).toBe(1);
@@ -1290,6 +1333,7 @@ describe('Engine resize fault (#23)', () => {
         const frames = installAnimationFrames();
         const onError = vi.fn<(error: Error) => void>();
         const { canvas, engine } = createTestEngine({ onError });
+
         engine.start();
         frames.runNext(0);
         vi.spyOn(canvas, 'getBoundingClientRect').mockImplementation(() => {

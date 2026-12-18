@@ -31,6 +31,7 @@ function targetToPattern(packageName, target) {
         .split('*')
         .map((part) => part.replaceAll(/[.*+?^${}()|[\]\\]/gu, String.raw`\$&`))
         .join('.*');
+
     return `^${PACKAGES_ROOT}/${packageName}/${body}$`;
 }
 
@@ -53,6 +54,7 @@ function collectTargets(value, into) {
             collectTargets(item, into);
         }
     }
+
     return into;
 }
 
@@ -68,20 +70,27 @@ function exportsOf(value) {
 
 function publicPatterns() {
     const patterns = [];
+
     const root = path.join(__dirname, PACKAGES_ROOT);
+
     for (const entry of fs.readdirSync(root, { withFileTypes: true })) {
         if (!entry.isDirectory()) {
             continue;
         }
+
         const manifestPath = path.join(root, entry.name, 'package.json');
+
         if (!fs.existsSync(manifestPath)) {
             continue;
         }
+
         const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+
         for (const target of collectTargets(exportsOf(manifest), [])) {
             patterns.push(targetToPattern(entry.name, target));
         }
     }
+
     return patterns;
 }
 

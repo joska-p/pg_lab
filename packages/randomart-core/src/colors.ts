@@ -155,6 +155,7 @@ function oklabToLinear(L: number, a: number, b: number): [number, number, number
     const l = lPrime * lPrime * lPrime;
     const m = mPrime * mPrime * mPrime;
     const s = sPrime * sPrime * sPrime;
+
     return [
         4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
         -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
@@ -168,20 +169,25 @@ function inGamut([r, g, b]: readonly [number, number, number]): boolean {
 
 function oklabToSrgb(L: number, a: number, b: number): [number, number, number] {
     let linear = oklabToLinear(L, a, b);
+
     if (!inGamut(linear)) {
         // Mirror the GLSL gamut mapping: keep L and hue, scale chroma down until in gamut.
         let scaleLo = 0;
         let scaleHi = 1;
+
         for (let i = 0; i < GAMUT_MAPPING_STEPS; i++) {
             const mid = 0.5 * (scaleLo + scaleHi);
+
             if (inGamut(oklabToLinear(L, a * mid, b * mid))) {
                 scaleLo = mid;
             } else {
                 scaleHi = mid;
             }
         }
+
         linear = oklabToLinear(L, a * scaleLo, b * scaleLo);
     }
+
     return [
         clamp(encodeSrgb(linear[0])),
         clamp(encodeSrgb(linear[1])),
@@ -191,10 +197,13 @@ function oklabToSrgb(L: number, a: number, b: number): [number, number, number] 
 
 function hslToRgb(h: number, s: number, l: number): [number, number, number] {
     const chroma = 1 - Math.abs(2 * l - 1);
+
     const channel = (offset: number): number => {
         const k = Math.max(0, Math.min(1, Math.abs(((h * 6 + offset) % 6) - 3) - 1));
+
         return l + s * (k - 0.5) * chroma;
     };
+
     return [channel(0), channel(4), channel(2)];
 }
 
@@ -213,23 +222,30 @@ export function toSrgb(
             const r = clamp(rx * 0.5 + 0.5);
             const g = clamp(ry * 0.5 + 0.5);
             const b = clamp(rz * 0.5 + 0.5);
+
             return [r, g, b];
         }
+
         case 'oklch': {
             const L = clamp(rx * 0.5 + 0.5, 0, 1);
             const C = Math.abs(ry) * 0.4;
             const h = (rz * 0.5 + 0.5) * 2 * Math.PI;
+
             return oklabToSrgb(L, C * Math.cos(h), C * Math.sin(h));
         }
+
         case 'oklab': {
             const L = clamp(rx * 0.5 + 0.5, 0, 1);
+
             return oklabToSrgb(L, ry * 0.4, rz * 0.4);
         }
+
         case 'hsl': {
             const h = rx * 0.5 + 0.5;
             const s = Math.abs(ry);
             const l = clamp(rz * 0.5 + 0.5, 0, 1);
             const [r, g, b] = hslToRgb(h, s, l);
+
             return [clamp(r), clamp(g), clamp(b)];
         }
     }

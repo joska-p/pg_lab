@@ -18,12 +18,14 @@ describe('Checkbox', () => {
         render(<Checkbox label="MSAA 4x" />);
 
         const input = box();
+
         expect(input.type).toBe('checkbox');
         expect(input.id).toBe(screen.getByLabelText('MSAA 4x').id);
     });
 
     it('est non cochée par défaut et bascule au clic sur le label', () => {
         const onCheckedChange = vi.fn<() => void>();
+
         render(<Checkbox label="Activé" onCheckedChange={onCheckedChange} />);
 
         expect(box().checked).toBe(false);
@@ -39,6 +41,7 @@ describe('Checkbox', () => {
 
     it('accepte le contrôle externe (checked / defaultChecked)', () => {
         const { rerender } = render(<Checkbox label="Contrôlé" checked={false} />);
+
         expect(box().checked).toBe(false);
 
         rerender(<Checkbox label="Contrôlé" checked />);

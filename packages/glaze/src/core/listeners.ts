@@ -15,7 +15,9 @@ export class ListenerRegistry<Listener extends AnyListener> {
 
     subscribe(listener: Listener): () => void {
         const registration: Registration<Listener> = { listener };
+
         this.registrations.add(registration);
+
         return () => {
             this.registrations.delete(registration);
         };
@@ -28,19 +30,23 @@ export class ListenerRegistry<Listener extends AnyListener> {
     notifyCollect(...args: Parameters<Listener>): Error[] {
         const errors: Error[] = [];
         const round: Registration<Listener>[] = [];
+
         for (const registration of this.registrations) {
             round.push(registration);
         }
+
         for (const registration of round) {
             if (!this.registrations.has(registration)) {
                 continue;
             }
+
             try {
                 registration.listener(...(args as never[]));
             } catch (error) {
                 errors.push(error instanceof Error ? error : new Error(String(error)));
             }
         }
+
         return errors;
     }
 
@@ -50,6 +56,7 @@ export class ListenerRegistry<Listener extends AnyListener> {
      */
     notify(...args: Parameters<Listener>): void {
         const errors = this.notifyCollect(...args);
+
         if (errors.length > 0) {
             throw new AggregateError(errors, 'Listener notification failed.');
         }

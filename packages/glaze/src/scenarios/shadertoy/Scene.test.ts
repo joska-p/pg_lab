@@ -21,10 +21,12 @@ describe('Shadertoy effect chain', () => {
 describe('Shadertoy scenario GLSL compilation', () => {
     const glslang = 'glslangValidator';
     const available = spawnSync(glslang, ['--version'], { encoding: 'utf8' }).status === 0;
+
     if (!available) {
         if (process.env['CI']) {
             throw new Error('glslangValidator is required for Shadertoy scenario E3 checks in CI.');
         }
+
         return;
     }
 

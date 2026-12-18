@@ -29,15 +29,19 @@ const DEFAULT_HEX = '#000000';
 
 function asHex(value: string) {
     const match = /^#(?<hex>[0-9a-f]{3}|[0-9a-f]{6})$/iu.exec(value);
+
     if (!match) {
         return DEFAULT_HEX;
     }
+
     const hex = match.groups?.['hex'];
+
     if (hex === undefined) {
         // Ce cas est impossible avec cette regex (groupe de capture obligatoire),
         // mais le type system l'exige : on rend la valeur telle quelle.
         return value;
     }
+
     return hex.length === 3 ? `#${hex[0]}${hex[0]}${hex[1]}${hex[1]}${hex[2]}${hex[2]}` : value;
 }
 
@@ -89,9 +93,11 @@ export function ColorField({
     function handleChange(event: React.ChangeEvent<HTMLInputElement>) {
         markTouched();
         const next = event.currentTarget.value;
+
         if (!isControlled) {
             setInternal(next);
         }
+
         onValueChange?.(next);
     }
 

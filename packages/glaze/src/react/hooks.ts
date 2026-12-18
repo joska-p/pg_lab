@@ -16,9 +16,11 @@ export const GlazeContext = createContext<GlazeContextValue | null>(null);
 
 function useGlazeContext(): GlazeContextValue {
     const context = useContext(GlazeContext);
+
     if (context === null) {
         throw new Error('Glaze hooks must be called inside a <GlazeProvider>.');
     }
+
     return context;
 }
 
@@ -38,6 +40,7 @@ function requireController<T>(value: T | null, hookName: string): T {
             `${hookName}: controller is disabled in this <GlazeProvider> (prop set to null).`,
         );
     }
+
     return value;
 }
 
@@ -70,9 +73,11 @@ export function useNumberUniform(name: string): number {
     const uniforms = useUniforms();
     const getSnapshot = () => uniforms.get(name);
     const value = useSyncExternalStore(uniforms.onChange, getSnapshot, getSnapshot);
+
     if (typeof value !== 'number') {
         throw new Error(`useNumberUniform: uniform "${name}" must contain a number.`);
     }
+
     return value;
 }
 
@@ -94,5 +99,6 @@ export function useEngineStore(): EngineStore {
  */
 export function useEngine(): Engine | null {
     const store = useEngineStore();
+
     return useSyncExternalStore(store.subscribe, store.get, store.get);
 }

@@ -12,7 +12,9 @@ export function PerfHud() {
         if (!isPerfEnabled()) {
             return;
         }
+
         const id = window.setInterval(() => setSnap(perfSnapshot()), 500);
+
         return () => window.clearInterval(id);
     }, []);
 

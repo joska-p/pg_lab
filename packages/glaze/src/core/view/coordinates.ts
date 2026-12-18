@@ -24,10 +24,13 @@ import type { Point2D, ViewportSize } from './types.ts';
  */
 export function screenToScene(point: Point2D, viewport: ViewportSize): Point2D {
     const smallestSide = Math.min(viewport.width, viewport.height);
+
     if (smallestSide <= 0) {
         return { x: 0, y: 0 };
     }
+
     const halfScale = smallestSide / 2;
+
     return {
         x: (point.x - viewport.width / 2) / halfScale,
         y: (viewport.height / 2 - point.y) / halfScale,
@@ -71,10 +74,13 @@ export function clientDeltaToSceneDelta(
     rect: Pick<DOMRect, 'width' | 'height'>,
 ): Point2D | null {
     const smallestSide = Math.min(rect.width, rect.height);
+
     if (smallestSide <= 0) {
         return null;
     }
+
     const halfScale = smallestSide / 2;
+
     return {
         x: deltaX / halfScale,
         y: -deltaY / halfScale,

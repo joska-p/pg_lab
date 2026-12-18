@@ -24,10 +24,12 @@ const BASE_OPTIONS = {
 describe('minimumNodes', () => {
     it('createGrammar succeeds at the minimum budget; minimumNodes is 7; generation stays within budget', () => {
         const grammar = createGrammar({ ...BASE_OPTIONS, maxNodes: 7 });
+
         expect(minimumNodes(grammar)).toBe(7);
 
         for (const seed of [1, 2, 3, 4, 5]) {
             const expression = generate(grammar, seedOf(seed));
+
             expect(maxChannelNodes(expression)).toBeLessThanOrEqual(grammar.maxNodes);
         }
     });
@@ -46,6 +48,7 @@ describe('minimumNodes', () => {
 
     it('does not depend on shareDepth', () => {
         const size = minimumNodes(createGrammar({ ...BASE_OPTIONS, maxNodes: 40, shareDepth: 0 }));
+
         for (let shareDepth = 1; shareDepth <= BASE_OPTIONS.maxDepth; shareDepth++) {
             expect(minimumNodes(createGrammar({ ...BASE_OPTIONS, maxNodes: 40, shareDepth }))).toBe(
                 size,
@@ -63,11 +66,13 @@ describe('maxFeasibleMinDepth', () => {
 
     it('returns the largest minDepth whose minimumNodes fits maxNodes (15 <= 25 < 31)', () => {
         const grammar = createGrammar({ ...OPTIONS, minDepth: 1, maxNodes: 25 });
+
         expect(maxFeasibleMinDepth(grammar, 8)).toBe(4);
     });
 
     it('never goes below 1', () => {
         const grammar = createGrammar({ ...OPTIONS, minDepth: 1, maxNodes: 1 });
+
         expect(maxFeasibleMinDepth(grammar, 8)).toBe(1);
     });
 });

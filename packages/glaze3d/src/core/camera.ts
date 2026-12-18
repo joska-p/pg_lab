@@ -21,6 +21,7 @@ export class PerspectiveCamera extends Object3D {
 
     updateProjectionMatrix(): void {
         const fovRadians = (this.fov * Math.PI) / 180;
+
         this.projectionMatrix.copy(Mat4.perspective(fovRadians, this.aspect, this.near, this.far));
     }
 

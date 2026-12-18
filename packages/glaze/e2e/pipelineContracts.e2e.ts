@@ -22,12 +22,15 @@ async function createContext(page: Page, width = 4, height = 2) {
             // a Node-side static import cannot inject its class into the browser realm.
             const { PipelineRuntime } = await import(/* @vite-ignore */ modulePath);
             const canvas = document.createElement('canvas');
+
             canvas.width = width;
             canvas.height = height;
             const gl = canvas.getContext('webgl2', { preserveDrawingBuffer: true });
+
             if (!gl) {
                 throw new Error('WebGL2 is unavailable.');
             }
+
             window.glazeE4PipelineRuntime = PipelineRuntime;
             window.glazeE4Gl = gl;
         },
@@ -84,12 +87,15 @@ test.describe('W5 pipeline pixels and GPU evidence', () => {
                 },
             });
             const pixel = new Uint8Array(4);
+
             runtime.render(1);
             gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
             const first = [...pixel];
+
             runtime.render(1);
             gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
             const second = [...pixel];
+
             runtime.dispose();
 
             const blend = new PipelineRuntime({
@@ -112,10 +118,13 @@ test.describe('W5 pipeline pixels and GPU evidence', () => {
                     ],
                 },
             });
+
             blend.render(0);
             gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
             const blended = [...pixel];
+
             blend.dispose();
+
             return { first, second, blended };
         }, HEADER);
 
@@ -168,8 +177,10 @@ test.describe('W5 pipeline pixels and GPU evidence', () => {
                     ],
                 },
             });
+
             runtime.render(0);
             const pixels = new Uint8Array(gl.drawingBufferWidth * gl.drawingBufferHeight * 4);
+
             gl.readPixels(0, 0, 4, 2, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
             runtime.dispose();
 
@@ -211,10 +222,13 @@ test.describe('W5 pipeline pixels and GPU evidence', () => {
                     ],
                 },
             });
+
             sampling.render(0);
             const sample = new Uint8Array(4);
+
             gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, sample);
             sampling.dispose();
+
             return {
                 targetPixels: [...pixels],
                 sampled: [...sample],
@@ -255,11 +269,14 @@ test.describe('W5 pipeline pixels and GPU evidence', () => {
                     ],
                 },
             });
+
             runtime.uploadResource('samples', new Float32Array([0.25, 0.5]), 1, 1);
             runtime.render(0);
             const pixel = new Uint8Array(4);
+
             gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
             runtime.dispose();
+
             return { pixel: [...pixel], error: gl.getError() };
         }, HEADER);
 
@@ -277,6 +294,7 @@ test.describe('W5 pipeline pixels and GPU evidence', () => {
                 { format: 'rgba16f', value: '3.5', linearFiltered: true },
                 { format: 'rgba32f', value: '123.456', linearFiltered: false },
             ] as const;
+
             return cases.map(({ format, value, linearFiltered }) => {
                 const runtime = new PipelineRuntime({
                     gl,
@@ -314,10 +332,13 @@ test.describe('W5 pipeline pixels and GPU evidence', () => {
                         ],
                     },
                 });
+
                 runtime.render(0);
                 const pixel = new Uint8Array(4);
+
                 gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
                 runtime.dispose();
+
                 return { pixel: [...pixel], error: gl.getError() };
             });
         }, HEADER);
@@ -337,6 +358,7 @@ test.describe('W5 pipeline pixels and GPU evidence', () => {
         const result = await page.evaluate((HEADER) => {
             const { glazeE4PipelineRuntime: PipelineRuntime, glazeE4Gl: gl } = window;
             const cases = [{ format: 'rgba16f' }, { format: 'rgba32f' }] as const;
+
             return cases.map(({ format }) => {
                 gl.canvas.width = 2;
                 gl.canvas.height = 2;
@@ -385,20 +407,28 @@ test.describe('W5 pipeline pixels and GPU evidence', () => {
                         ],
                     },
                 });
+
                 function readScreenPixel(width: number, height: number): number[] {
                     const pixels = new Uint8Array(width * height * 4);
+
                     gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+
                     return [...pixels].slice(0, 4);
                 }
+
                 runtime.render(0);
                 const before = readScreenPixel(2, 2);
+
                 gl.canvas.width = 4;
                 gl.canvas.height = 4;
                 const isResized = runtime.resizeCanvasMatchedResources();
+
                 runtime.render(0);
                 const after = readScreenPixel(4, 4);
                 const error = gl.getError();
+
                 runtime.dispose();
+
                 return { format, before, after, isResized, error };
             });
         }, HEADER);
@@ -415,6 +445,7 @@ test.describe('W5 pipeline pixels and GPU evidence', () => {
         await createContext(page, 1, 1);
         const result = await page.evaluate((HEADER) => {
             const { glazeE4PipelineRuntime: PipelineRuntime, glazeE4Gl: gl } = window;
+
             function readConstructionError(fragmentShader: string): string {
                 try {
                     const runtime = new PipelineRuntime({
@@ -430,12 +461,15 @@ test.describe('W5 pipeline pixels and GPU evidence', () => {
                             ],
                         },
                     });
+
                     runtime.dispose();
+
                     return '';
                 } catch (error) {
                     return error instanceof Error ? error.message : String(error);
                 }
             }
+
             return {
                 compile: readConstructionError(`${HEADER} this is not valid GLSL;`),
                 link: readConstructionError(
@@ -501,9 +535,12 @@ test.describe('W5 pipeline pixels and GPU evidence', () => {
 
             runtime.render(0);
             const pixels = new Uint8Array(8);
+
             gl.readPixels(0, 0, 2, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
             const glError = gl.getError();
+
             runtime.dispose();
+
             return { pixels: [...pixels], glError };
         }, HEADER);
 

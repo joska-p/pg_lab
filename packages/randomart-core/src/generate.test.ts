@@ -36,11 +36,13 @@ function countNodes(node: Node): number {
 
 function drawAll(min: number, max: number, step: number): readonly number[] {
     const rng = createRng(seedOf(1234));
+
     return Array.from({ length: 200 }, () => drawStepped(rng, min, max, step));
 }
 
 function eachNode(node: Node, visit: (node: Node) => void): void {
     visit(node);
+
     for (const child of node.inputs) {
         eachNode(child, visit);
     }
@@ -49,6 +51,7 @@ function eachNode(node: Node, visit: (node: Node) => void): void {
 /** Every parameter is present, inside its declared range, and aligned on its step grid. */
 function checkParams(node: Node): void {
     const spec = getOp(node.op).params ?? {};
+
     for (const [name, range] of Object.entries(spec)) {
         const label = `${node.op}.${name}`;
         const value = defined(node.params[name], label);
@@ -63,6 +66,7 @@ function checkParams(node: Node): void {
             expect(stepError).toBeLessThan(1e-9);
         } catch (error) {
             const message = error instanceof Error ? error.message : String(error);
+
             throw new Error(`[${label}] ${message}`, { cause: error });
         }
     }
@@ -150,6 +154,7 @@ describe('generate', () => {
 describe('drawStepped', () => {
     it('reaches the top level of an exact grid despite floating-point error', () => {
         const values = new Set(drawAll(0.1, 0.3, 0.1));
+
         expect([...values].toSorted((a, b) => a - b)).toEqual([0.1, 0.2, 0.3]);
     });
 

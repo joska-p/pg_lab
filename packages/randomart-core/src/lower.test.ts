@@ -15,11 +15,13 @@ function constNode(value: number) {
 
 function vertexSteps(steps: readonly LoweringStep[]): LoweredVertex[] {
     const result: LoweredVertex[] = [];
+
     for (const step of steps) {
         if (step.kind === 'vertex') {
             result.push(step.vertex);
         }
     }
+
     return result;
 }
 
@@ -34,6 +36,7 @@ describe('lower', () => {
         const { steps, usages } = lower(expr);
 
         const xVertices = vertexSteps(steps).filter((v) => v.op === 'x');
+
         expect(xVertices).toHaveLength(1);
         expect(usages.get(defined(xVertices[0], 'x vertex').id)).toBe(2);
     });
@@ -47,6 +50,7 @@ describe('lower', () => {
         const { steps, usages } = lower(expr);
 
         const xVertices = vertexSteps(steps).filter((v) => v.op === 'x');
+
         expect(xVertices).toHaveLength(2);
         expect(defined(xVertices[0], 'x vertex').params['amp']).toBe(0.1);
         expect(defined(xVertices[1], 'x vertex').params['amp']).toBe(0.2);
@@ -63,6 +67,7 @@ describe('lower', () => {
         const { steps } = lower(expr);
 
         const xVertices = vertexSteps(steps).filter((v) => v.op === 'x');
+
         expect(xVertices).toHaveLength(2);
         expect(defined(xVertices[0], 'x vertex').context).not.toBe(
             defined(xVertices[1], 'x vertex').context,
@@ -78,6 +83,7 @@ describe('lower', () => {
         const { steps } = lower(expr);
 
         const contexts = steps.filter((s) => s.kind === 'context');
+
         expect(contexts).toHaveLength(1);
     });
 
@@ -97,27 +103,33 @@ describe('lower', () => {
         for (const step of steps) {
             if (step.kind === 'vertex') {
                 const { vertex } = step;
+
                 for (const input of vertex.inputs) {
                     if (!emittedVertices.has(input)) {
                         violations.push(`vertex ${vertex.id} uses unemitted input ${input}`);
                     }
                 }
+
                 if (!emittedContexts.has(vertex.context)) {
                     violations.push(`vertex ${vertex.id} uses unemitted context ${vertex.context}`);
                 }
+
                 emittedVertices.add(vertex.id);
             } else {
                 const { context } = step;
+
                 for (const input of context.inputs) {
                     if (!emittedVertices.has(input)) {
                         violations.push(`context ${context.id} uses unemitted input ${input}`);
                     }
                 }
+
                 if (!emittedContexts.has(context.parent)) {
                     violations.push(
                         `context ${context.id} uses unemitted parent ${context.parent}`,
                     );
                 }
+
                 emittedContexts.add(context.id);
             }
         }
@@ -145,6 +157,7 @@ describe('lower', () => {
         const { steps } = lower(expr);
 
         const contexts = steps.filter((s) => s.kind === 'context').map((s) => s.context);
+
         expect(contexts).toHaveLength(2);
         expect(defined(contexts[0], 'context').parent).toBe(0); // outer warp sits in the root context
         expect(defined(contexts[1], 'context').parent).toBe(defined(contexts[0], 'context').id); // inner warp sits in the outer context

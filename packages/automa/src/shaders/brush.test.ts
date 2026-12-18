@@ -9,10 +9,12 @@ import { describe, expect, it } from 'vite-plus/test';
 describe('Automa brush GLSL compilation', () => {
     const glslang = 'glslangValidator';
     const available = spawnSync(glslang, ['--version'], { encoding: 'utf8' }).status === 0;
+
     if (!available) {
         if (process.env['CI']) {
             throw new Error('glslangValidator is required for Automa E3 checks in CI.');
         }
+
         return;
     }
 

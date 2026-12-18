@@ -22,6 +22,7 @@ export function ErrorAnnouncerProvider({ children }: { children: ReactNode }) {
         // Verify an existing region before creating one: this is the
         // StrictMode double-creation guard.
         let region = document.querySelector<HTMLElement>(LIVE_REGION_SELECTOR);
+
         if (!region) {
             region = document.createElement('div');
             region.className = 'visually-hidden';
@@ -29,6 +30,7 @@ export function ErrorAnnouncerProvider({ children }: { children: ReactNode }) {
             region.setAttribute('aria-atomic', 'true');
             document.body.append(region);
         }
+
         regionRef.current = region;
 
         // Intentional: do not remove the region on unmount. A StrictMode
@@ -41,9 +43,11 @@ export function ErrorAnnouncerProvider({ children }: { children: ReactNode }) {
      */
     const announce = (message: string) => {
         const region = regionRef.current;
+
         if (!region || !message) {
             return;
         }
+
         region.textContent = '';
         void region.getBoundingClientRect();
         region.textContent = message;

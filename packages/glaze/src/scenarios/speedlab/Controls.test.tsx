@@ -20,6 +20,7 @@ afterEach(() => {
 describe('SpeedLab controls', () => {
     it('round-trips the tick rate in hertz', () => {
         const clock = new Clock({ tickIntervalSeconds: 1 / 8 });
+
         render(
             <GlazeProvider clock={clock} pointer={null} view={null}>
                 <Controls />
@@ -27,6 +28,7 @@ describe('SpeedLab controls', () => {
         );
 
         const slider = screen.getByRole('slider', { name: 'Tick rate (Hz)' });
+
         if (!(slider instanceof HTMLInputElement)) {
             throw new Error('Expected the tick rate input.');
         }
@@ -47,6 +49,7 @@ describe('SpeedLab controls', () => {
         installAnimationFrames();
         installCanvas(createMockWebGl2().gl);
         const clock = new Clock({ tickIntervalSeconds: 1 / 8 });
+
         clock.advance(0);
         clock.advance(1000);
         clock.pause();
@@ -54,6 +57,7 @@ describe('SpeedLab controls', () => {
 
         function CaptureEngine() {
             engine = useEngine();
+
             return null;
         }
 
@@ -64,10 +68,13 @@ describe('SpeedLab controls', () => {
                 <CaptureEngine />
             </GlazeProvider>,
         );
+
         if (!engine) {
             throw new Error('Expected a published Engine.');
         }
+
         const invalidate = vi.spyOn(engine, 'invalidate');
+
         expect(clock.tickCount).toBe(8);
         expect(clock.elapsedSeconds).toBe(1);
 

@@ -47,6 +47,7 @@ interface GenState {
 
 function roundToPrecision(value: number): number {
     const rounded = Math.round(value * PARAM_SCALE) / PARAM_SCALE;
+
     return rounded === 0 ? 0 : rounded;
 }
 
@@ -68,38 +69,48 @@ function drawContinuous(rng: Rng, min: number, max: number): number {
  */
 export function drawStepped(rng: Rng, min: number, max: number, step: number): number {
     const levelCount = Math.floor((max - min) / step + 1e-9) + 1;
+
     if (levelCount <= 1) {
         return min;
     }
+
     return clampToRange(roundToPrecision(min + rng.int(levelCount) * step), min, max);
 }
 
 function drawParams(state: GenState, name: OpName): Record<string, number> {
     const spec = getOp(name).params;
     const params: Record<string, number> = {};
+
     if (spec === undefined) {
         return params;
     }
+
     for (const [paramName, range] of Object.entries(spec)) {
         params[paramName] =
             range.step === undefined
                 ? drawContinuous(state.rng, range.min, range.max)
                 : drawStepped(state.rng, range.min, range.max, range.step);
     }
+
     return params;
 }
 
 function drawOperator(state: GenState, depth: number, budget: number): OpName {
     const candidates: OpName[] = [];
+
     for (const name of state.vocabulary) {
         const { arity } = getOp(name);
+
         if (arity === 0) {
             if (depth >= state.minDepth) {
                 candidates.push(name);
             }
+
             continue;
         }
+
         const needed = 1 + arity * state.minimumSize(depth + 1);
+
         if (depth < state.maxDepth && needed <= budget) {
             candidates.push(name);
         }
@@ -132,12 +143,15 @@ function buildChildren<T extends { readonly size: number }>(
     const minimum = state.minimumSize(depth + 1);
     let remaining = budget - 1 - arity * minimum;
     const children: T[] = [];
+
     for (let index = 0; index < arity; index++) {
         const share = Math.floor(remaining / Math.max(1, arity - index));
         const child = build(minimum + share);
+
         children.push(child);
         remaining -= child.size - minimum;
     }
+
     return children;
 }
 
@@ -167,6 +181,7 @@ function generateTrunk(state: GenState, depth: number, budget: number): Trunk {
         const r = generateNode(state, depth, budget);
         const g = generateNode(state, depth, budget);
         const b = generateNode(state, depth, budget);
+
         return {
             nodes: [r.node, g.node, b.node],
             size: Math.max(r.size, g.size, b.size),
@@ -212,5 +227,6 @@ export function generate(grammar: Grammar, seed: Seed): Expression {
     };
 
     const trunk = generateTrunk(state, 1, grammar.maxNodes);
+
     return createExpression(trunk.nodes[0], trunk.nodes[1], trunk.nodes[2]);
 }

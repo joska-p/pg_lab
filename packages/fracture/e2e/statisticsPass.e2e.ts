@@ -110,6 +110,7 @@ interface StatisticsRenderResult {
  */
 function renderStatisticsInBrowser(args: StatisticsRenderArgs): StatisticsRenderResult {
     const canvas = document.createElement('canvas');
+
     canvas.id = 'statistics-debug';
     canvas.width = args.fieldWidth;
     canvas.height = args.fieldHeight;
@@ -118,26 +119,34 @@ function renderStatisticsInBrowser(args: StatisticsRenderArgs): StatisticsRender
     document.body.style.margin = '0';
     document.body.append(canvas);
     const context = canvas.getContext('webgl2', { preserveDrawingBuffer: true });
+
     if (context === null) {
         throw new Error('WebGL2 is unavailable in the browser harness.');
     }
+
     const gl: WebGL2RenderingContext = context;
+
     if (gl.getExtension('EXT_color_buffer_float') === null) {
         throw new Error('EXT_color_buffer_float is unavailable; cannot render to float targets.');
     }
 
     function compileShader(type: number, source: string): WebGLShader {
         const shader = gl.createShader(type);
+
         if (shader === null) {
             throw new Error('createShader failed.');
         }
+
         gl.shaderSource(shader, source);
         gl.compileShader(shader);
+
         if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
             const log = gl.getShaderInfoLog(shader);
+
             gl.deleteShader(shader);
             throw new Error(`Shader compilation failed: ${log}`);
         }
+
         return shader;
     }
 
@@ -158,18 +167,24 @@ function renderStatisticsInBrowser(args: StatisticsRenderArgs): StatisticsRender
 
     function buildProgram(fragment: WebGLShader, vertex: WebGLShader = vertexShader): WebGLProgram {
         const program = gl.createProgram();
+
         if (program === null) {
             throw new Error('createProgram failed.');
         }
+
         gl.attachShader(program, vertex);
         gl.attachShader(program, fragment);
         gl.linkProgram(program);
+
         if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
             const log = gl.getProgramInfoLog(program);
+
             throw new Error(`Program linking failed: ${log}`);
         }
+
         return program;
     }
+
     const mandelbrotProgram = buildProgram(mandelbrotShader);
     const rangeProgram = buildProgram(rangeShader);
     const rangeResetProgram = buildProgram(rangeResetShader);
@@ -182,6 +197,7 @@ function renderStatisticsInBrowser(args: StatisticsRenderArgs): StatisticsRender
 
     const vertexArray = gl.createVertexArray();
     const vertexBuffer = gl.createBuffer();
+
     gl.bindVertexArray(vertexArray);
     gl.bindBuffer(gl.ARRAY_BUFFER, vertexBuffer);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
@@ -196,6 +212,7 @@ function renderStatisticsInBrowser(args: StatisticsRenderArgs): StatisticsRender
         data: Float32Array | null,
     ): WebGLTexture {
         const texture = gl.createTexture();
+
         gl.bindTexture(gl.TEXTURE_2D, texture);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
@@ -212,6 +229,7 @@ function renderStatisticsInBrowser(args: StatisticsRenderArgs): StatisticsRender
             uploadType,
             data,
         );
+
         return texture;
     }
 
@@ -223,12 +241,15 @@ function renderStatisticsInBrowser(args: StatisticsRenderArgs): StatisticsRender
         formatName: string,
     ): void {
         const framebuffer = gl.createFramebuffer();
+
         gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
         gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, target, 0);
+
         if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) {
             gl.deleteFramebuffer(framebuffer);
             throw new Error(`${formatName} framebuffer is incomplete.`);
         }
+
         gl.viewport(0, 0, width, height);
         gl.useProgram(program);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -245,12 +266,15 @@ function renderStatisticsInBrowser(args: StatisticsRenderArgs): StatisticsRender
         count: number,
     ): void {
         const framebuffer = gl.createFramebuffer();
+
         gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
         gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, target, 0);
+
         if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) {
             gl.deleteFramebuffer(framebuffer);
             throw new Error(`${formatName} framebuffer is incomplete.`);
         }
+
         gl.viewport(0, 0, width, height);
         gl.useProgram(program);
         gl.drawArrays(gl.POINTS, 0, count);
@@ -266,34 +290,43 @@ function renderStatisticsInBrowser(args: StatisticsRenderArgs): StatisticsRender
         buffer: TBuffer,
     ): TBuffer {
         const framebuffer = gl.createFramebuffer();
+
         gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
         gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, target, 0);
         gl.readPixels(0, 0, width, height, gl.RGBA, type, buffer);
         gl.bindFramebuffer(gl.FRAMEBUFFER, null);
         gl.deleteFramebuffer(framebuffer);
+
         return buffer;
     }
 
     function setSampler(program: WebGLProgram, name: string, unit: number): void {
         const location = gl.getUniformLocation(program, name);
+
         if (location !== null) {
             gl.uniform1i(location, unit);
         }
     }
+
     function setVec2(program: WebGLProgram, name: string, x: number, y: number): void {
         const location = gl.getUniformLocation(program, name);
+
         if (location !== null) {
             gl.uniform2f(location, x, y);
         }
     }
+
     function setFloat(program: WebGLProgram, name: string, value: number): void {
         const location = gl.getUniformLocation(program, name);
+
         if (location !== null) {
             gl.uniform1f(location, value);
         }
     }
+
     function setInt(program: WebGLProgram, name: string, value: number): void {
         const location = gl.getUniformLocation(program, name);
+
         if (location !== null) {
             gl.uniform1i(location, value);
         }
@@ -302,6 +335,7 @@ function renderStatisticsInBrowser(args: StatisticsRenderArgs): StatisticsRender
     // Field: rendered by the production mandelbrot shader, or uploaded.
     // RG upload for the orbit, matching CompiledDataResource.upload.
     const orbitTexture = gl.createTexture();
+
     gl.bindTexture(gl.TEXTURE_2D, orbitTexture);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
@@ -326,6 +360,7 @@ function renderStatisticsInBrowser(args: StatisticsRenderArgs): StatisticsRender
         gl.FLOAT,
         args.syntheticField === null ? null : new Float32Array(args.syntheticField),
     );
+
     if (args.syntheticField === null) {
         gl.useProgram(mandelbrotProgram);
         setSampler(mandelbrotProgram, 'uRefOrbit', 0);
@@ -344,6 +379,7 @@ function renderStatisticsInBrowser(args: StatisticsRenderArgs): StatisticsRender
             'RGBA32F field',
         );
     }
+
     const fieldPixels = readbackTexture(
         fieldTexture,
         args.fieldWidth,
@@ -364,6 +400,7 @@ function renderStatisticsInBrowser(args: StatisticsRenderArgs): StatisticsRender
             ? null
             : new Float32Array([args.syntheticRange[0], args.syntheticRange[1], 0, 1]),
     );
+
     if (args.syntheticRange === null) {
         renderToTexture(rangeResetProgram, rangeAccumulationTexture, 1, 1, 'RGBA32F range reset');
 
@@ -390,11 +427,13 @@ function renderStatisticsInBrowser(args: StatisticsRenderArgs): StatisticsRender
         gl.bindTexture(gl.TEXTURE_2D, rangeAccumulationTexture);
         renderToTexture(rangeProgram, rangeTexture, 1, 1, 'RGBA32F range');
     }
+
     const rangePixels = readbackTexture(rangeTexture, 1, 1, gl.FLOAT, new Float32Array(4));
 
     // Histogram: one additive point per exterior field texel, followed by the
     // production prefix-sum CDF into the required RGBA16F resource.
     const histogramTexture = createFloatTexture(gl.RGBA32F, args.bins, 1, gl.FLOAT, null);
+
     renderToTexture(
         histogramResetProgram,
         histogramTexture,
@@ -424,6 +463,7 @@ function renderStatisticsInBrowser(args: StatisticsRenderArgs): StatisticsRender
     gl.disable(gl.BLEND);
 
     const cdfTexture = createFloatTexture(gl.RGBA16F, args.bins, 1, gl.HALF_FLOAT, null);
+
     gl.useProgram(cdfProgram);
     setSampler(cdfProgram, 'uHistogram', 0);
     setSampler(cdfProgram, 'uRange', 1);
@@ -464,6 +504,7 @@ function renderStatisticsInBrowser(args: StatisticsRenderArgs): StatisticsRender
     gl.disable(gl.BLEND);
 
     const debugBytes = new Uint8Array(args.fieldWidth * args.fieldHeight * 4);
+
     gl.readPixels(0, 0, args.fieldWidth, args.fieldHeight, gl.RGBA, gl.UNSIGNED_BYTE, debugBytes);
 
     const glError = gl.getError();
@@ -504,6 +545,7 @@ function renderStatisticsInBrowser(args: StatisticsRenderArgs): StatisticsRender
     gl.deleteShader(cdfShader);
     gl.deleteShader(debugFieldShader);
     gl.deleteShader(debugStatsShader);
+
     return result;
 }
 
@@ -526,21 +568,27 @@ function decodeHalfFloat(bits: number): number {
     const sign = (bits >> 15) & 1 ? -1 : 1;
     const exponent = (bits >> 10) & 0x1f;
     const fraction = bits & 0x3ff;
+
     if (exponent === 0) {
         return sign * (fraction / 1024) * 2 ** -14;
     }
+
     if (exponent === 0x1f) {
         return fraction === 0 ? sign * Number.POSITIVE_INFINITY : Number.NaN;
     }
+
     return sign * (1 + fraction / 1024) * 2 ** (exponent - 15);
 }
 
 function decodeCdfRedChannel(halfBits: readonly number[]): number[] {
     const values: number[] = [];
+
     for (let bin = 0; bin < CDF_BINS; bin += 1) {
         const bits = halfBits[4 * bin];
+
         values.push(bits === undefined ? Number.NaN : decodeHalfFloat(bits));
     }
+
     return values;
 }
 
@@ -561,8 +609,10 @@ function computeCpuStatistics(
     height: number,
 ): CpuStatistics {
     const sampled: number[] = [];
+
     for (let pixel = 0; pixel < width * height; pixel += 1) {
         const count = fieldPixels[4 * pixel];
+
         if (count !== undefined && count >= 0) {
             sampled.push(count);
         }
@@ -570,10 +620,12 @@ function computeCpuStatistics(
 
     let mn = Number.POSITIVE_INFINITY;
     let mx = Number.NEGATIVE_INFINITY;
+
     for (const s of sampled) {
         mn = Math.min(mn, s);
         mx = Math.max(mx, s);
     }
+
     if (sampled.length === 0) {
         mn = 0;
         mx = 1;
@@ -581,18 +633,22 @@ function computeCpuStatistics(
 
     const span = mx - mn;
     const cdf: number[] = [];
+
     for (let bin = 0; bin < CDF_BINS; bin += 1) {
         if (!(span > 0) || !Number.isFinite(mn) || !Number.isFinite(mx) || sampled.length === 0) {
             cdf.push(0);
             continue;
         }
+
         const threshold = mn + ((bin + 1) / CDF_BINS) * span;
         let below = 0;
+
         for (const s of sampled) {
             if (s <= threshold) {
                 below += 1;
             }
         }
+
         cdf.push(below / sampled.length);
     }
 
@@ -601,13 +657,17 @@ function computeCpuStatistics(
 
 function maxAbsDifference(left: readonly number[], right: readonly number[]): number {
     let maxDiff = 0;
+
     for (const [index, value] of left.entries()) {
         const other = right[index];
+
         if (other === undefined) {
             throw new Error(`CDF lengths differ at bin ${index}.`);
         }
+
         maxDiff = Math.max(maxDiff, Math.abs(value - other));
     }
+
     return maxDiff;
 }
 
@@ -615,10 +675,12 @@ function isMonotonicNonDecreasing(values: readonly number[]): boolean {
     for (let index = 1; index < values.length; index += 1) {
         const previous = values[index - 1];
         const current = values[index];
+
         if (previous === undefined || current === undefined || current < previous) {
             return false;
         }
     }
+
     return true;
 }
 
@@ -633,6 +695,7 @@ function buildStatisticsRenderArgs(overrides: {
         INITIAL_ZOOM,
         MAX_ITERATIONS,
     );
+
     return {
         mandelbrotSource: MANDELCLAUDE_FRAGMENT,
         rangeSource: RANGE_FRAGMENT,
@@ -657,10 +720,12 @@ function buildStatisticsRenderArgs(overrides: {
 function buildMixedSyntheticField(): number[] {
     const size = 64;
     const pixels: number[] = [];
+
     for (let pixel = 0; pixel < size * size; pixel += 1) {
         // First quarter is interior; the exterior quarters split 1:2:1.
         const exteriorIndex = pixel - (size * size) / 4;
         let count: number;
+
         if (exteriorIndex < 0) {
             count = -1;
         } else if (exteriorIndex < 768) {
@@ -670,16 +735,20 @@ function buildMixedSyntheticField(): number[] {
         } else {
             count = 100;
         }
+
         pixels.push(count, 0, 0, 1);
     }
+
     return pixels;
 }
 
 function buildUniformSyntheticField(count: number): number[] {
     const pixels: number[] = [];
+
     for (let pixel = 0; pixel < 64 * 64; pixel += 1) {
         pixels.push(count, 0, 0, 1);
     }
+
     return pixels;
 }
 
@@ -706,6 +775,7 @@ test.describe('statistics passes: range and CDF (#62)', () => {
         expect(result.rangePixels[1]).toBe(100);
 
         const cdf = decodeCdfRedChannel(result.cdfHalfBits);
+
         expect(cdf).toHaveLength(CDF_BINS);
         // Span 98: bin 0 threshold 2.38 covers only the 2.0 band (768/3072);
         // the 5.5 band is covered from bin 9 (threshold 5.83); the 100.0
@@ -716,6 +786,7 @@ test.describe('statistics passes: range and CDF (#62)', () => {
         expect(cdf[CDF_BINS - 2]).toBeCloseTo(0.75, 3);
         expect(cdf[CDF_BINS - 1]).toBeCloseTo(1, 3);
         expect(isMonotonicNonDecreasing(cdf), 'cdf not monotonic').toBe(true);
+
         for (const value of cdf) {
             expect(Number.isFinite(value)).toBe(true);
             expect(value).toBeGreaterThanOrEqual(0);
@@ -723,6 +794,7 @@ test.describe('statistics passes: range and CDF (#62)', () => {
         }
 
         const cpu = computeCpuStatistics(field, 64, 64);
+
         expect(cpu.exteriorCount).toBe(3072);
         expect(maxAbsDifference(cdf, cpu.cdf)).toBeLessThanOrEqual(CDF_TOLERANCE);
         console.log(
@@ -750,6 +822,7 @@ test.describe('statistics passes: range and CDF (#62)', () => {
         expect(result.rangePixels[0]).toBe(0);
         expect(result.rangePixels[1]).toBe(1);
         const cdf = decodeCdfRedChannel(result.cdfHalfBits);
+
         for (const value of cdf) {
             expect(Number.isFinite(value)).toBe(true);
             expect(value).toBe(0);
@@ -777,10 +850,12 @@ test.describe('statistics passes: range and CDF (#62)', () => {
         expect(result.rangePixels[0]).toBe(42);
         expect(result.rangePixels[1]).toBe(42);
         const cdf = decodeCdfRedChannel(result.cdfHalfBits);
+
         for (const value of cdf) {
             expect(Number.isFinite(value)).toBe(true);
             expect(value).toBe(0);
         }
+
         expect(isMonotonicNonDecreasing(cdf)).toBe(true);
     });
 
@@ -812,6 +887,7 @@ test.describe('statistics passes: range and CDF (#62)', () => {
             expect(result.rangePixels[0]).toBe(degenerateRange[0]);
             expect(result.rangePixels[1]).toBe(degenerateRange[1]);
             const cdf = decodeCdfRedChannel(result.cdfHalfBits);
+
             for (const value of cdf) {
                 expect(
                     Number.isFinite(value),
@@ -844,9 +920,11 @@ test.describe('statistics passes: range and CDF (#62)', () => {
         const cpu = computeCpuStatistics(result.fieldPixels, size, size);
         const gpuMin = result.rangePixels[0];
         const gpuMax = result.rangePixels[1];
+
         if (gpuMin === undefined || gpuMax === undefined) {
             throw new Error('Range readback is missing its min or max channel.');
         }
+
         console.log(
             `[#62 fractal] sampledExterior=${cpu.exteriorCount} ` +
                 `gpuRange=[${gpuMin}, ${gpuMax}] cpuRange=[${cpu.range[0]}, ${cpu.range[1]}]`,
@@ -862,6 +940,7 @@ test.describe('statistics passes: range and CDF (#62)', () => {
 
         const cdf = decodeCdfRedChannel(result.cdfHalfBits);
         const maxDiff = maxAbsDifference(cdf, cpu.cdf);
+
         console.log(
             `[#62 fractal] cdfMaxDiff=${maxDiff.toFixed(6)} tolerance=${CDF_TOLERANCE} ` +
                 `cdf[0]=${cdf[0]?.toFixed(4)} cdf[last]=${cdf[CDF_BINS - 1]?.toFixed(4)} ` +
@@ -869,11 +948,13 @@ test.describe('statistics passes: range and CDF (#62)', () => {
         );
         expect(maxDiff, 'gpu cdf vs cpu cdf').toBeLessThanOrEqual(CDF_TOLERANCE);
         expect(isMonotonicNonDecreasing(cdf), 'cdf not monotonic').toBe(true);
+
         for (const value of cdf) {
             expect(Number.isFinite(value)).toBe(true);
             expect(value).toBeGreaterThanOrEqual(0);
             expect(value).toBeLessThanOrEqual(1);
         }
+
         // Every exterior count is <= the last bin's threshold (the max).
         expect(cdf[CDF_BINS - 1]).toBeCloseTo(1, 3);
     });
@@ -904,15 +985,19 @@ test.describe('statistics passes: range and CDF (#62)', () => {
         let darkInteriorCount = 0;
         let bandPixelCount = 0;
         const bandRows = Math.floor(size * 0.3);
+
         for (let pixel = 0; pixel < size * size; pixel += 1) {
             const r = result.debugPixels[4 * pixel];
             const g = result.debugPixels[4 * pixel + 1];
             const b = result.debugPixels[4 * pixel + 2];
             const a = result.debugPixels[4 * pixel + 3];
+
             if (r === undefined || g === undefined || b === undefined || a === undefined) {
                 continue;
             }
+
             distinctColors.add((r << 24) | (g << 16) | (b << 8) | a);
+
             // readPixels rows start at the canvas bottom: the stats band. Its
             // right half carries the range bars: the max bar spans the full
             // half-width, the min bar spans min/max of it (~1% here, so a
@@ -920,11 +1005,13 @@ test.describe('statistics passes: range and CDF (#62)', () => {
             if (pixel < bandRows * size) {
                 bandPixelCount += 1;
                 const inRightHalf = pixel % size >= size / 2;
+
                 if (inRightHalf) {
                     // The max bar colour vec3(0.95, 0.55, 0.15) as bytes.
                     if (Math.abs(r - 242) <= 2 && Math.abs(g - 140) <= 2 && Math.abs(b - 38) <= 2) {
                         maxBarCount += 1;
                     }
+
                     // The min bar fill colour vec3(0.35, 0.85, 0.45) as bytes.
                     if (Math.abs(r - 89) <= 2 && Math.abs(g - 217) <= 2 && Math.abs(b - 115) <= 2) {
                         minBarCount += 1;
@@ -942,6 +1029,7 @@ test.describe('statistics passes: range and CDF (#62)', () => {
                 darkInteriorCount += 1;
             }
         }
+
         console.log(
             `[#62 debug] distinctColors=${distinctColors.size} ` +
                 `cdfFill=${cdfFillCount}/${bandPixelCount} maxBar=${maxBarCount} minBar=${minBarCount} ` +
@@ -955,6 +1043,7 @@ test.describe('statistics passes: range and CDF (#62)', () => {
         expect(darkInteriorCount, 'field interior missing above the stats band').toBeGreaterThan(0);
 
         const screenshotPath = testInfo.outputPath('debug-statistics.png');
+
         await page.locator('#statistics-debug').screenshot({ path: screenshotPath });
         await testInfo.attach('debug-statistics', {
             path: screenshotPath,

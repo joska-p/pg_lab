@@ -42,6 +42,7 @@ void main() {
 
 describe('wrapShadertoyFragment GLSL compilation', () => {
     const glslang = 'glslangValidator';
+
     const checkAvailable = () => {
         try {
             return spawnSync(glslang, ['--version'], { encoding: 'utf8' }).status === 0;
@@ -56,6 +57,7 @@ describe('wrapShadertoyFragment GLSL compilation', () => {
                 'glslangValidator is unavailable in CI. Install glslang-tools in the workflow so E3 suites run.',
             );
         }
+
         return;
     }
 
@@ -79,6 +81,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
             console.error(wrapped);
             console.error(result.stdout + result.stderr);
         }
+
         expect(result.status).toBe(0);
     });
 
@@ -107,6 +110,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
             console.error(wrapped);
             console.error(result.stdout + result.stderr);
         }
+
         expect(result.status).toBe(0);
     });
 });

@@ -44,28 +44,35 @@ function requireEngine(engine: Engine | null): Engine {
     if (!engine) {
         throw new Error('Expected a published Engine.');
     }
+
     return engine;
 }
 
 function EngineReadout({ onEngine }: { onEngine?: (engine: Engine | null) => void }) {
     const engine = useEngine();
+
     onEngine?.(engine);
+
     return <output>{engine ? 'mounted' : 'idle'}</output>;
 }
 
 function CaptureControllers({ onCapture }: { onCapture: (value: GlazeControllers) => void }) {
     onCapture(useGlazeControllers());
+
     return null;
 }
 
 function StoreCapture({ onStore }: { onStore: (store: EngineStore) => void }) {
     onStore(useEngineStore());
+
     return null;
 }
 
 function PublicationLog({ onEngine }: { onEngine: (engine: Engine | null) => void }) {
     const store = useEngineStore();
+
     useLayoutEffect(() => store.subscribe(() => onEngine(store.get())), [store, onEngine]);
+
     return null;
 }
 
@@ -131,12 +138,14 @@ describe('GlazeCanvas', () => {
         vi.stubGlobal('devicePixelRatio', 1);
         installAnimationFrames();
         const mock = createMockWebGl2();
+
         installCanvas(mock.gl);
         let publishedEngine: Engine | null = null;
 
         const { rerender } = render(
             <Harness showCanvas onEngine={(engine) => (publishedEngine = engine)} />,
         );
+
         expect(screen.getByText('mounted')).toBeTruthy();
         expect(publishedEngine).not.toBeNull();
 
@@ -152,10 +161,13 @@ describe('GlazeCanvas', () => {
             installAnimationFrames();
             installCanvas(createMockWebGl2().gl);
             const readouts: (Engine | null)[] = [];
+
             function Probe() {
                 readouts.push(useEngine());
+
                 return null;
             }
+
             const probe = <Probe />;
             const canvas = <GlazeCanvas pipeline={EMPTY_PIPELINE} />;
 
@@ -175,6 +187,7 @@ describe('GlazeCanvas', () => {
         vi.stubGlobal('devicePixelRatio', 1);
         installAnimationFrames();
         const mock = createMockWebGl2();
+
         installCanvas(mock.gl);
         const { container, unmount } = render(<Harness showCanvas />);
         const canvas = container.querySelector('canvas');
@@ -218,6 +231,7 @@ describe('GlazeCanvas', () => {
         installAnimationFrames();
         const canvasHarness = installCanvas(createMockWebGl2().gl);
         const onError = vi.fn<(error: Error) => void>();
+
         canvasHarness.faults.onNextCall('ResizeObserver');
 
         const { rerender } = render(
@@ -226,6 +240,7 @@ describe('GlazeCanvas', () => {
                 <EngineReadout />
             </GlazeProvider>,
         );
+
         expect(onError).toHaveBeenCalledOnce();
         expect(screen.getByText('idle')).toBeTruthy();
 
@@ -246,6 +261,7 @@ describe('GlazeCanvas', () => {
         const harness = installCanvas(createMockWebGl2().gl, { width: 100, height: 50 });
         const { container } = render(<Harness showCanvas />);
         const canvas = container.querySelector('canvas');
+
         if (!canvas) {
             throw new Error('Expected a mounted canvas.');
         }
@@ -283,6 +299,7 @@ describe('GlazeCanvas', () => {
             const canvasHarness = installCanvas(createMockWebGl2().gl);
             const faults =
                 faultName === 'requestAnimationFrame' ? frames.faults : canvasHarness.faults;
+
             faults.onNextCall(faultName);
             const onError = vi.fn<(error: Error) => void>();
             let store: EngineStore | undefined;
@@ -307,12 +324,15 @@ describe('GlazeCanvas', () => {
         vi.stubGlobal('devicePixelRatio', 1);
         const frames = installAnimationFrames();
         const mock = createMockWebGl2();
+
         installCanvas(mock.gl);
 
         let publishedEngine: Engine | null = null;
+
         const captureEngine = (engine: Engine | null) => {
             publishedEngine = engine;
         };
+
         const { rerender } = render(
             <Harness
                 showCanvas
@@ -322,6 +342,7 @@ describe('GlazeCanvas', () => {
             />,
         );
         const firstEngine = publishedEngine;
+
         frames.runNext(0);
         expect(mock.uniformUploads.at(-1)).toEqual({ name: 'uRevision', values: [1] });
 
@@ -347,6 +368,7 @@ describe('GlazeCanvas', () => {
         vi.stubGlobal('devicePixelRatio', 1);
         const frames = installAnimationFrames();
         const mock = createMockWebGl2();
+
         installCanvas(mock.gl);
         let publishedEngine: Engine | null = null;
         const captureEngine = (engine: Engine | null) => (publishedEngine = engine);
@@ -364,6 +386,7 @@ describe('GlazeCanvas', () => {
 
         const { rerender } = render(canvas(() => ({ uRevision: 1 })));
         const firstEngine = publishedEngine;
+
         frames.runNext(0);
         expect(mock.uniformUploads.at(-1)).toEqual({ name: 'uRevision', values: [1] });
 
@@ -397,12 +420,14 @@ describe('GlazeCanvas', () => {
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
         const { rerender } = render(<Harness showCanvas pipeline={EMPTY_PIPELINE} />);
+
         expect(warn).not.toHaveBeenCalled();
 
         rerender(<Harness showCanvas pipeline={EMPTY_PIPELINE} />);
         expect(warn).not.toHaveBeenCalled();
 
         const replacementPipeline: PipelineDescription = { passes: [] };
+
         rerender(<Harness showCanvas pipeline={replacementPipeline} />);
         expect(warn).toHaveBeenCalledOnce();
         expect(warn.mock.calls[0]?.[0]).toMatch(/referentially stable/u);
@@ -415,6 +440,7 @@ describe('GlazeCanvas', () => {
         vi.stubGlobal('devicePixelRatio', 1);
         const frames = installAnimationFrames();
         const mock = createMockWebGl2();
+
         installCanvas(mock.gl);
         const clock = new Clock();
         const view = new View();
@@ -433,6 +459,7 @@ describe('GlazeCanvas', () => {
         );
         const { rerender } = render(canvas(EMPTY_PIPELINE));
         const firstEngine = requireEngine(publishedEngine);
+
         frames.runNext(100);
         frames.runNext(116);
         view.zoomAt(2, { x: 0, y: 0 });
@@ -442,11 +469,13 @@ describe('GlazeCanvas', () => {
 
         rerender(canvas({ passes: [] }));
         const replacementEngine = requireEngine(publishedEngine);
+
         expect(replacementEngine).not.toBe(firstEngine);
         expect(observedTransitions).toEqual([null, replacementEngine]);
         expect(mock.deletions.vertexArrays).toHaveLength(1);
 
         const replacementFrame = vi.fn<(frame: FrameInfo) => void>();
+
         replacementEngine.subscribeFrame(replacementFrame);
         frames.runNext(200);
         expect(replacementFrame.mock.calls[0]?.[0]).toMatchObject({
@@ -466,11 +495,13 @@ describe('GlazeCanvas', () => {
         const mock = createMockWebGl2();
         const canvasHarness = installCanvas(mock.gl);
         const engines: Engine[] = [];
+
         const recordEngine = (engine: Engine | null) => {
             if (engine) {
                 engines.push(engine);
             }
         };
+
         let controllers: GlazeControllers | undefined;
 
         render(
@@ -487,9 +518,11 @@ describe('GlazeCanvas', () => {
         expect(engines).toHaveLength(2);
         const firstEngine = engines[0];
         const currentEngine = engines[1];
+
         if (!firstEngine || !currentEngine) {
             throw new Error('Expected both StrictMode Engine instances.');
         }
+
         expect(currentEngine).not.toBe(firstEngine);
         expect(canvasHarness.observers).toHaveLength(2);
         expect(canvasHarness.observers[0]?.isDisconnected()).toBe(true);
@@ -499,6 +532,7 @@ describe('GlazeCanvas', () => {
 
         const staleFrame = vi.fn<(frame: FrameInfo) => void>();
         const currentFrame = vi.fn<(frame: FrameInfo) => void>();
+
         firstEngine.subscribeFrame(staleFrame);
         currentEngine.subscribeFrame(currentFrame);
         frames.runNext(0);
@@ -521,9 +555,11 @@ describe('GlazeCanvas', () => {
         const { container, rerender } = render(canvas(EMPTY_PIPELINE));
         const firstEngine = requireEngine(publishedEngine);
         const element = container.querySelector('canvas');
+
         if (!element) {
             throw new Error('Expected a mounted canvas.');
         }
+
         canvasHarness.pointer.press(element, { button: 0, pointerId: 4 });
         expect(pointer.pressed).toBe(true);
 
@@ -538,25 +574,31 @@ describe('GlazeCanvas', () => {
     it('survives a loss/restore cycle with one stable Engine identity while preserving controllers', () => {
         vi.stubGlobal('devicePixelRatio', 1);
         const frames = installAnimationFrames();
+
         installCanvas(createMockWebGl2().gl);
         const onError = vi.fn<(error: Error) => void>();
         const view = new View({ center: { x: 2, y: -3 }, zoom: 4 });
         const uniforms = new Uniforms({ uGain: 0.75 });
         const clock = new Clock({ paused: false });
         const pointer = new Pointer();
+
         pointer.move({ x: 10, y: 20 });
 
         let publishedEngine: Engine | null = null;
         const onEngineEffect = vi.fn<(engine: Engine) => void>();
+
         function ConsumerEffect() {
             const engine = useEngine();
+
             useEffect(() => {
                 if (engine) {
                     onEngineEffect(engine);
                 }
             }, [engine]);
+
             return null;
         }
+
         const captureEngine = (engine: Engine | null) => (publishedEngine = engine);
         const { container } = render(
             <GlazeProvider clock={clock} view={view} uniforms={uniforms} pointer={pointer}>
@@ -568,6 +610,7 @@ describe('GlazeCanvas', () => {
         const firstEngine = requireEngine(publishedEngine);
         const firstCanvas = container.querySelector('canvas');
         const firstFrame = vi.fn<(frame: FrameInfo) => void>();
+
         firstEngine.subscribeFrame(firstFrame);
         frames.runNext(0);
         expect(firstFrame.mock.calls[0]?.[0]).toMatchObject({ frameIndex: 0 });
@@ -575,6 +618,7 @@ describe('GlazeCanvas', () => {
         expect(onEngineEffect).toHaveBeenLastCalledWith(firstEngine);
 
         const loss = new Event('webglcontextlost', { cancelable: true });
+
         act(() => {
             firstCanvas?.dispatchEvent(loss);
         });
@@ -601,6 +645,7 @@ describe('GlazeCanvas', () => {
         expect(pointer.position).toEqual({ x: 10, y: 20 });
 
         const restoredFrame = vi.fn<(frame: FrameInfo) => void>();
+
         firstEngine.subscribeFrame(restoredFrame);
         frames.runNext(16);
         expect(restoredFrame.mock.calls[0]?.[0]).toMatchObject({ frameIndex: 1 });
@@ -610,6 +655,7 @@ describe('GlazeCanvas', () => {
         vi.stubGlobal('devicePixelRatio', 1);
         const frames = installAnimationFrames();
         const mock = createMockWebGl2();
+
         installCanvas(mock.gl);
         const onError = vi.fn<(error: Error) => void>();
         const onContextRestored = vi.fn<() => void>();
@@ -635,6 +681,7 @@ describe('GlazeCanvas', () => {
         const { container, rerender } = render(canvas(buildMarkerPipeline('uFirst')));
         const firstEngine = requireEngine(publishedEngine);
         const element = container.querySelector('canvas');
+
         expect(programCount()).toBe(1);
 
         act(() => {
@@ -656,6 +703,7 @@ describe('GlazeCanvas', () => {
         });
 
         const replacementEngine = requireEngine(publishedEngine);
+
         expect(replacementEngine).not.toBe(firstEngine);
         expect(programCount()).toBe(2);
         expect(compiledSources().some((source) => source.includes('uThird'))).toBe(true);
@@ -669,6 +717,7 @@ describe('GlazeCanvas', () => {
         vi.stubGlobal('devicePixelRatio', 1);
         installAnimationFrames();
         const mock = createMockWebGl2();
+
         installCanvas(mock.gl);
         const onError = vi.fn<(error: Error) => void>();
         const onContextRestored = vi.fn<() => void>();
@@ -686,6 +735,7 @@ describe('GlazeCanvas', () => {
         );
 
         const { container, rerender } = render(canvas(buildMarkerPipeline('uFirst')));
+
         requireEngine(publishedEngine);
         const element = container.querySelector('canvas');
 
@@ -744,6 +794,7 @@ describe('GlazeCanvas', () => {
     it('rethrows initialization errors when no onError handler is supplied', () => {
         vi.stubGlobal('devicePixelRatio', 1);
         const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+
         installAnimationFrames();
         installCanvas(null);
 
@@ -760,6 +811,7 @@ describe('GlazeCanvas', () => {
     it('does not recreate or invalidate for presentation-only and stable-handler changes', () => {
         vi.stubGlobal('devicePixelRatio', 1);
         const frames = installAnimationFrames();
+
         installCanvas(createMockWebGl2().gl);
         const firstOnError = vi.fn<(error: Error) => void>();
         const latestOnError = vi.fn<(error: Error) => void>();
@@ -777,6 +829,7 @@ describe('GlazeCanvas', () => {
             />,
         );
         const firstEngine = requireEngine(publishedEngine);
+
         frames.runNext(0);
 
         rerender(
@@ -795,6 +848,7 @@ describe('GlazeCanvas', () => {
         expect(publishedEngine).toBe(firstEngine);
         expect(frames.pendingCallbackCount).toBe(0);
         const canvas = container.querySelector('canvas');
+
         expect(canvas?.className).toBe('latest');
         expect(canvas?.style.display).toBe('inline-block');
         expect(canvas?.style.width).toBe('50%');
@@ -814,6 +868,7 @@ describe('GlazeCanvas default style (#27)', () => {
             </GlazeProvider>,
         );
         const canvas = container.querySelector('canvas');
+
         expect(canvas?.style.touchAction).toBe('none');
         expect(canvas?.style.display).toBe('block');
 
@@ -837,6 +892,7 @@ describe('GlazeCanvas fault routing (#23)', () => {
         const mock = createMockWebGl2();
         const canvasHarness = installCanvas(mock.gl);
         const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+
         render(
             <ErrorBoundary>
                 <Harness
@@ -862,6 +918,7 @@ describe('GlazeCanvas fault routing (#23)', () => {
         const mock = createMockWebGl2();
         const canvasHarness = installCanvas(mock.gl);
         let publishedEngine: Engine | null = null;
+
         render(
             <ErrorBoundary>
                 <GlazeProvider clock={null}>
@@ -897,6 +954,7 @@ describe('GlazeCanvas fault routing (#23)', () => {
     it('pauses on context loss without throwing into the nearest error boundary and recovers on restore', () => {
         vi.stubGlobal('devicePixelRatio', 1);
         const frames = installAnimationFrames();
+
         installCanvas(createMockWebGl2().gl);
         const { container } = render(
             <ErrorBoundary>
@@ -904,6 +962,7 @@ describe('GlazeCanvas fault routing (#23)', () => {
             </ErrorBoundary>,
         );
         const canvas = container.querySelector('canvas');
+
         expect(canvas).not.toBeNull();
 
         act(() => {
@@ -925,6 +984,7 @@ describe('GlazeCanvas fault routing (#23)', () => {
         vi.stubGlobal('devicePixelRatio', 1);
         installAnimationFrames();
         const mock = createMockWebGl2();
+
         installCanvas(mock.gl);
         const onError = vi.fn<(error: Error) => void>();
         const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -949,6 +1009,7 @@ describe('GlazeCanvas fault routing (#23)', () => {
         vi.stubGlobal('devicePixelRatio', 1);
         installAnimationFrames();
         const mock = createMockWebGl2();
+
         installCanvas(mock.gl);
         const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
         const onError = vi.fn<(error: Error) => void>(() => {
@@ -970,6 +1031,7 @@ describe('GlazeCanvas fault routing (#23)', () => {
         vi.stubGlobal('devicePixelRatio', 1);
         installAnimationFrames();
         const mock = createMockWebGl2();
+
         installCanvas(mock.gl);
         const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
         const { unmount } = render(<Harness showCanvas />);
@@ -986,6 +1048,7 @@ describe('GlazeCanvas fault routing (#23)', () => {
     it('routes a frame fault to the latest onError handler with phase frame', () => {
         vi.stubGlobal('devicePixelRatio', 1);
         const frames = installAnimationFrames();
+
         installCanvas(createMockWebGl2().gl);
         const first = vi.fn<(error: Error) => void>();
         const latest = vi.fn<(error: Error) => void>();
@@ -998,10 +1061,12 @@ describe('GlazeCanvas fault routing (#23)', () => {
                     if (fail) {
                         throw new Error('frame-boom');
                     }
+
                     return { uRevision: 1 };
                 }}
             />,
         );
+
         rerender(
             <Harness
                 showCanvas
@@ -1010,6 +1075,7 @@ describe('GlazeCanvas fault routing (#23)', () => {
                     if (fail) {
                         throw new Error('frame-boom');
                     }
+
                     return { uRevision: 1 };
                 }}
             />,

@@ -20,13 +20,16 @@ function renderControls(uniforms: Uniforms): void {
 describe('Conway controls', () => {
     it('round-trips brush radius and grid visibility through the uniform store', () => {
         const uniforms = new Uniforms({ uBrushRadius: 1.5, uShowGrid: 0 });
+
         renderControls(uniforms);
 
         const slider = screen.getByRole('slider', { name: 'Brush radius' });
+
         fireEvent.change(slider, { target: { value: '2.5' } });
         expect(uniforms.get('uBrushRadius')).toBe(2.5);
 
         const checkbox = screen.getByRole('checkbox', { name: 'Show grid' });
+
         fireEvent.click(checkbox);
         expect(uniforms.get('uShowGrid')).toBe(1);
         fireEvent.click(checkbox);
@@ -35,9 +38,11 @@ describe('Conway controls', () => {
 
     it('round-trips the erase brush through the numeric uniform store', () => {
         const uniforms = new Uniforms({ uBrushErase: 0 });
+
         renderControls(uniforms);
 
         const checkbox = screen.getByRole('checkbox', { name: 'Erase brush' });
+
         if (!(checkbox instanceof HTMLInputElement)) {
             throw new Error('Expected the erase brush checkbox.');
         }

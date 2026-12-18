@@ -26,28 +26,36 @@ test('real Fps readout reaches a positive rate with throttled display changes', 
     const changes: { at: number; text: string }[] = [];
     const deadline = Date.now() + 15_000;
     let lastText: string | null = null;
+
     while (Date.now() < deadline) {
         const text = await readFpsText();
+
         if (text !== null && text !== lastText) {
             changes.push({ at: Date.now(), text });
             lastText = text;
         }
+
         const positive = changes.some((change) => isPositiveFps(change.text));
+
         if (positive && changes.length >= 2) {
             break;
         }
+
         await page.waitForTimeout(100);
     }
 
     expect(changes.length).toBeGreaterThanOrEqual(2);
     expect(changes[0]?.text).toMatch(/^(?<fps>-|\d+) fps$/u);
     expect(changes.some((change) => isPositiveFps(change.text))).toBe(true);
+
     for (let index = 1; index < changes.length; index += 1) {
         const previous = changes[index - 1];
         const current = changes[index];
+
         if (previous === undefined || current === undefined) {
             throw new Error('Fps samples changed during assertion.');
         }
+
         expect(current.at - previous.at).toBeGreaterThanOrEqual(200);
     }
 

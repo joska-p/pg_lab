@@ -42,10 +42,12 @@ describe('Clock', () => {
         expect(clock.hasPendingSteps).toBe(false);
 
         const nextStep = clock.advance(100);
+
         expect(nextStep.ticksDue).toBe(0);
         expect(nextStep.elapsedSeconds).toBeCloseTo(0.2);
 
         const recoveryStep = clock.advance(105);
+
         expect(recoveryStep.ticksDue).toBe(1);
         expect(recoveryStep.elapsedSeconds).toBeCloseTo(0.21);
     });
@@ -81,6 +83,7 @@ describe('Clock', () => {
         expect(clock.hasPendingSteps).toBe(true);
 
         const second = clock.advance(1_250);
+
         expect(second.ticksDue).toBe(3);
         expect(second.tickCount).toBe(11);
         expect(clock.hasPendingSteps).toBe(false);
@@ -97,6 +100,7 @@ describe('Clock', () => {
         // The delta is still measured from 1000 ms: the backwards call above
         // neither moved the previous timestamp nor consumed the manual steps.
         const recovered = clock.advance(1_100);
+
         expect(recovered.elapsedSeconds).toBeCloseTo(0.1);
         expect(recovered.ticksDue).toBe(3);
         expect(recovered.tickCount).toBe(3);
@@ -114,6 +118,7 @@ describe('Clock', () => {
         expect(clock.hasPendingSteps).toBe(true);
 
         const recovered = clock.advance(1_100);
+
         expect(recovered.elapsedSeconds).toBeCloseTo(0.1);
         expect(recovered.ticksDue).toBe(4);
     });
@@ -129,6 +134,7 @@ describe('Clock', () => {
 
     it('runs queued manual steps while paused without advancing time', () => {
         const clock = new Clock({ paused: true });
+
         clock.step(20);
 
         expect(clock.advance(0).ticksDue).toBe(8);
@@ -197,6 +203,7 @@ describe('Clock', () => {
         const clock = new Clock({ paused: true });
         const calls: string[] = [];
         let unsubscribeSecond: (() => void) | null = null;
+
         clock.subscribe(() => {
             calls.push('first');
             clock.subscribe(() => calls.push('late'));
@@ -206,11 +213,13 @@ describe('Clock', () => {
         unsubscribeSecond = clock.subscribe(() => calls.push('second'));
         clock.subscribe(() => calls.push('third'));
         let caught: unknown;
+
         try {
             clock.play();
         } catch (error) {
             caught = error;
         }
+
         expect(calls).toEqual(['first', 'third']);
         expect(caught).toBeInstanceOf(AggregateError);
         expect((caught as AggregateError).errors).toHaveLength(1);
@@ -223,6 +232,7 @@ describe('Clock', () => {
         const clock = new Clock({ paused: true });
         const listener = vi.fn<() => void>();
         const unsubscribeFirst = clock.subscribe(listener);
+
         clock.subscribe(listener);
         unsubscribeFirst();
         clock.play();

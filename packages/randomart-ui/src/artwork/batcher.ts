@@ -14,9 +14,11 @@ export function createBatcher<T>(
 
     return (item: T): void => {
         pending.push(item);
+
         if (pending.length === 1) {
             schedule(() => {
                 const batch = pending;
+
                 pending = [];
                 flush(batch);
             });

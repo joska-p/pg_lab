@@ -28,6 +28,7 @@ const WATER: Molecule = {
 describe('molecules registry', () => {
     it('lists 6 SDF assets within the desktop atom budget', () => {
         expect(MOLECULES).toHaveLength(6);
+
         for (const entry of MOLECULES) {
             expect(entry.file).toMatch(/\.sdf$/u);
             expect(entry.atoms).toBeLessThanOrEqual(MAX_ATOMS_DESKTOP);
@@ -41,6 +42,7 @@ describe('molecules registry', () => {
     it('refuses unknown elements, naming them', () => {
         const bad: Molecule = { ...WATER, atoms: ['C', 'Xx', 'H'] };
         const check = validateMolecule(bad, MAX_ATOMS_DESKTOP);
+
         expect(check).toMatchObject({
             ok: false,
             reason: expect.stringMatching(/Xx/u),
@@ -54,6 +56,7 @@ describe('molecules registry', () => {
             pos: Array.from({ length: 61 }, () => [0, 0, 0] as [number, number, number]),
         };
         const check = validateMolecule(big, MAX_ATOMS_DESKTOP);
+
         expect(check).toMatchObject({
             ok: false,
             reason: expect.stringMatching(/molecule has 61 atoms, max is 60/u),
@@ -63,6 +66,7 @@ describe('molecules registry', () => {
     it('switchMolecule keeps the current molecule on refusal', () => {
         const bad: Molecule = { ...WATER, atoms: ['C', 'Xx'] };
         const kept = switchMolecule(WATER, bad, MAX_ATOMS_DESKTOP);
+
         expect(kept.switched).toBe(false);
         expect(kept.mol).toBe(WATER);
         expect(kept.reason).toMatch(/Xx/u);
@@ -71,6 +75,7 @@ describe('molecules registry', () => {
     it('switchMolecule adopts a valid candidate', () => {
         const next: Molecule = { ...WATER, name: 'other' };
         const res = switchMolecule(WATER, next, MAX_ATOMS_DESKTOP);
+
         expect(res.switched).toBe(true);
         expect(res.mol).toBe(next);
     });
@@ -100,12 +105,15 @@ describe('molecules assets', () => {
         'parses and validates $file (atom count matches registry)',
         ({ file, text }) => {
             const mol = parseMol(text, file);
+
             expect(validateMolecule(mol, MAX_ATOMS_DESKTOP)).toEqual({ ok: true });
             const entry = MOLECULES.find((e) => e.file === file);
+
             // The registry test above guarantees every asset is listed.
             if (entry === undefined) {
                 throw new Error(`missing registry entry for ${file}`);
             }
+
             expect(mol.atoms).toHaveLength(entry.atoms);
         },
     );

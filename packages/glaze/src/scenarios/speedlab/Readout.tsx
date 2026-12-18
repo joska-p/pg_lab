@@ -43,11 +43,13 @@ export function Readout({ clock }: ReadoutProps) {
 
         const unsubscribe = engine.subscribeFrame((frame) => {
             const origin = realTimeOriginRef.current ?? frame.timestampMilliseconds;
+
             realTimeOriginRef.current = origin;
 
             if (frame.timestampMilliseconds - lastUpdateTimestamp < UPDATE_INTERVAL_MS) {
                 return;
             }
+
             lastUpdateTimestamp = frame.timestampMilliseconds;
             setSample({
                 tickCount: clock.tickCount,

@@ -64,14 +64,17 @@ export function Scene({ anchorRef }: SceneProps) {
 
             const currentZoom = view.zoom;
             const drift = Math.hypot(view.center.x, view.center.y) * currentZoom;
+
             if (drift > REANCHOR_DRIFT_THRESHOLD) {
                 isReanchoring = true;
+
                 try {
                     const nextAnchor = offsetAnchor(
                         anchorRef.current,
                         view.center.x,
                         view.center.y,
                     );
+
                     anchorRef.current = nextAnchor;
                     view.setCenter(0, 0);
                     isReanchoring = false;
@@ -95,6 +98,7 @@ export function Scene({ anchorRef }: SceneProps) {
             }
 
             const orbit = computeReferenceOrbit(anchor, currentZoom, maxIterations);
+
             activeEngine.uploadResource(
                 REF_ORBIT_RESOURCE_ID,
                 orbit.data,
@@ -110,6 +114,7 @@ export function Scene({ anchorRef }: SceneProps) {
         }
 
         syncOrbit();
+
         return view.subscribe(syncOrbit);
     }, [engine, view, uniforms, anchorRef]);
 

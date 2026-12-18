@@ -31,6 +31,7 @@ const store = create<ArtworkState>(() => ({
 function flush(intents: readonly Intent[]): void {
     const { artwork } = store.getState();
     const { draft, errors } = resolveIntents(draftOf(artwork), intents);
+
     reportErrors(errors);
 
     if (draft === null) {
@@ -41,6 +42,7 @@ function flush(intents: readonly Intent[]): void {
         if (errors.length === 0) {
             clearActionError();
         }
+
         return;
     }
 
@@ -55,6 +57,7 @@ function flush(intents: readonly Intent[]): void {
                 ? recompileArtwork(artwork, draft.space)
                 : buildArtwork(draft.grammar, draft.seed, draft.space),
         });
+
         if (errors.length === 0) {
             clearActionError();
         }
@@ -106,6 +109,7 @@ export function setSpace(space: ColorSpaceId): void {
 export function randomizeGrammar(): void {
     // We draw immediately so the result is predictable, and we keep the current colour space.
     const rngSeed = randomSeed();
+
     enqueue((draft) => ({ ...draft, grammar: drawGrammar(createRng(rngSeed)) }));
 }
 

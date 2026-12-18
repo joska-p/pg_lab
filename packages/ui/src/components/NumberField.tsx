@@ -83,23 +83,29 @@ export function NumberField({
 
     function commit(next: number) {
         const clamped = Math.min(max, Math.max(min, next));
+
         if (clamped === next) {
             setClampNotice(null);
         } else {
             const bound = next < min ? 'minimum' : 'maximum';
+
             setClampNotice(`value clamped to ${clamped} (${bound})`);
         }
+
         if (!isControlled) {
             setInternal(clamped);
         }
+
         onValueChange?.(clamped);
     }
 
     function handleChange(event: React.ChangeEvent<HTMLInputElement>) {
         markTouched();
         const raw = event.currentTarget.value;
+
         setDraft(raw);
         const parsed = Number(raw);
+
         if (raw !== '' && !Number.isNaN(parsed)) {
             commit(parsed);
         }

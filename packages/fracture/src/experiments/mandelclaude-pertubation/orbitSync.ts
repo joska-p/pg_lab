@@ -17,10 +17,12 @@ function computeInteractiveBudget(
     if (interactiveMaxIterations !== undefined) {
         return Math.min(fullMaxIterations, interactiveMaxIterations);
     }
+
     const scaled = Math.max(
         DEFAULT_MIN_INTERACTIVE_ITERATIONS,
         Math.floor(fullMaxIterations * DEFAULT_INTERACTIVE_ITERATION_RATIO),
     );
+
     return Math.min(fullMaxIterations, scaled, DEFAULT_MAX_INTERACTIVE_ITERATIONS);
 }
 
@@ -88,10 +90,13 @@ export function createOrbitSync(options: OrbitSyncOptions): OrbitSyncHandle {
 
         const currentZoom = view.zoom;
         const drift = Math.hypot(view.center.x, view.center.y) * currentZoom;
+
         if (drift > reanchorDriftThreshold) {
             isReanchoring = true;
+
             try {
                 const nextAnchor = offsetAnchor(anchorRef.current, view.center.x, view.center.y);
+
                 anchorRef.current = nextAnchor;
                 view.setCenter(0, 0);
             } catch (error) {
@@ -117,10 +122,12 @@ export function createOrbitSync(options: OrbitSyncOptions): OrbitSyncHandle {
 
         if (!isAnchorChanged && !isOctaveExceeded && !needsMoreIterations) {
             setUniformMaxIterations(effectiveMaxIterations);
+
             return;
         }
 
         const orbit = computeOrbit(anchor, currentZoom, effectiveMaxIterations);
+
         uploadOrbit(orbit);
         setUniformMaxIterations(effectiveMaxIterations);
         uniforms.set('uRefLength', orbit.length);
@@ -135,6 +142,7 @@ export function createOrbitSync(options: OrbitSyncOptions): OrbitSyncHandle {
         if (isDisposed || frameRequestId !== null) {
             return;
         }
+
         frameRequestId = requestAnimationFrame(() => {
             frameRequestId = null;
             syncOrbit();
@@ -145,11 +153,13 @@ export function createOrbitSync(options: OrbitSyncOptions): OrbitSyncHandle {
         if (isDisposed || isReanchoring) {
             return;
         }
+
         isInteracting = true;
         const immediateBudget = computeInteractiveBudget(
             maxIterationsForZoom(view.zoom),
             interactiveMaxIterations,
         );
+
         if (lastUniformMaxIterations === -1 || immediateBudget < lastUniformMaxIterations) {
             setUniformMaxIterations(immediateBudget);
         }
@@ -157,6 +167,7 @@ export function createOrbitSync(options: OrbitSyncOptions): OrbitSyncHandle {
         if (settleTimeoutId !== null) {
             clearTimeout(settleTimeoutId);
         }
+
         settleTimeoutId = setTimeout(() => {
             settleTimeoutId = null;
             isInteracting = false;
@@ -174,12 +185,15 @@ export function createOrbitSync(options: OrbitSyncOptions): OrbitSyncHandle {
             if (isDisposed) {
                 return;
             }
+
             isDisposed = true;
             unsubscribe();
+
             if (frameRequestId !== null) {
                 cancelAnimationFrame(frameRequestId);
                 frameRequestId = null;
             }
+
             if (settleTimeoutId !== null) {
                 clearTimeout(settleTimeoutId);
                 settleTimeoutId = null;

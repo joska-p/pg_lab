@@ -17,9 +17,11 @@ import type { CanvasGeometry } from './harness';
 
 async function getCanvasGeometry(page: Page): Promise<CanvasGeometry> {
     const geometry = await readCanvasGeometry(page);
+
     if (!geometry) {
         throw new Error('No canvas geometry: the page has no WebGL2 canvas.');
     }
+
     return geometry;
 }
 
@@ -28,6 +30,7 @@ test.describe('E4 harness smoke', () => {
         await page.goto('/');
 
         const canvas = page.locator('canvas');
+
         await expect(canvas).toHaveCount(1);
 
         // The default scenario starts paused: resume it so frames keep rendering.
@@ -38,6 +41,7 @@ test.describe('E4 harness smoke', () => {
             .poll(
                 async () => {
                     const summary = await readCanvasPixelSummary(page);
+
                     return summary.hasLitPixels && summary.sampledPixelCount > 0;
                 },
                 { timeout: 15_000 },
@@ -45,18 +49,22 @@ test.describe('E4 harness smoke', () => {
             .toBe(true);
 
         const screenshot = await captureScreenshot(page, 'smoke-conway');
+
         expect(screenshot.endsWith('.png')).toBe(true);
     });
 
     test('emulates a device pixel ratio on the drawing buffer', async ({ browser }) => {
         const page = await createPageWithDpr(browser, 2);
+
         await page.goto('/');
 
         const canvas = page.locator('canvas');
+
         await expect(canvas).toHaveCount(1);
         await expect
             .poll(async () => {
                 const geometry = await readCanvasGeometry(page);
+
                 return (
                     geometry !== null && geometry.bufferWidthPixels === geometry.cssWidthPixels * 2
                 );
@@ -71,10 +79,12 @@ test.describe('E4 harness smoke', () => {
         await page.goto('/');
 
         const canvas = page.locator('canvas');
+
         await expect(canvas).toHaveCount(1);
         await expect
             .poll(async () => {
                 const geometry = await readCanvasGeometry(page);
+
                 return geometry !== null && geometry.bufferWidthPixels === geometry.cssWidthPixels;
             })
             .toBe(true);
@@ -85,6 +95,7 @@ test.describe('E4 harness smoke', () => {
         await expect
             .poll(async () => {
                 const geometry = await readCanvasGeometry(page);
+
                 return (
                     geometry !== null &&
                     geometry.bufferWidthPixels === geometry.cssWidthPixels &&
@@ -94,12 +105,14 @@ test.describe('E4 harness smoke', () => {
             .toBe(true);
 
         const resized = await getCanvasGeometry(page);
+
         expect(resized.bufferHeightPixels).toBeLessThan(initial.bufferHeightPixels);
     });
 
     test('loses and restores the WebGL2 context through WEBGL_lose_context', async ({ page }) => {
         await page.goto('/');
         const canvas = page.locator('canvas');
+
         await expect(canvas).toHaveCount(1);
 
         // The browser only honors restoreContext() when a webglcontextlost
@@ -129,6 +142,7 @@ test.describe('E4 harness smoke', () => {
     }) => {
         await page.goto('/');
         const canvas = page.locator('canvas');
+
         await expect(canvas).toHaveCount(1);
 
         // The engine is the only writer of pointer capture, so capture proves the
@@ -144,9 +158,11 @@ test.describe('E4 harness smoke', () => {
         });
 
         const box = await canvas.boundingBox();
+
         if (!box) {
             throw new Error('The canvas has no bounding box.');
         }
+
         const start = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 
         await pointerStroke(page, [start, { x: start.x + 60, y: start.y + 40 }], {
@@ -154,17 +170,21 @@ test.describe('E4 harness smoke', () => {
             button: 'middle',
             onDown: async () => {
                 const pointerId = await page.evaluate(() => window.e4PointerId);
+
                 if (typeof pointerId !== 'number') {
                     throw new Error('No pointerdown reached the canvas.');
                 }
+
                 expect(await hasCanvasPointerCapture(page, pointerId)).toBe(true);
             },
         });
 
         const releasedPointerId = await page.evaluate(() => window.e4PointerId);
+
         if (typeof releasedPointerId !== 'number') {
             throw new Error('No pointerdown reached the canvas.');
         }
+
         expect(await hasCanvasPointerCapture(page, releasedPointerId)).toBe(false);
 
         // Sequences the mouse API cannot express (cancel with button = -1) still reach the canvas.
@@ -184,6 +204,7 @@ test.describe('E4 harness smoke', () => {
         expect(await page.evaluate(() => window.e4PointerCancelled)).toBe(true);
 
         const screenshot = await captureScreenshot(page, 'pointer-capture-stroke');
+
         expect(screenshot.endsWith('.png')).toBe(true);
     });
 });

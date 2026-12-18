@@ -32,5 +32,6 @@ export function buildSpectrum(rand: () => number): CardGraphic {
 export function generateSpectrum(seedInput: number | string = 42): CardGraphic {
     const seed = toSeed(seedInput);
     const rand = mulberry32(seed);
+
     return buildSpectrum(rand);
 }

@@ -42,6 +42,7 @@ export function Experiment({ selector }: ExperimentProps) {
                 uEnamelHue: enamelHue,
             }),
     );
+
     useEffect(() => {
         uniforms.set('uPattern', getPatternIndex(pattern));
         uniforms.set('uDepth', depth);

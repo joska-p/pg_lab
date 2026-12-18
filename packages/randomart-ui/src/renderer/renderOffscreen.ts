@@ -38,16 +38,20 @@ export async function renderToBlob(options: OffscreenRenderOptions): Promise<Blo
         antialias: false,
         preserveDrawingBuffer: true,
     });
+
     if (gl === null) {
         throw new Error('PNG export failed: WebGL2 is not available on an OffscreenCanvas');
     }
 
     let runtime: PipelineRuntime | null = null;
+
     try {
         const limits = viewportLimitsOf(gl.getParameter(gl.MAX_VIEWPORT_DIMS));
         const side = clampExportSize(options.size, limits);
+
         canvas.width = side;
         canvas.height = side;
+
         if (gl.drawingBufferWidth !== side || gl.drawingBufferHeight !== side) {
             throw new Error(
                 `PNG export failed: the GPU cannot allocate a ${side}px drawing buffer`,

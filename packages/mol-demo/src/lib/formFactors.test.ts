@@ -20,9 +20,11 @@ describe('formFactors', () => {
         expect(FF_SYMS[0]).toBe('H');
         expect(FF_SYMS[53]).toBe('Xe');
         expect(FF_DATA).toHaveLength(54);
+
         for (const row of FF_DATA) {
             expect(row).toHaveLength(9);
         }
+
         expect(FF['C']).toBe(FF_DATA[5]);
     });
 
@@ -41,15 +43,18 @@ describe('formFactors', () => {
     it('decays with q and stays positive', () => {
         const lo = ff('C', Q_MIN);
         const hi = ff('C', Q_MAX);
+
         expect(hi).toBeLessThan(lo);
         expect(hi).toBeGreaterThan(0);
     });
 
     it('clamps q outside [Q_MIN, Q_MAX] to the table edges', () => {
         const tblC = FF_TBL['C'];
+
         if (!tblC) {
             throw new Error('formFactors.test: missing LUT for element "C"');
         }
+
         expect(ff('C', -50)).toBe(tblC[0]);
         expect(ff('C', 1e6)).toBe(tblC[FF_N - 1]);
     });

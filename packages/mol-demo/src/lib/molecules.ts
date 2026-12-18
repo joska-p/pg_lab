@@ -31,15 +31,18 @@ export type ValidationResult = { ok: true } | { ok: false; reason: string };
 // previous molecule on { ok: false }.
 export function validateMolecule(mol: Molecule, maxAtomCount: number): ValidationResult {
     const unknown = [...new Set(mol.atoms.filter((el) => !(el in FF)))];
+
     if (unknown.length > 0) {
         return { ok: false, reason: `unknown elements (no form factors): ${unknown.join(', ')}` };
     }
+
     if (mol.atoms.length > maxAtomCount) {
         return {
             ok: false,
             reason: `molecule has ${mol.atoms.length} atoms, max is ${maxAtomCount}`,
         };
     }
+
     return { ok: true };
 }
 
@@ -56,9 +59,11 @@ export function switchMolecule(
     maxAtomCount: number,
 ): SwitchResult {
     const check = validateMolecule(next, maxAtomCount);
+
     if (!check.ok) {
         return { mol: current, switched: false, reason: check.reason };
     }
+
     return { mol: next, switched: true };
 }
 
@@ -66,9 +71,11 @@ export function switchMolecule(
 export function parseAndValidate(text: string, filename: string, maxAtomCount: number): Molecule {
     const mol = parseMol(text, filename);
     const check = validateMolecule(mol, maxAtomCount);
+
     if (!check.ok) {
         throw new Error(`mol-demo: ${check.reason}`);
     }
+
     return mol;
 }
 
@@ -85,12 +92,16 @@ const sdfUrlByFile = new Map<string, () => Promise<string>>(
 // Fetch a registry entry by its Vite-resolved URL and validate it.
 export async function loadMolecule(entry: MoleculeEntry, isMobile = false): Promise<Molecule> {
     const loader = sdfUrlByFile.get(entry.file);
+
     if (!loader) {
         throw new Error(`mol-demo: unknown molecule ${entry.file}`);
     }
+
     const res = await fetch(await loader());
+
     if (!res.ok) {
         throw new Error(`mol-demo: could not load ${entry.file} (${res.status})`);
     }
+
     return parseAndValidate(await res.text(), entry.file, maxAtoms(isMobile));
 }

@@ -39,6 +39,7 @@ describe('View', () => {
     it('caps zoom and resets to a defensive copy of its initial state', () => {
         const initialCenter = { x: 2, y: 3 };
         const view = new View({ center: initialCenter, zoom: 2, maxZoom: 3 });
+
         initialCenter.x = 99;
 
         view.zoomAt(4, { x: 0, y: 0 });
@@ -53,6 +54,7 @@ describe('View', () => {
     it('ignores zoom and pan no-ops without notifying subscribers', () => {
         const view = new View();
         const listener = vi.fn<() => void>();
+
         view.subscribe(listener);
 
         view.panBy(0, 0);

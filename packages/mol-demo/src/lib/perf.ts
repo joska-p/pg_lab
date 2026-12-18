@@ -43,6 +43,7 @@ export function isPerfEnabled(): boolean {
     if (typeof window === 'undefined') {
         return false;
     }
+
     try {
         return import.meta.env.DEV && new URLSearchParams(window.location.search).has('perf');
     } catch {
@@ -57,6 +58,7 @@ export function isRotateDisabled(): boolean {
     if (typeof window === 'undefined') {
         return false;
     }
+
     try {
         return import.meta.env.DEV && new URLSearchParams(window.location.search).has('norotate');
     } catch {
@@ -112,11 +114,13 @@ export function setPatternPath(path: string): void {
 
 export function perfSnapshot(): PerfSnapshot {
     const now = performance.now();
+
     if (state.fpsWindowStart <= 0) {
         state.fpsWindowStart = now;
         state.fpsWindowFrames = state.molFrames;
     } else {
         const dt = now - state.fpsWindowStart;
+
         if (dt >= 250) {
             // Windowed throughput: true frames/s over the window. Unlike the
             // old instantaneous EMA, this cannot read 60 while blocked.
@@ -125,6 +129,7 @@ export function perfSnapshot(): PerfSnapshot {
             state.fpsWindowFrames = state.molFrames;
         }
     }
+
     return {
         fps: state.fps,
         loops: state.loops,

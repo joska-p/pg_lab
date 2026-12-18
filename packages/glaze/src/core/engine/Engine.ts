@@ -27,6 +27,7 @@ function assertPanButton(value: number, hasPointer: boolean): void {
     if (!Number.isInteger(value) || value < 0) {
         throw new RangeError(`panButton must be a nonnegative integer (received: ${value}).`);
     }
+
     if (hasPointer && value === 0) {
         throw new RangeError(
             'panButton 0 is reserved for the pointer stroke; bind a different pan button.',
@@ -98,6 +99,7 @@ function syncCanvasDrawingBuffer(canvas: HTMLCanvasElement): boolean {
 
     canvas.width = targetWidth;
     canvas.height = targetHeight;
+
     return true;
 }
 
@@ -146,6 +148,7 @@ export class Engine {
     private readonly frameUniforms?: (
         context: FrameContext,
     ) => Record<string, UniformValue> | undefined;
+
     private readonly frameListeners = new ListenerRegistry<(frame: FrameInfo) => void>();
     private readonly unsubscribes: (() => void)[] = [];
     private readonly onError?: (fault: GlazeFault) => void;
@@ -202,6 +205,7 @@ export class Engine {
             syncCanvasDrawingBuffer(canvas);
 
             const gl = canvas.getContext('webgl2');
+
             if (!gl) {
                 throw new Error('Unable to initialize a WebGL2 context.');
             }
@@ -243,6 +247,7 @@ export class Engine {
             this.bindControllers();
         } catch (error) {
             const cleanupErrors: Error[] = [];
+
             for (const unsubscribe of this.unsubscribes) {
                 try {
                     unsubscribe();
@@ -250,7 +255,9 @@ export class Engine {
                     cleanupErrors.push(toError(cleanupError));
                 }
             }
+
             this.unsubscribes.length = 0;
+
             for (const cleanup of cleanups.toReversed()) {
                 try {
                     cleanup();
@@ -258,9 +265,11 @@ export class Engine {
                     cleanupErrors.push(toError(cleanupError));
                 }
             }
+
             if (cleanupErrors.length > 0) {
                 throw new GlazeFault(phase, error, cleanupErrors);
             }
+
             throw error instanceof GlazeFault ? error : new GlazeFault(phase, error);
         }
     }
@@ -269,6 +278,7 @@ export class Engine {
         if (this.disposed || this.contextLost) {
             return;
         }
+
         this.contextLost = true;
         // Captured before the stop: restoration must resume exactly this state (C6).
         this.runningAtLoss = this.scheduler.isRunning;
@@ -297,6 +307,7 @@ export class Engine {
         if (this.disposed || !this.contextLost) {
             return;
         }
+
         this.contextLost = false;
         this.attemptRestore();
     };
@@ -312,15 +323,20 @@ export class Engine {
         } catch (error) {
             this.restoreFailed = true;
             this.enterFault('context-loss', error);
+
             return false;
         }
+
         this.restoreFailed = false;
+
         if (this.runningAtLoss) {
             this.scheduler.start();
         }
+
         // A paused scheduler stays stopped; the rebuild marked the pipeline dirty (Reseed), and the
         // reseeded frame renders on the next explicit start/invalidate — render-on-demand (C6).
         this.onContextRestored?.();
+
         return true;
     }
 
@@ -328,20 +344,26 @@ export class Engine {
         if (this.disposed) {
             return;
         }
+
         if (this.restoreFailed) {
             // Explicit consumer recovery retries a failed restoration (I3). The context is no
             // longer lost, so the rebuild runs against the restored context.
             this.attemptRestore();
+
             return;
         }
+
         if (this.contextLost) {
             return;
         }
+
         if (this.faulted) {
             this.faulted = false;
             this.scheduler.start();
+
             return;
         }
+
         this.scheduler.start();
     }
 
@@ -349,17 +371,22 @@ export class Engine {
         if (this.disposed || this.faulted || this.contextLost) {
             return;
         }
+
         // A lost context exposes a 0x0 buffer before its event arrives; pause instead of faulting resize.
         if (this.canvas.getContext('webgl2')?.isContextLost()) {
             this.enterContextLost();
+
             return;
         }
+
         try {
             const rect = rectSnapshotOf(this.canvas.getBoundingClientRect());
             const rectChanged = !sameRect(this.lastRect, rect);
+
             this.lastRect = rect;
             const bufferChanged = syncCanvasDrawingBuffer(this.canvas);
             const resourcesChanged = this.runtime.resizeCanvasMatchedResources();
+
             // A geometry change also reprojects the stored client-coordinate pointer history,
             // so it invalidates even when the drawing-buffer size is unchanged.
             if (rectChanged || bufferChanged || resourcesChanged) {
@@ -375,10 +402,13 @@ export class Engine {
         if (this.disposed || this.geometryCheckHandle !== null) {
             return;
         }
+
         if (typeof globalThis.requestAnimationFrame !== 'function') {
             this.resize();
+
             return;
         }
+
         this.geometryCheckHandle = globalThis.requestAnimationFrame(() => {
             this.geometryCheckHandle = null;
             this.resize();
@@ -387,11 +417,15 @@ export class Engine {
 
     private readonly handleDevicePixelRatioChange = (): void => {
         const query = this.devicePixelRatioQuery;
+
         this.devicePixelRatioQuery = null;
+
         if (query) {
             query.removeEventListener('change', this.handleDevicePixelRatioChange);
         }
+
         this.resize();
+
         if (!this.disposed) {
             this.watchDevicePixelRatio();
         }
@@ -412,12 +446,16 @@ export class Engine {
             capture: true,
         });
         globalThis.removeEventListener('resize', this.handleObservedGeometryChange);
+
         if (this.geometryCheckHandle !== null) {
             globalThis.cancelAnimationFrame?.(this.geometryCheckHandle);
             this.geometryCheckHandle = null;
         }
+
         const query = this.devicePixelRatioQuery;
+
         this.devicePixelRatioQuery = null;
+
         if (query) {
             query.removeEventListener('change', this.handleDevicePixelRatioChange);
         }
@@ -427,9 +465,11 @@ export class Engine {
         if (typeof globalThis.matchMedia !== 'function') {
             return;
         }
+
         const query = globalThis.matchMedia(
             `(resolution: ${globalThis.devicePixelRatio || 1}dppx)`,
         );
+
         this.devicePixelRatioQuery = query;
         query.addEventListener('change', this.handleDevicePixelRatioChange);
     }
@@ -447,10 +487,13 @@ export class Engine {
     /** Releases only state created by this canvas's listeners: the active contact and capture. */
     private endActivePointerStroke(): void {
         const active = this.activePointer;
+
         this.activePointer = null;
+
         if (active) {
             this.releaseCaptureIfHeld(active.id);
         }
+
         this.pointer?.release();
     }
 
@@ -458,20 +501,26 @@ export class Engine {
         if (this.disposed) {
             return;
         }
+
         if (this.restoreFailed) {
             // Explicit consumer recovery retries a failed restoration (I3).
             this.attemptRestore();
+
             return;
         }
+
         if (this.contextLost) {
             return;
         }
+
         if (this.faulted) {
             // Only explicit consumer invalidate()/start() recovers a fault (#23).
             this.faulted = false;
             this.scheduler.start();
+
             return;
         }
+
         this.scheduler.invalidate();
     }
 
@@ -480,6 +529,7 @@ export class Engine {
         if (this.disposed || this.faulted || this.contextLost) {
             return;
         }
+
         this.scheduler.invalidate();
     }
 
@@ -490,25 +540,32 @@ export class Engine {
      */
     private enterFault(phase: GlazeFaultPhase, cause: unknown, propagateContained = false): void {
         const alreadyFaulted = this.faulted;
+
         this.faulted = true;
         this.scheduler.stop();
         const fault =
             cause instanceof GlazeFault
                 ? cause
                 : new GlazeFault(phase, cause, flattenErrors(cause).slice(1));
+
         if (alreadyFaulted || this.reportingFault) {
             return;
         }
+
         if (!this.onError) {
             throw fault;
         }
+
         this.reportingFault = true;
+
         try {
             this.onError(fault);
         } finally {
             this.reportingFault = false;
         }
+
         fault.markContained();
+
         if (propagateContained) {
             // Frame faults rethrow so the scheduler can withhold frameIndex advancement;
             // the scheduler swallows contained faults.
@@ -521,6 +578,7 @@ export class Engine {
         if (this.disposed || this.contextLost) {
             return;
         }
+
         this.runtime.reset();
     }
 
@@ -528,6 +586,7 @@ export class Engine {
         if (this.disposed) {
             return () => {};
         }
+
         return this.frameListeners.subscribe(listener);
     };
 
@@ -540,6 +599,7 @@ export class Engine {
         if (this.disposed) {
             return;
         }
+
         this.runtime.uploadResource(id, data, width, height);
     }
 
@@ -547,7 +607,9 @@ export class Engine {
         if (this.disposed) {
             return () => {};
         }
+
         const view = this.view;
+
         if (!view) {
             throw new Error('Cannot bind view controls on an Engine without a View.');
         }
@@ -558,6 +620,7 @@ export class Engine {
             panButton = DEFAULT_PAN_BUTTON,
             zoomFactor = DEFAULT_ZOOM_FACTOR,
         } = options;
+
         assertZoomFactor(zoomFactor);
         assertPanButton(panButton, this.pointer !== null);
 
@@ -576,6 +639,7 @@ export class Engine {
                     if (event.deltaY === 0) {
                         return;
                     }
+
                     event.preventDefault();
 
                     const scenePoint = clientToScenePoint(
@@ -584,6 +648,7 @@ export class Engine {
                         this.canvas.getBoundingClientRect(),
                     );
                     const factor = event.deltaY < 0 ? zoomFactor : 1 / zoomFactor;
+
                     view.zoomAt(factor, scenePoint);
                 }),
             );
@@ -602,6 +667,7 @@ export class Engine {
                     ) {
                         return;
                     }
+
                     event.preventDefault();
                     this.activePointer = { id: event.pointerId, owner: panPointerOwner };
                     lastClientX = event.clientX;
@@ -612,16 +678,20 @@ export class Engine {
                     if (!this.ownsActivePointer(panPointerOwner, event.pointerId)) {
                         return;
                     }
+
                     const sceneDelta = clientDeltaToSceneDelta(
                         event.clientX - lastClientX,
                         event.clientY - lastClientY,
                         this.canvas.getBoundingClientRect(),
                     );
+
                     lastClientX = event.clientX;
                     lastClientY = event.clientY;
+
                     if (!sceneDelta) {
                         return;
                     }
+
                     view.panBy(-sceneDelta.x, -sceneDelta.y);
                 }),
                 this.inputManager.subscribePointerUp((event) => {
@@ -629,7 +699,9 @@ export class Engine {
                     if (!this.ownsActivePointer(panPointerOwner, event.pointerId)) {
                         return;
                     }
+
                     this.activePointer = null;
+
                     if (event.type !== 'lostpointercapture') {
                         this.releaseCaptureIfHeld(event.pointerId);
                     }
@@ -641,19 +713,25 @@ export class Engine {
             for (const unsubscribe of unsubscribes) {
                 unsubscribe();
             }
+
             if (!this.disposed) {
                 const registrationIndex = this.unsubscribes.indexOf(unbind);
+
                 if (registrationIndex !== -1) {
                     this.unsubscribes.splice(registrationIndex, 1);
                 }
             }
+
             if (this.activePointer?.owner === panPointerOwner) {
                 const pointerId = this.activePointer.id;
+
                 this.activePointer = null;
                 this.releaseCaptureIfHeld(pointerId);
             }
         };
+
         this.unsubscribes.push(unbind);
+
         return unbind;
     }
 
@@ -661,9 +739,11 @@ export class Engine {
         if (this.disposed) {
             return;
         }
+
         this.disposed = true;
 
         const errors: Error[] = [];
+
         const attempt = (step: () => void): void => {
             try {
                 step();
@@ -671,9 +751,11 @@ export class Engine {
                 errors.push(toError(error));
             }
         };
+
         for (const unsubscribe of this.unsubscribes) {
             attempt(unsubscribe);
         }
+
         this.unsubscribes.length = 0;
         // End canvas-owned interaction state without disposing the externally owned Pointer:
         // position, history, and presence remain the controller owner's state.
@@ -687,6 +769,7 @@ export class Engine {
         attempt(() => this.inputManager.dispose());
         attempt(() => this.scheduler.dispose());
         attempt(() => this.runtime.dispose());
+
         if (errors.length > 0) {
             throw new AggregateError(errors, 'Engine disposal failed.');
         }
@@ -703,6 +786,7 @@ export class Engine {
 
         if (this.pointer) {
             const pointer = this.pointer;
+
             this.unsubscribes.push(
                 pointer.subscribe(() => {
                     this.requestInvalidate();
@@ -711,6 +795,7 @@ export class Engine {
                     if (!event.isPrimary || event.button !== 0 || this.activePointer !== null) {
                         return;
                     }
+
                     this.activePointer = { id: event.pointerId, owner: this.drawingPointerOwner };
                     pointer.press(clientPointOf(event));
                     this.canvas.setPointerCapture(event.pointerId);
@@ -720,8 +805,10 @@ export class Engine {
                         if (event.pointerId === this.activePointer.id) {
                             pointer.move(clientPointOf(event));
                         }
+
                         return;
                     }
+
                     if (event.isPrimary) {
                         pointer.move(clientPointOf(event));
                     }
@@ -729,20 +816,26 @@ export class Engine {
                 this.inputManager.subscribePointerUp((event) => {
                     // Every terminal event ends the stroke, with no gate on the button value.
                     const active = this.activePointer;
+
                     if (active?.owner === this.drawingPointerOwner) {
                         if (event.pointerId !== active.id) {
                             return;
                         }
+
                         this.activePointer = null;
                         pointer.release();
+
                         if (event.type === 'pointerleave') {
                             pointer.leave();
                         }
+
                         if (event.type !== 'lostpointercapture') {
                             this.releaseCaptureIfHeld(event.pointerId);
                         }
+
                         return;
                     }
+
                     if (event.type === 'pointerleave' && event.isPrimary && active === null) {
                         pointer.leave();
                     }
@@ -765,6 +858,7 @@ export class Engine {
             this.pointer?.endFrame();
 
             const listenerErrors = this.frameListeners.notifyCollect(frame);
+
             if (listenerErrors.length > 0) {
                 throw new AggregateError(listenerErrors, 'Frame listener notification failed.');
             }
@@ -781,6 +875,7 @@ export class Engine {
               })
             : null;
         const pointer = this.pointer ? this.snapshotPointer(this.pointer) : null;
+
         return Object.freeze({
             ...frame,
             width: this.canvas.width,
@@ -795,6 +890,7 @@ export class Engine {
         const rect = this.canvas.getBoundingClientRect();
         const toScene = (client: Point2D): Point2D =>
             present ? clientToScenePoint(client.x, client.y, rect) : { x: 0, y: 0 };
+
         return Object.freeze({
             position: Object.freeze(toScene(pointer.position)),
             previousPosition: Object.freeze(toScene(pointer.previousPosition)),

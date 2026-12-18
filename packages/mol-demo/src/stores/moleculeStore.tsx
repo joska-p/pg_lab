@@ -14,6 +14,7 @@ interface MoleculeStore {
 }
 
 const firstEntry = MOLECULES[0];
+
 if (!firstEntry) {
     throw new Error('mol-demo: no molecules registered');
 }
@@ -45,21 +46,27 @@ export function useMoleculeError(): string | null {
 // current === null with status "error" instead of throwing.
 export async function selectMolecule(file: string): Promise<void> {
     const entry = MOLECULES.find((e) => e.file === file);
+
     if (!entry) {
         return;
     }
+
     moleculeStore.setState({ file, current: null, status: 'loading', error: null });
+
     try {
         const isMobile = window.matchMedia('(max-width: 768px)').matches;
         const mol = await loadMolecule(entry, isMobile);
+
         if (moleculeStore.getState().file !== file) {
             return;
         }
+
         moleculeStore.setState({ current: mol, status: 'ready' });
     } catch (error) {
         if (moleculeStore.getState().file !== file) {
             return;
         }
+
         moleculeStore.setState({
             current: null,
             status: 'error',
@@ -73,13 +80,17 @@ export async function selectMolecule(file: string): Promise<void> {
 // records the error — the viewer never goes blank because of a bad drop.
 export function applyDroppedText(text: string, filename: string): void {
     const isMobile = window.matchMedia('(max-width: 768px)').matches;
+
     try {
         const mol = parseAndValidate(text, filename, maxAtoms(isMobile));
+
         moleculeStore.setState({ current: mol, status: 'ready', error: null });
     } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
+
         console.warn('mol-demo: dropped file refused:', message);
         const { current } = moleculeStore.getState();
+
         moleculeStore.setState({
             error: message,
             status: current ? 'ready' : 'error',

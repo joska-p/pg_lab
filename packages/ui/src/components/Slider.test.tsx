@@ -18,6 +18,7 @@ describe('Slider', () => {
         render(<Slider label="Gain" min={0} max={100} onValueChange={vi.fn<() => void>()} />);
 
         const input = range();
+
         expect(input.type).toBe('range');
         expect(input.id).toBe(screen.getByLabelText('Gain').id);
         // Valeur par défaut = min, affichée dans l'output.
@@ -37,6 +38,7 @@ describe('Slider', () => {
         );
 
         const input = range();
+
         expect(input.getAttribute('aria-valuemin')).toBe('0');
         expect(input.getAttribute('aria-valuemax')).toBe('100');
         expect(input.getAttribute('aria-valuenow')).toBe('25');
@@ -46,6 +48,7 @@ describe('Slider', () => {
 
     it('remonte la valeur, clampée aux bornes', () => {
         const onValueChange = vi.fn<() => void>();
+
         render(<Slider label="Gain" min={0} max={100} step={10} onValueChange={onValueChange} />);
 
         fireEvent.input(range(), { target: { value: '37' } });
@@ -65,6 +68,7 @@ describe('Slider', () => {
                 onValueChange={vi.fn<() => void>()}
             />,
         );
+
         expect(range().getAttribute('aria-valuenow')).toBe('30');
 
         rerender(

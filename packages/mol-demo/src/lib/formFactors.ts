@@ -122,11 +122,14 @@ export const FF_SYMS: readonly string[] = [
 ];
 
 export const FF: Record<string, FFRow> = {};
+
 FF_SYMS.forEach((sym, i) => {
     const row = FF_DATA[i];
+
     if (!row) {
         throw new Error(`mol-demo: missing form factor coefficients for element "${sym}"`);
     }
+
     FF[sym] = row;
 });
 
@@ -143,15 +146,20 @@ export function maxAtoms(isMobile: boolean): number {
 }
 
 export const FF_TBL: Record<string, Float32Array> = {};
+
 for (const sym of FF_SYMS) {
     const c = FF[sym];
+
     if (!c) {
         throw new Error(`mol-demo: missing form factor coefficients for element "${sym}"`);
     }
+
     const t = new Float32Array(FF_N);
+
     for (let i = 0; i < FF_N; i++) {
         const q = Q_MIN + ((Q_MAX - Q_MIN) * i) / (FF_N - 1);
         const s = (q / (4 * Math.PI)) ** 2;
+
         t[i] =
             c[0] * Math.exp(-c[4] * s) +
             c[1] * Math.exp(-c[5] * s) +
@@ -159,6 +167,7 @@ for (const sym of FF_SYMS) {
             c[3] * Math.exp(-c[7] * s) +
             c[8];
     }
+
     FF_TBL[sym] = t;
 }
 
@@ -166,16 +175,20 @@ for (const sym of FF_SYMS) {
 // Throws on unknown elements — callers must validate first (see validateMolecule).
 export function ff(el: string, q: number): number {
     const tbl = FF_TBL[el];
+
     if (!tbl) {
         throw new Error(`mol-demo: no form factors for element "${el}"`);
     }
+
     const i = Math.max(
         0,
         Math.min(FF_N - 1, Math.round(((q - Q_MIN) / (Q_MAX - Q_MIN)) * (FF_N - 1))),
     );
     const value = tbl[i];
+
     if (value === undefined) {
         throw new Error(`mol-demo: form factor table index out of range for "${el}"`);
     }
+
     return value;
 }

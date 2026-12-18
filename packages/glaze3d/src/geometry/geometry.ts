@@ -8,6 +8,7 @@ export function toIndexArray(count: number, filled: number[]): Uint16Array | Uin
     if (count > 65536) {
         return new Uint32Array(filled);
     }
+
     return new Uint16Array(filled);
 }
 

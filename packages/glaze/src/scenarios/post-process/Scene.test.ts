@@ -16,10 +16,12 @@ describe('post-process pipeline', () => {
 describe('post-process GLSL compilation', () => {
     const glslang = 'glslangValidator';
     const available = spawnSync(glslang, ['--version'], { encoding: 'utf8' }).status === 0;
+
     if (!available) {
         if (process.env['CI']) {
             throw new Error('glslangValidator is required for post-process E3 checks in CI.');
         }
+
         return;
     }
 

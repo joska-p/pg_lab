@@ -46,6 +46,7 @@ export class InputManager {
 
     private attach(): void {
         const canvas = this.canvas;
+
         canvas.addEventListener('wheel', this.handleWheel, { passive: false });
         canvas.addEventListener('pointerdown', this.handlePointerDown);
         canvas.addEventListener('pointermove', this.handlePointerMove);
@@ -57,6 +58,7 @@ export class InputManager {
 
     private detach(): void {
         const canvas = this.canvas;
+
         canvas.removeEventListener('wheel', this.handleWheel);
         canvas.removeEventListener('pointerdown', this.handlePointerDown);
         canvas.removeEventListener('pointermove', this.handlePointerMove);

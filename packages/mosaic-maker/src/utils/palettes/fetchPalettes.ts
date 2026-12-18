@@ -23,6 +23,7 @@ function getCachedPalettes(): CachedPalettes | null {
 
     try {
         const parsed = cachedPalettesSchema.safeParse(JSON.parse(stored));
+
         return parsed.success ? parsed.data : null;
     } catch {
         return null;

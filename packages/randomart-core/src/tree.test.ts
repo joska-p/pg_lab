@@ -92,6 +92,7 @@ describe('warpOperands', () => {
         const warp = createNode('warp', [dx, dy, body]);
 
         const [opDx, opDy, opBody] = warpOperands(warp);
+
         expect(opDx).toBe(dx);
         expect(opDy).toBe(dy);
         expect(opBody).toBe(body);

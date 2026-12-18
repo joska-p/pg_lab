@@ -6,6 +6,7 @@ describe('Object3D hierarchy', () => {
     it('add/remove maintain parent links', () => {
         const parent = new Object3D();
         const child = new Object3D();
+
         parent.add(child);
         expect(child.parent).toBe(parent);
         expect(parent.children).toContain(child);
@@ -18,6 +19,7 @@ describe('Object3D hierarchy', () => {
         const a = new Object3D();
         const b = new Object3D();
         const child = new Object3D();
+
         a.add(child);
         b.add(child);
         expect(child.parent).toBe(b);
@@ -29,6 +31,7 @@ describe('Object3D hierarchy', () => {
         const group = new Group();
         const a = new Mesh();
         const b = new Mesh();
+
         group.add(a).add(b);
         group.clear();
         expect(group.children).toHaveLength(0);
@@ -38,6 +41,7 @@ describe('Object3D hierarchy', () => {
 
     it('updateMatrix composes local translation', () => {
         const obj = new Object3D();
+
         obj.position.set(1, 2, 3);
         obj.updateMatrix();
         expect(obj.matrix.elements[12]).toBeCloseTo(1);
@@ -48,6 +52,7 @@ describe('Object3D hierarchy', () => {
     it('updateMatrixWorld accumulates parent transforms', () => {
         const parent = new Object3D();
         const child = new Object3D();
+
         parent.position.set(1, 0, 0);
         child.position.set(0, 2, 0);
         parent.add(child);
@@ -60,6 +65,7 @@ describe('Object3D hierarchy', () => {
     it('updateMatrixWorld propagates parent scale', () => {
         const parent = new Object3D();
         const child = new Object3D();
+
         parent.scale.set(2, 2, 2);
         child.position.set(1, 0, 0);
         parent.add(child);
@@ -70,6 +76,7 @@ describe('Object3D hierarchy', () => {
     it('light attached to a parent follows its matrixWorld', () => {
         const rig = new Object3D();
         const light = new DirectionalLight([1, 1, 1], 1);
+
         rig.position.set(4, 3, 11);
         light.position.set(0, 1, 0);
         rig.add(light);

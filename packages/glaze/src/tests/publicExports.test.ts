@@ -140,6 +140,7 @@ describe('public package exports', () => {
 
     it('discovers nested public modules recursively', () => {
         const directory = mkdtempSync(join(tmpdir(), 'glaze-public-'));
+
         try {
             mkdirSync(join(directory, 'nested'));
             writeFileSync(join(directory, 'nested', 'Foo.ts'), 'export {};\n');
@@ -165,10 +166,13 @@ describe('public package exports', () => {
     it('exposes exactly the final named exports', () => {
         // Module `keyof` queries omit type-only exports; the compiler's symbol table includes both.
         const api = new API();
+
         try {
             const snapshot = api.updateSnapshot({ openFiles: [sourcePath('core/errors.ts')] });
+
             try {
                 const project = snapshot.getDefaultProjectForFile(sourcePath('core/errors.ts'));
+
                 if (project === undefined) {
                     throw new Error('Unable to open the Glaze TypeScript project.');
                 }
@@ -179,9 +183,11 @@ describe('public package exports', () => {
                         source === undefined
                             ? undefined
                             : project.checker.getSymbolAtLocation(source);
+
                     if (symbol === undefined) {
                         throw new Error(`Unable to inspect public module: ${path}`);
                     }
+
                     const actualExports = [...symbol.getExports().keys()].toSorted((left, right) =>
                         left.localeCompare(right),
                     );

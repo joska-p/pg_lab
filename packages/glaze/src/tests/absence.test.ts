@@ -114,13 +114,16 @@ function findIdentifierMatches(
     sources: readonly SourceFile[],
 ): IdentifierMatch[] {
     const matches: IdentifierMatch[] = [];
+
     for (const source of sources) {
         const lines = source.text.split('\n');
+
         for (const [index, line] of lines.entries()) {
             for (const removed of identifiers) {
                 if (removed.path !== undefined && removed.path !== source.path) {
                     continue;
                 }
+
                 if (line.includes(removed.identifier)) {
                     matches.push({
                         file: source.path,
@@ -132,6 +135,7 @@ function findIdentifierMatches(
             }
         }
     }
+
     return matches;
 }
 
@@ -142,41 +146,53 @@ const SELF_PATH_PARTS = ['packages', 'glaze', 'src', 'tests', 'absence.test.ts']
 
 function findWorkspaceRoot(): string {
     let directory = import.meta.dirname;
+
     while (directory) {
         if (existsSync(join(directory, 'pnpm-workspace.yaml'))) {
             return directory;
         }
+
         const parent = join(directory, '..');
+
         if (parent === directory) {
             break;
         }
+
         directory = parent;
     }
+
     throw new Error('Unable to locate the workspace root (no pnpm-workspace.yaml).');
 }
 
 function isSourceFile(path: string): boolean {
     const extension = path.slice(path.lastIndexOf('.'));
+
     return SCANNED_EXTENSIONS.has(extension) && !path.endsWith('.d.ts');
 }
 
 function collectSourcesFromDirectory(root: string, directory: string, into: SourceFile[]): void {
     for (const entry of readdirSync(directory)) {
         const entryPath = join(directory, entry);
+
         if (statSync(entryPath).isDirectory()) {
             if (!SKIPPED_DIRECTORIES.has(entry)) {
                 collectSourcesFromDirectory(root, entryPath, into);
             }
+
             continue;
         }
+
         if (!isSourceFile(entryPath)) {
             continue;
         }
+
         const workspacePath = relative(root, entryPath).split(sep).join('/');
+
         if (workspacePath === SELF_PATH_PARTS.join('/')) {
             // The absence suite itself lists the removed identifiers.
             continue;
         }
+
         into.push({ path: workspacePath, text: readFileSync(entryPath, 'utf8') });
     }
 }
@@ -184,14 +200,17 @@ function collectSourcesFromDirectory(root: string, directory: string, into: Sour
 function collectWorkspaceSources(): SourceFile[] {
     const root = findWorkspaceRoot();
     const sources: SourceFile[] = [];
+
     for (const area of ['packages', 'apps']) {
         for (const entry of readdirSync(join(root, area))) {
             const srcDirectory = join(root, area, entry, 'src');
+
             if (existsSync(srcDirectory)) {
                 collectSourcesFromDirectory(root, srcDirectory, sources);
             }
         }
     }
+
     return sources;
 }
 
@@ -283,6 +302,7 @@ describe('workspace absence', () => {
 
         expect(sources.length).toBeGreaterThan(0);
         const matches = findIdentifierMatches(REMOVED_IDENTIFIERS, sources);
+
         expect(matches).toEqual([]);
     });
 
@@ -302,6 +322,7 @@ describe('C20 hygiene (wave 0)', () => {
 
     function collectSurfaceSources(relativeDirectory: string): { path: string; text: string }[] {
         const directory = join(workspaceRoot, relativeDirectory);
+
         return readdirSync(directory, { encoding: 'utf8', recursive: true })
             .filter(
                 (file) =>
@@ -316,20 +337,24 @@ describe('C20 hygiene (wave 0)', () => {
     it('marks every exported hook in the facade as @public', () => {
         const hooksSource = readSource('packages/glaze/src/react/hooks.ts');
         const exportedHooks = [...hooksSource.matchAll(/^export function (?<name>\w+)/gmu)];
+
         expect(exportedHooks.map((match) => match.groups?.['name'])).toContain('useView');
         expect(exportedHooks.length).toBeGreaterThanOrEqual(8);
         const undocumented = exportedHooks
             .filter((match) => {
                 const preceding = hooksSource.slice(0, match.index).trimEnd();
                 const docStart = preceding.lastIndexOf('/**');
+
                 return docStart === -1 || !preceding.slice(docStart).includes('@public');
             })
             .map((match) => match.groups?.['name']);
+
         expect(undocumented).toEqual([]);
     });
 
     it('guards the unstable pipeline identity warning behind DEV', () => {
         const canvasSource = readSource('packages/glaze/src/react/GlazeCanvas.tsx');
+
         expect(canvasSource).toContain('UNSTABLE_PIPELINE_WARNING');
         expect(canvasSource).toContain('import.meta.env.DEV');
         expect(canvasSource).toContain('console.warn(UNSTABLE_PIPELINE_WARNING)');
@@ -339,6 +364,7 @@ describe('C20 hygiene (wave 0)', () => {
     it('leaves no French-accented comment in facade or core public surfaces', () => {
         const accentedComment = /^(?:\s*\/\*\*|\s*\*|\s*\/\/).*[éèêàçùôîâûëïœÉÀÇ]/u;
         const violations: { path: string; line: number; text: string }[] = [];
+
         for (const source of [
             ...collectSurfaceSources('packages/glaze/src/react'),
             ...collectSurfaceSources('packages/glaze/src/core'),
@@ -349,6 +375,7 @@ describe('C20 hygiene (wave 0)', () => {
                 }
             }
         }
+
         expect(violations).toEqual([]);
     });
 });

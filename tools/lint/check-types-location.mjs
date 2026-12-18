@@ -35,23 +35,31 @@ for (const file of files) {
             entry.moduleRequest ? { specifier: entry.moduleRequest.value, reExport: true } : [],
         ),
     );
+
     for (const { specifier, reExport } of [...imports, ...reExports]) {
         const resolved = resolver.sync(path.resolve(path.dirname(file)), specifier).path;
+
         if (!resolved || path.basename(resolved) !== 'types.ts') {
             continue;
         }
+
         const target = path.relative(root, resolved);
+
         if (target.includes('node_modules')) {
             continue;
         }
+
         if (packageOf(file) !== packageOf(target)) {
             shared.add(target);
+
             if (specifier.startsWith('.')) {
                 console.error(`${file}: import relatif vers un autre package (${specifier})`);
                 process.exitCode = 1;
             }
+
             continue;
         }
+
         if (!reExport) {
             consumers.set(target, [...(consumers.get(target) ?? []), file]);
         }
@@ -74,6 +82,7 @@ const isExported = (target) => {
     const manifest = path.join(packageOf(target), 'package.json');
     const inside = path.relative(packageOf(target), target).split(path.sep).join('/');
     const exportsValue = exportsOf(JSON.parse(readFileSync(manifest, 'utf8')));
+
     return JSON.stringify(exportsValue).includes(`"./${inside}"`);
 };
 
@@ -81,17 +90,21 @@ for (const [target, importers] of consumers) {
     if (shared.has(target) || isExported(target)) {
         continue;
     }
+
     const common = importers
         .map((file) => path.dirname(file))
         .reduce((a, b) => {
             const left = a.split(path.sep);
             const right = b.split(path.sep);
             let i = 0;
+
             while (i < left.length && left[i] === right[i]) {
                 i += 1;
             }
+
             return left.slice(0, i).join(path.sep);
         });
+
     // Un types.ts appartient a son dossier : etre importe d'ailleurs est normal.
     // On signale seulement le cas ou tous les consommateurs sont dans un sous-dossier.
     if (common.startsWith(path.dirname(target) + path.sep)) {

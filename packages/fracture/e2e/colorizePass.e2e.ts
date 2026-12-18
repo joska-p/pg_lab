@@ -121,6 +121,7 @@ interface ColorizeRenderResult {
  */
 function renderColorizeInBrowser(args: ColorizeRenderArgs): ColorizeRenderResult {
     const canvas = document.createElement('canvas');
+
     canvas.id = 'colorize-view';
     canvas.width = args.fieldWidth;
     canvas.height = args.fieldHeight;
@@ -129,26 +130,34 @@ function renderColorizeInBrowser(args: ColorizeRenderArgs): ColorizeRenderResult
     document.body.style.margin = '0';
     document.body.append(canvas);
     const context = canvas.getContext('webgl2', { preserveDrawingBuffer: true });
+
     if (context === null) {
         throw new Error('WebGL2 is unavailable in the browser harness.');
     }
+
     const gl: WebGL2RenderingContext = context;
+
     if (gl.getExtension('EXT_color_buffer_float') === null) {
         throw new Error('EXT_color_buffer_float is unavailable; cannot render to float targets.');
     }
 
     function compileShader(type: number, source: string): WebGLShader {
         const shader = gl.createShader(type);
+
         if (shader === null) {
             throw new Error('createShader failed.');
         }
+
         gl.shaderSource(shader, source);
         gl.compileShader(shader);
+
         if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
             const log = gl.getShaderInfoLog(shader);
+
             gl.deleteShader(shader);
             throw new Error(`Shader compilation failed: ${log}`);
         }
+
         return shader;
     }
 
@@ -171,18 +180,24 @@ function renderColorizeInBrowser(args: ColorizeRenderArgs): ColorizeRenderResult
         vertex: WebGLShader = vertexShader,
     ): WebGLProgram {
         const program = gl.createProgram();
+
         if (program === null) {
             throw new Error('createProgram failed.');
         }
+
         gl.attachShader(program, vertex);
         gl.attachShader(program, fragment);
         gl.linkProgram(program);
+
         if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
             const log = gl.getProgramInfoLog(program);
+
             throw new Error(`Program linking failed: ${log}`);
         }
+
         return program;
     }
+
     const mandelbrotProgram = createProgram(mandelbrotShader);
     const rangeProgram = createProgram(rangeShader);
     const rangeResetProgram = createProgram(rangeResetShader);
@@ -194,6 +209,7 @@ function renderColorizeInBrowser(args: ColorizeRenderArgs): ColorizeRenderResult
 
     const vertexArray = gl.createVertexArray();
     const vertexBuffer = gl.createBuffer();
+
     gl.bindVertexArray(vertexArray);
     gl.bindBuffer(gl.ARRAY_BUFFER, vertexBuffer);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
@@ -208,6 +224,7 @@ function renderColorizeInBrowser(args: ColorizeRenderArgs): ColorizeRenderResult
         texels: Float32Array | null,
     ): WebGLTexture {
         const texture = gl.createTexture();
+
         gl.bindTexture(gl.TEXTURE_2D, texture);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
@@ -224,6 +241,7 @@ function renderColorizeInBrowser(args: ColorizeRenderArgs): ColorizeRenderResult
             uploadType,
             texels,
         );
+
         return texture;
     }
 
@@ -235,12 +253,15 @@ function renderColorizeInBrowser(args: ColorizeRenderArgs): ColorizeRenderResult
         formatName: string,
     ): void {
         const framebuffer = gl.createFramebuffer();
+
         gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
         gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, target, 0);
+
         if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) {
             gl.deleteFramebuffer(framebuffer);
             throw new Error(`${formatName} framebuffer is incomplete.`);
         }
+
         gl.viewport(0, 0, width, height);
         gl.useProgram(program);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -257,12 +278,15 @@ function renderColorizeInBrowser(args: ColorizeRenderArgs): ColorizeRenderResult
         count: number,
     ): void {
         const framebuffer = gl.createFramebuffer();
+
         gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
         gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, target, 0);
+
         if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) {
             gl.deleteFramebuffer(framebuffer);
             throw new Error(`${formatName} framebuffer is incomplete.`);
         }
+
         gl.viewport(0, 0, width, height);
         gl.useProgram(program);
         gl.drawArrays(gl.POINTS, 0, count);
@@ -272,35 +296,45 @@ function renderColorizeInBrowser(args: ColorizeRenderArgs): ColorizeRenderResult
 
     function readbackField(target: WebGLTexture, width: number, height: number): Float32Array {
         const framebuffer = gl.createFramebuffer();
+
         gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
         gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, target, 0);
         const pixels = new Float32Array(width * height * 4);
+
         gl.readPixels(0, 0, width, height, gl.RGBA, gl.FLOAT, pixels);
         gl.bindFramebuffer(gl.FRAMEBUFFER, null);
         gl.deleteFramebuffer(framebuffer);
+
         return pixels;
     }
 
     function setSampler(program: WebGLProgram, name: string, unit: number): void {
         const location = gl.getUniformLocation(program, name);
+
         if (location !== null) {
             gl.uniform1i(location, unit);
         }
     }
+
     function setVec2(program: WebGLProgram, name: string, x: number, y: number): void {
         const location = gl.getUniformLocation(program, name);
+
         if (location !== null) {
             gl.uniform2f(location, x, y);
         }
     }
+
     function setFloat(program: WebGLProgram, name: string, value: number): void {
         const location = gl.getUniformLocation(program, name);
+
         if (location !== null) {
             gl.uniform1f(location, value);
         }
     }
+
     function setInt(program: WebGLProgram, name: string, value: number): void {
         const location = gl.getUniformLocation(program, name);
+
         if (location !== null) {
             gl.uniform1i(location, value);
         }
@@ -309,6 +343,7 @@ function renderColorizeInBrowser(args: ColorizeRenderArgs): ColorizeRenderResult
     // Field: rendered by the production mandelbrot shader, or uploaded.
     // RG upload for the orbit, matching CompiledDataResource.upload.
     const orbitTexture = gl.createTexture();
+
     gl.bindTexture(gl.TEXTURE_2D, orbitTexture);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
@@ -333,6 +368,7 @@ function renderColorizeInBrowser(args: ColorizeRenderArgs): ColorizeRenderResult
         gl.FLOAT,
         args.syntheticField === null ? null : new Float32Array(args.syntheticField),
     );
+
     if (args.syntheticField === null) {
         gl.useProgram(mandelbrotProgram);
         setSampler(mandelbrotProgram, 'uRefOrbit', 0);
@@ -351,12 +387,14 @@ function renderColorizeInBrowser(args: ColorizeRenderArgs): ColorizeRenderResult
             'RGBA32F field',
         );
     }
+
     const fieldPixels = readbackField(fieldTexture, args.fieldWidth, args.fieldHeight);
 
     // Range: reset [min, -max] to the MIN identity, scatter every field texel,
     // then convert the reduction to the public [min, max] texel.
     const rangeAccumulationTexture = createFloatTexture(gl.RGBA32F, 1, 1, gl.FLOAT, null);
     const rangeTexture = createFloatTexture(gl.RGBA32F, 1, 1, gl.FLOAT, null);
+
     renderToTexture(rangeResetProgram, rangeAccumulationTexture, 1, 1, 'RGBA32F range reset');
 
     gl.useProgram(rangeScatterProgram);
@@ -385,6 +423,7 @@ function renderColorizeInBrowser(args: ColorizeRenderArgs): ColorizeRenderResult
     // Histogram: one additive point per exterior field texel, followed by the
     // production prefix-sum CDF into the RGBA16F resource.
     const histogramTexture = createFloatTexture(gl.RGBA32F, args.binCount, 1, gl.FLOAT, null);
+
     renderToTexture(
         histogramResetProgram,
         histogramTexture,
@@ -414,6 +453,7 @@ function renderColorizeInBrowser(args: ColorizeRenderArgs): ColorizeRenderResult
     gl.disable(gl.BLEND);
 
     const cdfTexture = createFloatTexture(gl.RGBA16F, args.binCount, 1, gl.HALF_FLOAT, null);
+
     gl.useProgram(cdfProgram);
     setSampler(cdfProgram, 'uHistogram', 0);
     setSampler(cdfProgram, 'uRange', 1);
@@ -439,6 +479,7 @@ function renderColorizeInBrowser(args: ColorizeRenderArgs): ColorizeRenderResult
     gl.drawArrays(gl.TRIANGLES, 0, 3);
 
     const colorBytes = new Uint8Array(args.fieldWidth * args.fieldHeight * 4);
+
     gl.readPixels(0, 0, args.fieldWidth, args.fieldHeight, gl.RGBA, gl.UNSIGNED_BYTE, colorBytes);
 
     const glError = gl.getError();
@@ -475,6 +516,7 @@ function renderColorizeInBrowser(args: ColorizeRenderArgs): ColorizeRenderResult
     gl.deleteShader(histogramResetShader);
     gl.deleteShader(cdfShader);
     gl.deleteShader(colorizeShader);
+
     return result;
 }
 
@@ -509,8 +551,10 @@ function computeCpuStatistics(
     height: number,
 ): CpuStatistics {
     const exteriorCounts: number[] = [];
+
     for (let pixel = 0; pixel < width * height; pixel += 1) {
         const count = fieldPixels[4 * pixel];
+
         if (count !== undefined && count >= 0) {
             exteriorCounts.push(count);
         }
@@ -518,10 +562,12 @@ function computeCpuStatistics(
 
     let minCount = Number.POSITIVE_INFINITY;
     let maxCount = Number.NEGATIVE_INFINITY;
+
     for (const count of exteriorCounts) {
         minCount = Math.min(minCount, count);
         maxCount = Math.max(maxCount, count);
     }
+
     if (exteriorCounts.length === 0) {
         minCount = 0;
         maxCount = 1;
@@ -529,6 +575,7 @@ function computeCpuStatistics(
 
     const span = maxCount - minCount;
     const cdf: number[] = [];
+
     for (let bin = 0; bin < CDF_BIN_COUNT; bin += 1) {
         if (
             !(span > 0) ||
@@ -539,13 +586,16 @@ function computeCpuStatistics(
             cdf.push(0);
             continue;
         }
+
         const threshold = minCount + ((bin + 1) / CDF_BIN_COUNT) * span;
         let below = 0;
+
         for (const count of exteriorCounts) {
             if (count <= threshold) {
                 below += 1;
             }
         }
+
         cdf.push(below / exteriorCounts.length);
     }
 
@@ -565,23 +615,30 @@ function palette(t: number): [number, number, number] {
 function cpuCdfAt(s: number, stats: CpuStatistics): number {
     const [mn, mx] = stats.range;
     const span = mx - mn;
+
     if (!(span > 0) || !Number.isFinite(span)) {
         return 0;
     }
+
     const at = (index: number): number => {
         if (index < 0) {
             return 0;
         }
+
         const value = stats.cdf[Math.min(index, CDF_BIN_COUNT - 1)];
+
         if (value === undefined) {
             throw new Error(`CDF bin ${index} is missing.`);
         }
+
         return value;
     };
+
     const u = Math.min(1, Math.max(0, (s - mn) / span));
     const x = u * CDF_BIN_COUNT - 1;
     const i = Math.floor(x);
     const lower = at(i);
+
     return lower + (at(i + 1) - lower) * (x - i);
 }
 
@@ -598,11 +655,13 @@ function expectedColorizeBytes(
     if (count < 0) {
         return [INTERIOR_BYTES[0], INTERIOR_BYTES[1], INTERIOR_BYTES[2]];
     }
+
     const h = cpuCdfAt(count, stats);
     const baseColor = palette(h * PALETTE_CYCLES);
     const glowPalette = palette(h * PALETTE_CYCLES + 0.15);
     const edge = Math.sqrt(Math.min(1, Math.max(0, distPx / EDGE_WIDTH_PX)));
     const glowScale = GLOW * Math.exp(-distPx / 30) * 0.35;
+
     return [
         toByte(baseColor[0] * edge + glowScale * glowPalette[0]),
         toByte(baseColor[1] * edge + glowScale * glowPalette[1]),
@@ -624,25 +683,34 @@ function compareWithCpuReference(
     const stats = computeCpuStatistics(result.fieldPixels, width, height);
     let mismatchCount = 0;
     let maxChannelDiffBytes = 0;
+
     for (let pixel = 0; pixel < width * height; pixel += 1) {
         const count = result.fieldPixels[4 * pixel];
         const distPx = result.fieldPixels[4 * pixel + 1];
+
         if (count === undefined || distPx === undefined) {
             throw new Error(`Field texel ${pixel} is missing.`);
         }
+
         const expected = expectedColorizeBytes(count, distPx, stats);
+
         for (const [channel, want] of expected.entries()) {
             const actual = result.colorPixels[4 * pixel + channel];
+
             if (actual === undefined) {
                 throw new Error(`Color byte is missing at pixel ${pixel}.`);
             }
+
             const diffBytes = Math.abs(actual - want);
+
             maxChannelDiffBytes = Math.max(maxChannelDiffBytes, diffBytes);
+
             if (diffBytes > COLOR_TOLERANCE_BYTES) {
                 mismatchCount += 1;
             }
         }
     }
+
     return { mismatchCount, maxChannelDiffBytes };
 }
 
@@ -652,9 +720,11 @@ function rgbaBytesAt(pixels: readonly number[], pixel: number): [number, number,
     const g = pixels[4 * pixel + 1];
     const b = pixels[4 * pixel + 2];
     const a = pixels[4 * pixel + 3];
+
     if (r === undefined || g === undefined || b === undefined || a === undefined) {
         throw new Error(`Color pixel ${pixel} is incomplete.`);
     }
+
     return [r, g, b, a];
 }
 
@@ -675,6 +745,7 @@ function buildColorizeRenderArgs(overrides: {
             viewZoom,
             maxIterations,
         );
+
     return {
         mandelbrotSource: MANDELCLAUDE_FRAGMENT,
         rangeSource: RANGE_FRAGMENT,
@@ -698,9 +769,11 @@ function buildColorizeRenderArgs(overrides: {
 
 function buildUniformSyntheticField(count: number, distPx: number): number[] {
     const pixels: number[] = [];
+
     for (let pixel = 0; pixel < 64 * 64; pixel += 1) {
         pixels.push(count, distPx, 0, 1);
     }
+
     return pixels;
 }
 
@@ -721,12 +794,16 @@ async function expectColorizedFractal(
     const distinctColors = new Set<number>();
     let interiorCount = 0;
     let darkInteriorCount = 0;
+
     for (let pixel = 0; pixel < size * size; pixel += 1) {
         const [r, g, b, a] = rgbaBytesAt(result.colorPixels, pixel);
         const count = result.fieldPixels[4 * pixel];
+
         distinctColors.add((r << 24) | (g << 16) | (b << 8) | a);
+
         if (count !== undefined && count < 0) {
             interiorCount += 1;
+
             if (
                 Math.abs(r - INTERIOR_BYTES[0]) <= 1 &&
                 Math.abs(g - INTERIOR_BYTES[1]) <= 1 &&
@@ -736,6 +813,7 @@ async function expectColorizedFractal(
             }
         }
     }
+
     console.log(
         `[#63 ${label}] range=[${stats.range[0]}, ${stats.range[1]}] ` +
             `exterior=${stats.exteriorCount} maxChannelDiffBytes=${comparison.maxChannelDiffBytes} ` +
@@ -748,6 +826,7 @@ async function expectColorizedFractal(
     expect(comparison.mismatchCount, `${label}: colorize differs from CPU reference`).toBe(0);
     expect(distinctColors.size, `${label}: canvas is a uniform fill`).toBeGreaterThan(100);
     const interiorFraction = interiorCount / (size * size);
+
     expect(interiorFraction, `${label}: degenerate interior fraction`).toBeGreaterThan(0.05);
     expect(interiorFraction, `${label}: degenerate interior fraction`).toBeLessThan(0.95);
     expect(darkInteriorCount, `${label}: interior is not the dark interior color`).toBe(
@@ -755,6 +834,7 @@ async function expectColorizedFractal(
     );
 
     const screenshotPath = testInfo.outputPath(screenshotName);
+
     await page.locator('#colorize-view').screenshot({ path: screenshotPath });
     await testInfo.attach(screenshotName, { path: screenshotPath, contentType: 'image/png' });
 }
@@ -832,12 +912,16 @@ test.describe('colorize pass: histogram coloring and edge shading (#63)', () => 
         // Range [42, 42] has a zero span: without the guard the normalization
         // would produce NaN colors instead of the palette at h = 0.
         const comparison = compareWithCpuReference(result, 64, 64);
+
         expect(comparison.mismatchCount, 'degenerate range colors diverge').toBe(0);
         const distinctColors = new Set<number>();
+
         for (let pixel = 0; pixel < 64 * 64; pixel += 1) {
             const [r, g, b, a] = rgbaBytesAt(result.colorPixels, pixel);
+
             distinctColors.add((r << 24) | (g << 16) | (b << 8) | a);
         }
+
         expect(distinctColors.size, 'uniform field should give one uniform color').toBe(1);
     });
 
@@ -854,8 +938,10 @@ test.describe('colorize pass: histogram coloring and edge shading (#63)', () => 
         );
 
         expect(result.glError, 'all-interior: unexpected GL error').toBe(0);
+
         for (let pixel = 0; pixel < 64 * 64; pixel += 1) {
             const [r, g, b] = rgbaBytesAt(result.colorPixels, pixel);
+
             expect(
                 Math.abs(r - INTERIOR_BYTES[0]) <= 1 &&
                     Math.abs(g - INTERIOR_BYTES[1]) <= 1 &&

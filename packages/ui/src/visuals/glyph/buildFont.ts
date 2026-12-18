@@ -53,6 +53,7 @@ function segments(d: string): [Pt, Pt][] {
     const out: [Pt, Pt][] = [];
     let start: Pt = { x: 0, y: 0 };
     let cur = start;
+
     const line = (to: Pt) => {
         out.push([cur, to]);
         cur = to;
@@ -62,6 +63,7 @@ function segments(d: string): [Pt, Pt][] {
         const cmd = match.groups?.['cmd'];
         const args = match.groups?.['args'] ?? '';
         const [x1 = 0, y1 = 0, x2 = 0, y2 = 0] = (args.match(/-?\d*\.?\d+/gu) ?? []).map(Number);
+
         if (cmd === 'M') {
             cur = toFont(x1, y1);
             start = cur;
@@ -74,9 +76,11 @@ function segments(d: string): [Pt, Pt][] {
             const a = cur;
             const c = toFont(x1, y1);
             const b = toFont(x2, y2);
+
             for (let i = 1; i <= 12; i++) {
                 const t = i / 12;
                 const m = 1 - t;
+
                 line({
                     x: m * m * a.x + 2 * m * t * c.x + t * t * b.x,
                     y: m * m * a.y + 2 * m * t * c.y + t * t * b.y,
@@ -84,6 +88,7 @@ function segments(d: string): [Pt, Pt][] {
             }
         }
     }
+
     return out;
 }
 
@@ -95,12 +100,15 @@ function segments(d: string): [Pt, Pt][] {
 function capsule(path: opentype.Path, a: Pt, b: Pt, r: number): void {
     const angle = Math.atan2(b.y - a.y, b.x - a.x);
     const pts: Pt[] = [];
+
     const cap = (c: Pt, from: number) => {
         for (let i = 0; i <= 8; i++) {
             const t = from + (Math.PI * i) / 8;
+
             pts.push({ x: c.x + r * Math.cos(t), y: c.y + r * Math.sin(t) });
         }
     };
+
     cap(b, angle - Math.PI / 2);
     cap(a, angle + Math.PI / 2);
 
@@ -120,12 +128,15 @@ function drawChar(char: string): opentype.Path {
         const rand = mulberry32(toSeed(`${SEED}:${char}:${String(attempt)}`));
         const { d } = buildGlyphPath(rand, 0, 0);
         const signature = [...new Set(d.split(/(?=M)/u))].toSorted().join('');
+
         if (seen.has(signature)) {
             continue;
         }
+
         seen.add(signature);
 
         const path = new opentype.Path();
+
         for (const [a, b] of segments(d)) {
             capsule(path, a, b, R);
         }
@@ -133,10 +144,13 @@ function drawChar(char: string): opentype.Path {
         if (WITH_DOTS && rand() > 0.72) {
             const dot = buildTwinkleDot(rand, 0, 0);
             const c = toFont(dot.cx, dot.cy);
+
             capsule(path, c, c, (dot.r / BOX) * U);
         }
+
         return path;
     }
+
     throw new Error(`Pas de glyphe unique pour "${char}"`);
 }
 
@@ -147,9 +161,11 @@ const glyphs = [empty('.notdef'), empty('space', 32)];
 
 for (const char of CHARS) {
     const codes = new Set<number>();
+
     for (const c of `${char}${char.toLowerCase()}${ACCENTS[char] ?? ''}`) {
         codes.add(c.codePointAt(0) ?? 0);
     }
+
     const [code = 0, ...others] = codes;
     const glyph = new opentype.Glyph({
         name: `uni${code.toString(16).padStart(4, '0')}`,
@@ -157,9 +173,11 @@ for (const char of CHARS) {
         advanceWidth: ADVANCE,
         path: drawChar(char),
     });
+
     for (const other of others) {
         glyph.addUnicode(other);
     }
+
     glyphs.push(glyph);
 }
 

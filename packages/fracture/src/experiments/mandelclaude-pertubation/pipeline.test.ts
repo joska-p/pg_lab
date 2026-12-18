@@ -89,6 +89,7 @@ describe('mandelclaude statistics passes: range and cdf resources (#62)', () => 
         ]);
 
         const passIds = FRACTAL_PIPELINE.passes.map((pass) => pass.id);
+
         expect(passIds).toEqual([
             'mandelbrot',
             'range-reset',
@@ -119,6 +120,7 @@ describe('mandelclaude colorize pass: final image (#63)', () => {
         // The final image needs the statistics of the current frame, and the
         // temporary debug views (#61, #62) are gone from the pipeline.
         const passIds = FRACTAL_PIPELINE.passes.map((pass) => pass.id);
+
         expect(passIds.indexOf('colorize')).toBeGreaterThan(passIds.indexOf('cdf'));
         expect(passIds.filter((id) => id.startsWith('debug'))).toEqual([]);
     });

@@ -11,6 +11,7 @@ describe('errorStore', () => {
     it('keeps every error of one action batch', () => {
         reportErrors([new Error('a'), new Error('b')]);
         const errors = getActionErrors();
+
         expect(errors).toHaveLength(2);
         expect(errors.map((error) => error.message)).toEqual(['a', 'b']);
     });
@@ -19,6 +20,7 @@ describe('errorStore', () => {
         reportErrors([new Error('a'), new Error('b')]);
         reportErrors([new Error('c')]);
         const errors = getActionErrors();
+
         expect(errors).toHaveLength(1);
         expect(defined(errors[0], 'first error').message).toBe('c');
     });
@@ -26,6 +28,7 @@ describe('errorStore', () => {
     it('an empty batch changes nothing', () => {
         reportErrors([new Error('a')]);
         const before = getActionErrors();
+
         reportErrors([]);
         expect(getActionErrors()).toBe(before);
     });
@@ -33,6 +36,7 @@ describe('errorStore', () => {
     it('reportError converts an unknown value to an Error', () => {
         reportError('texte');
         const errors = getActionErrors();
+
         expect(errors).toHaveLength(1);
         expect(defined(errors[0], 'first error').message).toBe('texte');
     });

@@ -15,12 +15,14 @@ import type { OpName } from '@repo/randomart-core/ops';
 export function withWeight(grammar: Grammar, name: OpName, weight: number): Grammar {
     const weights = { ...grammar.weights, [name]: Math.min(MAX_WEIGHT, Math.max(0, weight)) };
     const minDepth = maxFeasibleMinDepth({ ...grammar, weights }, grammar.minDepth);
+
     return createGrammar({ ...grammar, weights, minDepth });
 }
 
 export function withMinDepth(grammar: Grammar, minDepth: number): Grammar {
     const feasible = maxFeasibleMinDepth(grammar, minDepth);
     const maxDepth = Math.max(grammar.maxDepth, feasible);
+
     return createGrammar({
         ...grammar,
         minDepth: feasible,

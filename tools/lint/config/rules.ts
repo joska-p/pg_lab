@@ -2,9 +2,27 @@
 // Only list here: rules with options, JS-plugin rules, and opt-outs (with the why).
 import type { OxlintOverride } from 'vite-plus/lint';
 
+const blockStatements = ['block', 'if', 'for', 'while', 'do', 'switch', 'try', 'function', 'class'];
+
 export const configuredRules = {
     'local/no-type-barrel': 'error',
     'vite-plus/prefer-vite-plus-imports': 'error',
+
+    // ── Sauts de ligne automatiques (auto-fixables via vp check --fix) ──
+    '@stylistic/padding-line-between-statements': [
+        'error',
+        { blankLine: 'always', prev: '*', next: 'return' },
+        { blankLine: 'always', prev: ['const', 'let'], next: '*' },
+        { blankLine: 'any', prev: ['const', 'let'], next: ['const', 'let'] },
+        // Remplace 'block-like' sans déclencher le crash AST d'Oxlint :
+        { blankLine: 'always', prev: blockStatements, next: '*' },
+        { blankLine: 'always', prev: '*', next: blockStatements },
+        { blankLine: 'always', prev: '*', next: 'export' },
+        { blankLine: 'always', prev: 'export', next: '*' },
+        { blankLine: 'any', prev: 'export', next: 'export' },
+    ],
+    // Ligne vide entre les méthodes de classe (sauf sur une seule ligne)
+    '@stylistic/lines-between-class-members': ['error', 'always', { exceptAfterSingleLine: true }],
 
     'no-use-before-define': ['error', { functions: true, classes: true, variables: true }],
     'eslint/one-var': ['error', 'never'],

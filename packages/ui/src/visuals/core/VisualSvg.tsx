@@ -170,6 +170,7 @@ function getAnimProps(name?: string) {
     if (!name || !isAnimClass(name)) {
         return null;
     }
+
     return stylex.props(animationStyleMap[name]);
 }
 
@@ -204,6 +205,7 @@ export function VisualSvg({
         >
             {graphic.rects.map((rect, i) => {
                 const anim = getAnimProps(rect.className);
+
                 return (
                     <rect
                         key={`r-${i}`}
@@ -222,6 +224,7 @@ export function VisualSvg({
             })}
             {graphic.lines.map((line, i) => {
                 const anim = getAnimProps(line.className);
+
                 return (
                     <line
                         key={`l-${i}`}
@@ -239,6 +242,7 @@ export function VisualSvg({
             })}
             {graphic.ellipses.map((el, i) => {
                 const anim = getAnimProps(el.className);
+
                 return (
                     <ellipse
                         key={`e-${i}`}
@@ -263,6 +267,7 @@ export function VisualSvg({
             })}
             {graphic.paths.map((path, i) => {
                 const anim = getAnimProps(path.className);
+
                 return (
                     <path
                         key={`p-${i}`}
@@ -286,6 +291,7 @@ export function VisualSvg({
                     c.className === 'twinkle' && !c.style
                         ? { animationDelay: `${(i % 7) * 0.35}s` }
                         : c.style;
+
                 return (
                     <circle
                         key={`c-${i}`}

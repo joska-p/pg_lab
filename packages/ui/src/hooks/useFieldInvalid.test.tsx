@@ -42,6 +42,7 @@ describe('useFieldInvalid', () => {
 
         const errorId = 'field-1-error';
         const message = document.createElement('span');
+
         message.id = errorId;
         message.textContent = 'Ce champ est obligatoire.';
         document.body.append(message);
@@ -60,6 +61,7 @@ describe('useFieldInvalid', () => {
 
         const errorId = 'field-1-error';
         const message = document.createElement('span');
+
         message.id = errorId;
         message.textContent = 'Ce champ est obligatoire.';
         document.body.append(message);
@@ -125,6 +127,7 @@ describe('useFieldInvalid', () => {
 
         const errorId = 'field-1-error';
         const message = document.createElement('span');
+
         message.id = errorId;
         message.textContent = 'Ce champ est obligatoire.';
         document.body.append(message);

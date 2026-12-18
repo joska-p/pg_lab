@@ -26,16 +26,19 @@ function brandSeed(trimmed: string): Seed {
  */
 export function createSeed(value: string): Seed {
     const trimmed = value.trim();
+
     if (trimmed === '' || trimmed.length > MAX_SEED_LENGTH) {
         throw new RangeError(
             `Seed must be a non-empty string of at most ${MAX_SEED_LENGTH} characters, got "${value}"`,
         );
     }
+
     return brandSeed(trimmed);
 }
 
 /** Parses raw text into a seed, or `null` when it is empty or too long. */
 export function parseSeed(raw: string): Seed | null {
     const trimmed = raw.trim();
+
     return trimmed === '' || trimmed.length > MAX_SEED_LENGTH ? null : brandSeed(trimmed);
 }

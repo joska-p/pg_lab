@@ -30,6 +30,7 @@ export async function createPageWithDpr(browser: Browser, dpr: number): Promise<
         baseURL: GLAZE_DEV_SERVER_URL,
         deviceScaleFactor: dpr,
     });
+
     return context.newPage();
 }
 
@@ -62,9 +63,11 @@ export function readCanvasGeometry(
 ): Promise<CanvasGeometry | null> {
     return page.evaluate((selector) => {
         const canvas = document.querySelector(selector);
+
         if (!(canvas instanceof HTMLCanvasElement)) {
             return null;
         }
+
         return {
             bufferWidthPixels: canvas.width,
             bufferHeightPixels: canvas.height,
@@ -93,19 +96,26 @@ export function readCanvasPixelSummary(
                 requestAnimationFrame(() => {
                     const canvas = document.querySelector<HTMLCanvasElement>(selector);
                     const gl = canvas?.getContext('webgl2');
+
                     if (!canvas || !gl) {
                         reject(new Error(`No WebGL2 canvas matched "${selector}".`));
+
                         return;
                     }
+
                     if (gl.isContextLost()) {
                         reject(new Error('Cannot read pixels from a lost context.'));
+
                         return;
                     }
+
                     const width = gl.drawingBufferWidth;
                     const height = gl.drawingBufferHeight;
                     const pixels = new Uint8Array(width * height * 4);
+
                     gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
                     let litPixelCount = 0;
+
                     for (let offset = 0; offset < pixels.length; offset += 4) {
                         if (
                             pixels[offset] !== 0 ||
@@ -115,6 +125,7 @@ export function readCanvasPixelSummary(
                             litPixelCount += 1;
                         }
                     }
+
                     resolve({
                         hasLitPixels: litPixelCount > 0,
                         litPixelCount,
@@ -137,15 +148,20 @@ export function loseWebGlContext(page: Page, canvasSelector = 'canvas'): Promise
     return page.evaluate(
         ({ selector, extensionKey }) => {
             const canvas = document.querySelector<HTMLCanvasElement>(selector);
+
             if (!canvas) {
                 throw new Error(`No canvas matched "${selector}".`);
             }
+
             const extension = canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context');
+
             if (!extension) {
                 return false;
             }
+
             Reflect.set(canvas, extensionKey, extension);
             extension.loseContext();
+
             return true;
         },
         { selector: canvasSelector, extensionKey: LOSE_CONTEXT_EXTENSION_KEY },
@@ -156,9 +172,11 @@ export function loseWebGlContext(page: Page, canvasSelector = 'canvas'): Promise
 export function isContextLost(page: Page, canvasSelector = 'canvas'): Promise<boolean> {
     return page.evaluate((selector) => {
         const gl = document.querySelector<HTMLCanvasElement>(selector)?.getContext('webgl2');
+
         if (!gl) {
             throw new Error(`No WebGL2 canvas matched "${selector}".`);
         }
+
         return gl.isContextLost();
     }, canvasSelector);
 }
@@ -173,17 +191,21 @@ export async function restoreWebGlContext(page: Page, canvasSelector = 'canvas')
     await page.evaluate(
         ({ selector, extensionKey }) => {
             const canvas = document.querySelector<HTMLCanvasElement>(selector);
+
             if (!canvas) {
                 throw new Error('No canvas to restore.');
             }
+
             // Test boundary: the page holds the extension object captured before the loss.
             // oxlint-disable-next-line typescript/no-unsafe-type-assertion
             const extension = Reflect.get(canvas, extensionKey) as WEBGL_lose_context | undefined;
+
             if (!extension) {
                 throw new Error(
                     'No retained WEBGL_lose_context extension; lose the context first.',
                 );
             }
+
             extension.restoreContext();
         },
         { selector: canvasSelector, extensionKey: LOSE_CONTEXT_EXTENSION_KEY },
@@ -213,16 +235,21 @@ export async function pointerStroke(
     options: PointerStrokeOptions = {},
 ): Promise<void> {
     const first = points[0];
+
     if (!first) {
         throw new Error('pointerStroke requires at least one point.');
     }
+
     const button = options.button ?? 'left';
+
     await page.mouse.move(first.x, first.y);
     await page.mouse.down({ button });
     await options.onDown?.();
+
     for (const point of points.slice(1)) {
         await page.mouse.move(point.x, point.y);
     }
+
     await page.mouse.up({ button });
 }
 
@@ -235,9 +262,11 @@ export function hasCanvasPointerCapture(
     return page.evaluate(
         ({ selector, pointerId }) => {
             const canvas = document.querySelector<HTMLCanvasElement>(selector);
+
             if (!canvas) {
                 throw new Error(`No canvas matched "${selector}".`);
             }
+
             return canvas.hasPointerCapture(pointerId);
         },
         { selector: canvasSelector, pointerId },
@@ -257,9 +286,11 @@ export async function dispatchPointerEvent(
     await page.evaluate(
         ({ canvasSelector, type, pointer }) => {
             const canvas = document.querySelector<HTMLCanvasElement>(canvasSelector);
+
             if (!canvas) {
                 throw new Error(`No canvas matched "${canvasSelector}".`);
             }
+
             canvas.dispatchEvent(
                 new PointerEvent(type, {
                     pointerId: pointer.pointerId ?? 1,
@@ -279,8 +310,11 @@ export async function dispatchPointerEvent(
 /** Saves a compositor screenshot as dated visual evidence. */
 export async function captureScreenshot(page: Page, name: string): Promise<string> {
     const directory = join(import.meta.dirname, 'artifacts');
+
     mkdirSync(directory, { recursive: true });
     const path = join(directory, `${name}.png`);
+
     await page.screenshot({ path });
+
     return path;
 }

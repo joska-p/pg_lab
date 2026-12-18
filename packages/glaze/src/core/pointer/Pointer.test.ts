@@ -20,6 +20,7 @@ describe('Pointer', () => {
 
     it('retains the previous frame position until endFrame', () => {
         const pointer = new Pointer();
+
         pointer.move({ x: 1, y: 1 });
         pointer.endFrame();
         pointer.move({ x: 3, y: 4 });
@@ -34,6 +35,7 @@ describe('Pointer', () => {
     it('starts a stroke at the press position and releases idempotently', () => {
         const pointer = new Pointer();
         const listener = vi.fn<() => void>();
+
         pointer.subscribe(listener);
         pointer.move({ x: 8, y: 9 });
 
@@ -67,6 +69,7 @@ describe('Pointer', () => {
 
     it('clears presence on leave without clearing client history or pressed state', () => {
         const pointer = new Pointer();
+
         pointer.press({ x: 10, y: 20 });
         pointer.move({ x: 30, y: 40 });
 

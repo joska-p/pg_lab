@@ -13,31 +13,37 @@ import type { GlazeControllers } from './types.ts';
 
 function CaptureControllers({ onCapture }: { onCapture: (value: GlazeControllers) => void }) {
     onCapture(useGlazeControllers());
+
     return null;
 }
 
 function ViewProbe() {
     useView();
+
     return null;
 }
 
 function PointerProbe() {
     usePointer();
+
     return null;
 }
 
 function ClockProbe() {
     useClock();
+
     return null;
 }
 
 function ControllersProbe() {
     useGlazeControllers();
+
     return null;
 }
 
 function UniformsProbe() {
     const uniforms = useUniforms();
+
     return <output>{String(uniforms.get('uValue'))}</output>;
 }
 
@@ -54,6 +60,7 @@ describe('Glaze React hooks', () => {
             </GlazeProvider>,
         );
         const firstControllers = captured;
+
         expect(firstControllers?.view).toBeInstanceOf(View);
         expect(firstControllers?.pointer).toBeInstanceOf(Pointer);
         expect(firstControllers?.clock).toBeInstanceOf(Clock);
@@ -106,6 +113,7 @@ describe('Glaze React hooks', () => {
             </GlazeProvider>,
         );
         const defaultView = captured?.view;
+
         defaultView?.zoomAt(2, { x: 0, y: 0 });
 
         rerender(

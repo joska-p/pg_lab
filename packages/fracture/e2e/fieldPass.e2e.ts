@@ -69,6 +69,7 @@ interface FieldRenderResult {
  */
 function renderFieldInBrowser(args: FieldRenderArgs): FieldRenderResult {
     const canvas = document.createElement('canvas');
+
     canvas.id = 'field-debug';
     canvas.width = args.targetWidth;
     canvas.height = args.targetHeight;
@@ -77,26 +78,34 @@ function renderFieldInBrowser(args: FieldRenderArgs): FieldRenderResult {
     document.body.style.margin = '0';
     document.body.append(canvas);
     const context = canvas.getContext('webgl2', { preserveDrawingBuffer: true });
+
     if (context === null) {
         throw new Error('WebGL2 is unavailable in the browser harness.');
     }
+
     const gl: WebGL2RenderingContext = context;
+
     if (gl.getExtension('EXT_color_buffer_float') === null) {
         throw new Error('EXT_color_buffer_float is unavailable; cannot render to RGBA32F.');
     }
 
     function compileShader(type: number, source: string): WebGLShader {
         const shader = gl.createShader(type);
+
         if (shader === null) {
             throw new Error('createShader failed.');
         }
+
         gl.shaderSource(shader, source);
         gl.compileShader(shader);
+
         if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
             const log = gl.getShaderInfoLog(shader);
+
             gl.deleteShader(shader);
             throw new Error(`Shader compilation failed: ${log}`);
         }
+
         return shader;
     }
 
@@ -108,23 +117,30 @@ function renderFieldInBrowser(args: FieldRenderArgs): FieldRenderResult {
 
     function buildProgram(fragment: WebGLShader): WebGLProgram {
         const program = gl.createProgram();
+
         if (program === null) {
             throw new Error('createProgram failed.');
         }
+
         gl.attachShader(program, vertexShader);
         gl.attachShader(program, fragment);
         gl.linkProgram(program);
+
         if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
             const log = gl.getProgramInfoLog(program);
+
             throw new Error(`Program linking failed: ${log}`);
         }
+
         return program;
     }
+
     const fieldProgram = buildProgram(fragmentShader);
     const debugProgram = buildProgram(debugFragmentShader);
 
     const vertexArray = gl.createVertexArray();
     const vertexBuffer = gl.createBuffer();
+
     gl.bindVertexArray(vertexArray);
     gl.bindBuffer(gl.ARRAY_BUFFER, vertexBuffer);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
@@ -132,6 +148,7 @@ function renderFieldInBrowser(args: FieldRenderArgs): FieldRenderResult {
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
 
     const orbitTexture = gl.createTexture();
+
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, orbitTexture);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
@@ -151,6 +168,7 @@ function renderFieldInBrowser(args: FieldRenderArgs): FieldRenderResult {
     );
 
     const fieldTexture = gl.createTexture();
+
     gl.bindTexture(gl.TEXTURE_2D, fieldTexture);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
@@ -168,34 +186,44 @@ function renderFieldInBrowser(args: FieldRenderArgs): FieldRenderResult {
         null,
     );
     const framebuffer = gl.createFramebuffer();
+
     gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, fieldTexture, 0);
+
     if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) {
         throw new Error('RGBA32F framebuffer is incomplete.');
     }
+
     gl.viewport(0, 0, args.targetWidth, args.targetHeight);
     gl.useProgram(fieldProgram);
 
     function setSampler(program: WebGLProgram, name: string, unit: number): void {
         const location = gl.getUniformLocation(program, name);
+
         if (location !== null) {
             gl.uniform1i(location, unit);
         }
     }
+
     function setVec2(program: WebGLProgram, name: string, x: number, y: number): void {
         const location = gl.getUniformLocation(program, name);
+
         if (location !== null) {
             gl.uniform2f(location, x, y);
         }
     }
+
     function setFloat(program: WebGLProgram, name: string, value: number): void {
         const location = gl.getUniformLocation(program, name);
+
         if (location !== null) {
             gl.uniform1f(location, value);
         }
     }
+
     function setInt(program: WebGLProgram, name: string, value: number): void {
         const location = gl.getUniformLocation(program, name);
+
         if (location !== null) {
             gl.uniform1i(location, value);
         }
@@ -215,6 +243,7 @@ function renderFieldInBrowser(args: FieldRenderArgs): FieldRenderResult {
     gl.bindTexture(gl.TEXTURE_2D, orbitTexture);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     const fieldPixels = new Float32Array(args.targetWidth * args.targetHeight * 4);
+
     gl.readPixels(0, 0, args.targetWidth, args.targetHeight, gl.RGBA, gl.FLOAT, fieldPixels);
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -225,6 +254,7 @@ function renderFieldInBrowser(args: FieldRenderArgs): FieldRenderResult {
     gl.bindTexture(gl.TEXTURE_2D, fieldTexture);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     const debugBytes = new Uint8Array(args.targetWidth * args.targetHeight * 4);
+
     gl.readPixels(0, 0, args.targetWidth, args.targetHeight, gl.RGBA, gl.UNSIGNED_BYTE, debugBytes);
 
     const glError = gl.getError();
@@ -244,6 +274,7 @@ function renderFieldInBrowser(args: FieldRenderArgs): FieldRenderResult {
     gl.deleteShader(vertexShader);
     gl.deleteShader(fragmentShader);
     gl.deleteShader(debugFragmentShader);
+
     return result;
 }
 
@@ -286,26 +317,33 @@ function computeFieldStats(pixels: readonly number[]): FieldStats {
         const count = pixels[4 * pixel];
         const distancePx = pixels[4 * pixel + 1];
         const alpha = pixels[4 * pixel + 3];
+
         if (count === undefined || distancePx === undefined || alpha === undefined) {
             continue;
         }
+
         if (!Number.isFinite(count) || !Number.isFinite(distancePx)) {
             nonFiniteCount += 1;
         }
+
         if (alpha === 1) {
             unitAlphaCount += 1;
         }
+
         if (count < 0) {
             interiorCount += 1;
+
             if (count === -1) {
                 sentinelCount += 1;
             }
+
             if (distancePx === 0) {
                 interiorDistanceZeroCount += 1;
             }
         } else {
             maxCount = Math.max(maxCount, count);
             maxDistancePx = Math.max(maxDistancePx, distancePx);
+
             if (Math.abs(count - Math.round(count)) > 1e-4) {
                 hasFractionalCount = true;
             }
@@ -326,10 +364,13 @@ function computeFieldStats(pixels: readonly number[]): FieldStats {
 
 function computeInteriorMask(pixels: readonly number[]): boolean[] {
     const mask: boolean[] = [];
+
     for (let pixel = 0; pixel * 4 < pixels.length; pixel += 1) {
         const count = pixels[4 * pixel];
+
         mask.push(count !== undefined && count < 0);
     }
+
     return mask;
 }
 
@@ -337,12 +378,15 @@ function maskAgreement(leftMask: readonly boolean[], rightMask: readonly boolean
     if (leftMask.length !== rightMask.length) {
         throw new Error(`Mask lengths differ: ${leftMask.length} vs ${rightMask.length} texels.`);
     }
+
     let same = 0;
+
     for (const [index, value] of leftMask.entries()) {
         if (value === rightMask[index]) {
             same += 1;
         }
     }
+
     return same / leftMask.length;
 }
 
@@ -354,6 +398,7 @@ function fractionTrue(mask: readonly boolean[]): number {
 function computeCpuInteriorMask(width: number, height: number): boolean[] {
     const halfScale = Math.min(width, height) / 2;
     const mask: boolean[] = [];
+
     for (let y = 0; y < height; y += 1) {
         for (let x = 0; x < width; x += 1) {
             const sceneX = (x + 0.5 - width / 2) / halfScale;
@@ -363,19 +408,24 @@ function computeCpuInteriorMask(width: number, height: number): boolean[] {
             let zx = 0;
             let zy = 0;
             let escaped = false;
+
             for (let iteration = 0; iteration < 5000; iteration += 1) {
                 const nextX = zx * zx - zy * zy + cx;
                 const nextY = 2 * zx * zy + cy;
+
                 zx = nextX;
                 zy = nextY;
+
                 if (zx * zx + zy * zy > 4) {
                     escaped = true;
                     break;
                 }
             }
+
             mask.push(!escaped);
         }
     }
+
     return mask;
 }
 
@@ -420,6 +470,7 @@ test.describe('field pass: RGBA32F count and distance (#61)', () => {
         const mask = computeInteriorMask(result.fieldPixels);
         const cpuMask = computeCpuInteriorMask(size, size);
         const agreementCpu = maskAgreement(mask, cpuMask);
+
         console.log(
             `[#61 field] size=${size} maxIterations=${MAX_ITERATIONS} ` +
                 `interior=${(stats.interiorCount / (size * size)).toFixed(4)} ` +
@@ -429,6 +480,7 @@ test.describe('field pass: RGBA32F count and distance (#61)', () => {
         );
 
         const interiorFraction = fractionTrue(mask);
+
         expect(interiorFraction, 'degenerate interior fraction').toBeGreaterThan(0.05);
         expect(interiorFraction, 'degenerate interior fraction').toBeLessThan(0.95);
         // Every interior pixel carries the exact -1 sentinel (a clamped byte
@@ -461,12 +513,14 @@ test.describe('field pass: RGBA32F count and distance (#61)', () => {
         expect(result.glError, 'field render: unexpected GL error').toBe(0);
         const mask = computeInteriorMask(result.fieldPixels);
         const agreementCpu = maskAgreement(mask, computeCpuInteriorMask(width, height));
+
         console.log(
             `[#61 target] ${width}x${height} vs canvas decoy 800x600 agreementCpu=${agreementCpu.toFixed(4)}`,
         );
 
         expect(mask).toHaveLength(width * height);
         const interiorFraction = fractionTrue(mask);
+
         expect(interiorFraction, 'degenerate interior fraction').toBeGreaterThan(0.05);
         expect(interiorFraction, 'degenerate interior fraction').toBeLessThan(0.95);
         // With the canvas decoy driving the projection the mask would be
@@ -492,20 +546,25 @@ test.describe('field pass: RGBA32F count and distance (#61)', () => {
 
         const distinctColors = new Set<number>();
         let darkInteriorCount = 0;
+
         for (let pixel = 0; pixel < size * size; pixel += 1) {
             const r = result.debugPixels[4 * pixel];
             const g = result.debugPixels[4 * pixel + 1];
             const b = result.debugPixels[4 * pixel + 2];
             const a = result.debugPixels[4 * pixel + 3];
+
             if (r === undefined || g === undefined || b === undefined || a === undefined) {
                 continue;
             }
+
             distinctColors.add((r << 24) | (g << 16) | (b << 8) | a);
+
             // The debug interior colour vec4(0.02, 0.03, 0.10, 1.0) as bytes.
             if (Math.abs(r - 5) <= 1 && Math.abs(g - 8) <= 1 && Math.abs(b - 26) <= 1) {
                 darkInteriorCount += 1;
             }
         }
+
         console.log(
             `[#61 debug] size=${size} distinctColors=${distinctColors.size} ` +
                 `darkInterior=${(darkInteriorCount / (size * size)).toFixed(4)}`,
@@ -513,10 +572,12 @@ test.describe('field pass: RGBA32F count and distance (#61)', () => {
 
         expect(distinctColors.size, 'debug view is uniform').toBeGreaterThan(20);
         const darkFraction = darkInteriorCount / (size * size);
+
         expect(darkFraction, 'debug interior degenerate').toBeGreaterThan(0.05);
         expect(darkFraction, 'debug interior degenerate').toBeLessThan(0.95);
 
         const screenshotPath = testInfo.outputPath('debug-field.png');
+
         await page.locator('#field-debug').screenshot({ path: screenshotPath });
         await testInfo.attach('debug-field', { path: screenshotPath, contentType: 'image/png' });
     });

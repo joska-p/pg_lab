@@ -20,18 +20,24 @@ const XRAY_LUT_GAMMA = 0.72;
 
 function buildLut(): Uint8Array {
     const lut = new Uint8Array(256 * 3);
+
     for (let i = 0; i < 256; i++) {
         const v = (i / 255) ** XRAY_LUT_GAMMA;
+
         for (let s = 0; s < STOPS.length - 1; s++) {
             const stop0 = STOPS[s];
             const stop1 = STOPS[s + 1];
+
             if (!stop0 || !stop1) {
                 break;
             }
+
             const [t0, c0] = stop0;
             const [t1, c1] = stop1;
+
             if (v <= t1) {
                 const t = (v - t0) / (t1 - t0);
+
                 lut[i * 3] = Math.round(c0[0] + t * (c1[0] - c0[0]));
                 lut[i * 3 + 1] = Math.round(c0[1] + t * (c1[1] - c0[1]));
                 lut[i * 3 + 2] = Math.round(c0[2] + t * (c1[2] - c0[2]));
@@ -39,6 +45,7 @@ function buildLut(): Uint8Array {
             }
         }
     }
+
     return lut;
 }
 

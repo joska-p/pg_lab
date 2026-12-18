@@ -11,6 +11,7 @@ interface VignetteMath<V, S> {
 function computeVignetteDistance<V, S>(uv: V, resolution: V, math: VignetteMath<V, S>): S {
     const centered = math.subtract(uv, 0.5);
     const scaled = math.multiply(centered, resolution);
+
     return math.length(math.divide(scaled, math.minComponents(resolution)));
 }
 

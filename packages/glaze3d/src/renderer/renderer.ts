@@ -65,16 +65,21 @@ void main() {
 
 function compileShader(gl: WebGL2RenderingContext, type: number, source: string): WebGLShader {
     const shader = gl.createShader(type);
+
     if (shader === null) {
         throw new Error('glaze3d: unable to create shader');
     }
+
     gl.shaderSource(shader, source);
     gl.compileShader(shader);
+
     if (gl.getShaderParameter(shader, gl.COMPILE_STATUS) !== true) {
         const log = gl.getShaderInfoLog(shader);
+
         gl.deleteShader(shader);
         throw new Error(`glaze3d: shader compile failed: ${log ?? 'unknown error'}`);
     }
+
     return shader;
 }
 
@@ -85,23 +90,30 @@ function createProgram(
 ): WebGLProgram {
     const vertex = compileShader(gl, gl.VERTEX_SHADER, vertexSource);
     let fragment: WebGLShader | null = null;
+
     try {
         fragment = compileShader(gl, gl.FRAGMENT_SHADER, fragmentSource);
         const program = gl.createProgram();
+
         if (program === null) {
             throw new Error('glaze3d: unable to create program');
         }
+
         gl.attachShader(program, vertex);
         gl.attachShader(program, fragment);
         gl.linkProgram(program);
+
         if (gl.getProgramParameter(program, gl.LINK_STATUS) !== true) {
             const log = gl.getProgramInfoLog(program);
+
             gl.deleteProgram(program);
             throw new Error(`glaze3d: program link failed: ${log ?? 'unknown error'}`);
         }
+
         return program;
     } finally {
         gl.deleteShader(vertex);
+
         if (fragment !== null) {
             gl.deleteShader(fragment);
         }
@@ -164,9 +176,11 @@ export class Renderer {
             alpha: options.alpha ?? true,
             antialias: options.antialias ?? false,
         });
+
         if (gl === null) {
             throw new Error('glaze3d: WebGL2 not available');
         }
+
         this.gl = gl;
         gl.enable(gl.DEPTH_TEST);
 
@@ -200,10 +214,12 @@ export class Renderer {
         scene.updateMatrixWorld();
         camera.updateMatrixWorld();
         const gl = this.gl;
+
         gl.clearColor(this.clearColor[0], this.clearColor[1], this.clearColor[2], this.clearAlpha);
         gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
         const { meshes, ambient, directional } = this.collect(scene, camera);
+
         if (meshes.length === 0) {
             return;
         }
@@ -219,9 +235,11 @@ export class Renderer {
         for (const mesh of meshes) {
             const geometry = mesh.geometry;
             const material = mesh.material;
+
             if (geometry === null || material === null) {
                 continue;
             }
+
             if (material instanceof ShaderMaterial) {
                 this.drawCustom(geometry, material, mesh, view, projection);
             } else if (material instanceof PhongMaterial) {
@@ -251,6 +269,7 @@ export class Renderer {
         const ambient: AmbientLight[] = [];
         const directional: DirectionalLight[] = [];
         const seenLights = new Set<Object3D>();
+
         const visit = (object: Object3D): void => {
             if (object instanceof Mesh) {
                 meshes.push(object);
@@ -261,28 +280,35 @@ export class Renderer {
                 seenLights.add(object);
                 directional.push(object);
             }
+
             for (const child of object.children) {
                 visit(child);
             }
         };
+
         visit(scene);
+
         // Lights attached to the camera live under the camera node. The demo
         // adds the camera to the scene so they are found above; when the camera
         // is kept out of the scene they are still headlamps and must apply.
         if (!this.isDescendant(camera, scene)) {
             visit(camera);
         }
+
         return { meshes, ambient, directional };
     }
 
     private isDescendant(node: Object3D, root: Object3D): boolean {
         let current: Object3D | null = node;
+
         while (current !== null) {
             if (current === root) {
                 return true;
             }
+
             current = current.parent;
         }
+
         return false;
     }
 
@@ -299,11 +325,13 @@ export class Renderer {
         let ar = 0;
         let ag = 0;
         let ab = 0;
+
         for (const light of ambient) {
             ar += light.color[0] * light.intensity;
             ag += light.color[1] * light.intensity;
             ab += light.color[2] * light.intensity;
         }
+
         const viewElements = view.elements;
         // Tableaux pré-alloués à la taille fixe du budget de lumières (pattern 2 :
         // la taille est connue à la compilation, pas de helper nécessaire à la
@@ -320,11 +348,14 @@ export class Renderer {
             [0, 1, 0],
             [0, 1, 0],
         ];
+
         for (let i = 0; i < MAX_DIRECTIONAL_LIGHTS; i++) {
             const light = directional[i];
+
             if (light === undefined) {
                 continue;
             }
+
             dirColors[i] = [
                 light.color[0] * light.intensity,
                 light.color[1] * light.intensity,
@@ -355,8 +386,10 @@ export class Renderer {
                 getOrThrow(viewElements, 6) * dy +
                 getOrThrow(viewElements, 10) * dz;
             const viewLength = Math.hypot(vx, vy, vz) || 1;
+
             dirDirections[i] = [vx / viewLength, vy / viewLength, vz / viewLength];
         }
+
         return { ambientColor: [ar, ag, ab], dirColors, dirDirections };
     }
 
@@ -373,6 +406,7 @@ export class Renderer {
             gl.getUniformLocation(program, 'uDirDirections[2]'),
             gl.getUniformLocation(program, 'uDirDirections[3]'),
         ];
+
         return {
             projectionMatrix: gl.getUniformLocation(program, 'uProjectionMatrix'),
             modelViewMatrix: gl.getUniformLocation(program, 'uModelViewMatrix'),
@@ -388,18 +422,22 @@ export class Renderer {
 
     private buffersFor(geometry: Geometry, program: WebGLProgram): GeometryBuffers {
         const cached = this.geometryCache.get(geometry);
+
         if (cached !== undefined) {
             return cached;
         }
+
         const gl = this.gl;
         const { positions, normals, indices } = geometry.data;
 
         const positionBuffer = gl.createBuffer();
         const normalBuffer = gl.createBuffer();
         const indexBuffer = gl.createBuffer();
+
         if (positionBuffer === null || normalBuffer === null || indexBuffer === null) {
             throw new Error('glaze3d: unable to create geometry buffers');
         }
+
         gl.bindBuffer(gl.ARRAY_BUFFER, positionBuffer);
         gl.bufferData(gl.ARRAY_BUFFER, positions, gl.STATIC_DRAW);
         gl.bindBuffer(gl.ARRAY_BUFFER, normalBuffer);
@@ -411,17 +449,21 @@ export class Renderer {
             indices instanceof Uint32Array || indices instanceof Uint16Array
                 ? indices
                 : new Uint16Array(indices);
+
         gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indexBuffer);
         gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, typedIndices, gl.STATIC_DRAW);
         gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, null);
 
         const vao = gl.createVertexArray();
+
         gl.bindVertexArray(vao);
         const positionLocation = gl.getAttribLocation(program, 'position');
+
         gl.bindBuffer(gl.ARRAY_BUFFER, positionBuffer);
         gl.enableVertexAttribArray(positionLocation);
         gl.vertexAttribPointer(positionLocation, 3, gl.FLOAT, false, 0, 0);
         const normalLocation = gl.getAttribLocation(program, 'normal');
+
         gl.bindBuffer(gl.ARRAY_BUFFER, normalBuffer);
         gl.enableVertexAttribArray(normalLocation);
         gl.vertexAttribPointer(normalLocation, 3, gl.FLOAT, false, 0, 0);
@@ -431,7 +473,9 @@ export class Renderer {
         gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, null);
 
         const buffers: GeometryBuffers = { vao, indexCount: indices.length, indexType };
+
         this.geometryCache.set(geometry, buffers);
+
         return buffers;
     }
 
@@ -447,6 +491,7 @@ export class Renderer {
     ): void {
         const gl = this.gl;
         const buffers = this.buffersFor(geometry, this.phongProgram);
+
         this.tmpModelView.multiplyMatrices(view, mesh.matrixWorld);
         // Normal matrix = transpose(inverse(upper 3x3 of modelView)).
         this.tmpNormalSource.copy(this.tmpModelView).invert();
@@ -486,9 +531,11 @@ export class Renderer {
             ambientColor[1],
             ambientColor[2],
         );
+
         for (let i = 0; i < MAX_DIRECTIONAL_LIGHTS; i++) {
             const color = getOrThrow(dirColors, i);
             const direction = getOrThrow(dirDirections, i);
+
             gl.uniform3f(getOrThrow(this.phongUniforms.dirColors, i), color[0], color[1], color[2]);
             gl.uniform3f(
                 getOrThrow(this.phongUniforms.dirDirections, i),
@@ -497,6 +544,7 @@ export class Renderer {
                 direction[2],
             );
         }
+
         gl.bindVertexArray(buffers.vao);
         gl.drawElements(gl.TRIANGLES, buffers.indexCount, buffers.indexType, 0);
         gl.bindVertexArray(null);
@@ -512,6 +560,7 @@ export class Renderer {
         const gl = this.gl;
         let program = this.customPrograms.get(material);
         let uniforms = this.customUniforms.get(material);
+
         if (program === undefined) {
             program = createProgram(gl, material.vertexSource, material.fragmentSource);
             uniforms = {
@@ -522,7 +571,9 @@ export class Renderer {
             this.customPrograms.set(material, program);
             this.customUniforms.set(material, uniforms);
         }
+
         const buffers = this.buffersFor(geometry, program);
+
         this.tmpModelView.multiplyMatrices(view, mesh.matrixWorld);
         this.tmpNormalSource.copy(this.tmpModelView).invert();
         const inv = this.tmpNormalSource.elements;
@@ -537,6 +588,7 @@ export class Renderer {
             getOrThrow(inv, 6),
             getOrThrow(inv, 10),
         ]);
+
         gl.useProgram(program);
         gl.uniformMatrix4fv(uniforms?.projectionMatrix ?? null, false, projection.elements);
         gl.uniformMatrix4fv(uniforms?.modelViewMatrix ?? null, false, this.tmpModelView.elements);
@@ -549,6 +601,7 @@ export class Renderer {
     private applySize(): void {
         const bufferWidth = Math.max(1, Math.floor(this.width * this.pixelRatio));
         const bufferHeight = Math.max(1, Math.floor(this.height * this.pixelRatio));
+
         this.canvas.width = bufferWidth;
         this.canvas.height = bufferHeight;
         this.gl.viewport(0, 0, bufferWidth, bufferHeight);

@@ -38,6 +38,7 @@ export function Experiment({ selector }: ExperimentProps) {
                 uDeformFreq,
             }),
     );
+
     useEffect(() => {
         uniforms.set('uRadius', uRadius);
         uniforms.set('uAmbiant', uAmbiant);

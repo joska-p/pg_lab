@@ -5,13 +5,16 @@ import type { OpName, Point } from './ops';
 
 const POINT: Point = { x: 0, y: 0, phase: 0 };
 const SMOOTH_NAMES = ['smin', 'smax'] as const;
+
 type SmoothName = (typeof SMOOTH_NAMES)[number];
 
 function pointwise(name: OpName) {
     const def = getOp(name);
+
     if (def.kind === 'warp') {
         throw new Error(`${name} is not a pointwise operator`);
     }
+
     return def;
 }
 
@@ -33,9 +36,11 @@ describe('ops', () => {
     it('every operator of arity with more than 0 operands throws on missing operands', () => {
         for (const name of OP_NAMES) {
             const def = getOp(name);
+
             if (def.arity === 0) {
                 continue;
             }
+
             const args = { inputs: [] as readonly string[], params: {}, point: 'v_p' };
             let thrown: unknown;
 
@@ -65,6 +70,7 @@ describe('smooth min/max', () => {
                 for (const b of SAMPLES) {
                     const smin = evalSmooth('smin', a, b, k);
                     const smax = evalSmooth('smax', a, b, k);
+
                     expect(smin, `smin(${a},${b},${k})`).toBeLessThanOrEqual(
                         Math.min(a, b) + 1e-12,
                     );
@@ -82,6 +88,7 @@ describe('smooth min/max', () => {
                 for (const b of SAMPLES) {
                     for (const name of SMOOTH_NAMES) {
                         const value = evalSmooth(name, a, b, k);
+
                         expect(Number.isFinite(value), `${name}(${a},${b},${k})`).toBe(true);
                         expect(value).toBeGreaterThanOrEqual(-1);
                         expect(value).toBeLessThanOrEqual(1);

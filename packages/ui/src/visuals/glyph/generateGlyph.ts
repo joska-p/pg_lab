@@ -88,6 +88,7 @@ export const RUNE_COUNT = RUNES.length; // 10
 export function runeStrokes(ox: number, oy: number, u: number, idx: number): string {
     const toPoint: ToPoint = (x, y) => `${f(ox + x * u)},${f(oy + y * u)}`;
     const rune = RUNES[idx] ?? SQUARE_RUNE;
+
     return rune(toPoint);
 }
 
@@ -196,5 +197,6 @@ export function buildGlyph(rand: () => number): CardGraphic {
 /** Point d'entrée : génère un glyphe reproductible à partir d'une graine (nombre ou texte). */
 export function generateGlyph(seedInput: number | string = 42): CardGraphic {
     const rand = mulberry32(toSeed(seedInput));
+
     return buildGlyph(rand);
 }

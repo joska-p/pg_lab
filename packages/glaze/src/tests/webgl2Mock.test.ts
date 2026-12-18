@@ -12,12 +12,14 @@ afterEach(() => {
 
 function createTarget(): { canvas: HTMLCanvasElement; pointer: PointerSimulation } {
     const pointer = installCanvas(createMockWebGl2().gl).pointer;
+
     return { canvas: document.createElement('canvas'), pointer };
 }
 
 describe('mock WebGL2 fault injection', () => {
     it('throws a one-shot fault at the next named GL call and records the attempt', () => {
         const mock = createMockWebGl2();
+
         mock.faults.onNextCall('texImage2D');
 
         expect(() => mock.gl.texImage2D(0, 0, 0, 1, 1, 0, 0, 0, null)).toThrow(/Injected fault/u);
@@ -30,6 +32,7 @@ describe('mock WebGL2 fault injection', () => {
 
     it('throws a persistent fault at every call until cleared', () => {
         const mock = createMockWebGl2();
+
         mock.faults.onEveryCall('drawArrays', new Error('draw blew up'));
 
         expect(() => mock.gl.drawArrays(0, 0, 0)).toThrow('draw blew up');
@@ -42,6 +45,7 @@ describe('mock WebGL2 fault injection', () => {
 
     it('records every GL invocation with its arguments', () => {
         const mock = createMockWebGl2();
+
         mock.gl.useProgram({ id: 1 });
         mock.gl.viewport(0, 0, 10, 20);
 
@@ -73,6 +77,7 @@ describe('mock animation frame control', () => {
 
     it('throws a fault when a frame request is injected', () => {
         const frames = installAnimationFrames();
+
         frames.faults.onNextCall('requestAnimationFrame');
 
         expect(() => requestAnimationFrame(() => {})).toThrow(/Injected fault/u);
@@ -82,6 +87,7 @@ describe('mock animation frame control', () => {
     it('throws a fault at the next delivered callback instead of running it', () => {
         const frames = installAnimationFrames();
         const callback = vi.fn<FrameRequestCallback>(() => {});
+
         requestAnimationFrame(callback);
         frames.faults.onNextCall('requestAnimationFrame.callback');
 
@@ -115,6 +121,7 @@ describe('mock canvas environment', () => {
 
     it('throws a fault at ResizeObserver construction when injected', () => {
         const harness = installCanvas(createMockWebGl2().gl);
+
         harness.faults.onNextCall('ResizeObserver');
 
         expect(() => new ResizeObserver(() => {})).toThrow(/Injected fault/u);
@@ -122,6 +129,7 @@ describe('mock canvas environment', () => {
 
     it('throws a fault at observe when injected', () => {
         const harness = installCanvas(createMockWebGl2().gl);
+
         harness.faults.onNextCall('ResizeObserver.observe');
         const observer = new ResizeObserver(() => {});
 
@@ -132,6 +140,7 @@ describe('mock canvas environment', () => {
         const harness = installCanvas(createMockWebGl2().gl);
         const callback = vi.fn<ResizeObserverCallback>(() => {});
         const observer = new ResizeObserver(callback);
+
         observer.observe(document.createElement('canvas'));
         harness.faults.onNextCall('ResizeObserver.callback');
 
@@ -147,6 +156,7 @@ describe('mock canvas environment', () => {
         const deliveries: number[] = [];
         const observer = new ResizeObserver(() => deliveries.push(1));
         const [harnessObserver] = harness.observers;
+
         expect(harnessObserver?.isObserved()).toBe(false);
 
         observer.observe(document.createElement('canvas'));
@@ -169,6 +179,7 @@ describe('mock canvas environment', () => {
         const deliveries: number[] = [];
         const observer = new ResizeObserver(() => deliveries.push(1));
         const canvas = document.createElement('canvas');
+
         observer.observe(canvas);
         const [harnessObserver] = harness.observers;
 
@@ -189,6 +200,7 @@ describe('mock canvas environment', () => {
 describe('mock pointer simulation', () => {
     it('dispatches pointer events with active-pointer defaults', () => {
         const { canvas, pointer } = createTarget();
+
         canvas.addEventListener('pointerdown', (event) => {
             expect(event.pointerId).toBe(1);
             expect(event.button).toBe(0);
@@ -198,12 +210,14 @@ describe('mock pointer simulation', () => {
         });
 
         const dispatched = pointer.press(canvas, { clientX: 10, clientY: 20 });
+
         expect(dispatched.type).toBe('pointerdown');
     });
 
     it('dispatches the full pointer vocabulary', () => {
         const { canvas, pointer } = createTarget();
         const types: string[] = [];
+
         for (const type of [
             'pointermove',
             'pointerup',
@@ -231,6 +245,7 @@ describe('mock pointer simulation', () => {
 
     it('forces button -1 on pointercancel', () => {
         const { canvas, pointer } = createTarget();
+
         canvas.addEventListener('pointercancel', (event) => {
             expect(event.button).toBe(-1);
         });
@@ -240,12 +255,14 @@ describe('mock pointer simulation', () => {
 
     it('dispatches cancelable wheel events', () => {
         const { canvas, pointer } = createTarget();
+
         canvas.addEventListener('wheel', (event) => {
             expect(event.deltaY).toBe(-100);
             expect(event.cancelable).toBe(true);
         });
 
         const dispatched = pointer.wheel(canvas, { deltaY: -100 });
+
         expect(dispatched.defaultPrevented).toBe(false);
     });
 
@@ -262,9 +279,11 @@ describe('mock pointer simulation', () => {
 
     it('drops capture when a lostpointercapture is simulated', () => {
         const { canvas } = createTarget();
+
         canvas.setPointerCapture(1);
 
         const pointer = installCanvas(createMockWebGl2().gl).pointer;
+
         pointer.loseCapture(canvas, 1);
 
         expect(canvas.hasPointerCapture(1)).toBe(false);

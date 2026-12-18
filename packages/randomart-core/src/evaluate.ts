@@ -12,15 +12,18 @@ export interface Rgb {
 
 function evaluateNode(node: Node, point: Point): number {
     const op = getOp(node.op);
+
     if (op.kind === 'warp') {
         const [dxNode, dyNode, bodyNode] = warpOperands(node);
         const dx = evaluateNode(dxNode, point);
         const dy = evaluateNode(dyNode, point);
+
         return evaluateNode(
             bodyNode,
             op.evalPoint({ inputs: [dx, dy], params: node.params, point }),
         );
     }
+
     return op.eval({
         inputs: node.inputs.map((child) => evaluateNode(child, point)),
         params: node.params,

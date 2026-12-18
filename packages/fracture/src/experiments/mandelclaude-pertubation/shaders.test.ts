@@ -95,6 +95,7 @@ describe('mandelclaude statistics passes: full-field reduction and degenerate ra
 
 describe('perturbation fragment shaders: GLSL compilation (E3)', () => {
     const glslang = 'glslangValidator';
+
     const checkAvailable = () => {
         try {
             return spawnSync(glslang, ['--version'], { encoding: 'utf8' }).status === 0;
@@ -109,6 +110,7 @@ describe('perturbation fragment shaders: GLSL compilation (E3)', () => {
                 'glslangValidator is unavailable in CI. Install glslang-tools in the workflow so E3 suites run.',
             );
         }
+
         return;
     }
 
@@ -117,6 +119,7 @@ describe('perturbation fragment shaders: GLSL compilation (E3)', () => {
         ...STATISTICS_FRAGMENT_SHADERS,
         colorize: COLORIZE_FRAGMENT_SHADER,
     };
+
     for (const [stage, shaders] of [
         ['frag', fragmentShaders],
         ['vert', STATISTICS_VERTEX_SHADERS],
@@ -133,6 +136,7 @@ describe('perturbation fragment shaders: GLSL compilation (E3)', () => {
                     console.error(source);
                     console.error(result.stdout + result.stderr);
                 }
+
                 expect(result.status).toBe(0);
             });
         }

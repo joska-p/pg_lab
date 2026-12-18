@@ -14,8 +14,10 @@ export const ErrorAnnouncerContext = createContext<ErrorAnnouncerContextValue | 
 /** Consume the announcer. Throws outside a provider, which is a programming error. */
 export function useErrorAnnouncer(): ErrorAnnouncerContextValue {
     const context = useContext(ErrorAnnouncerContext);
+
     if (context === null) {
         throw new Error('useErrorAnnouncer must be used within an ErrorAnnouncerProvider');
     }
+
     return context;
 }

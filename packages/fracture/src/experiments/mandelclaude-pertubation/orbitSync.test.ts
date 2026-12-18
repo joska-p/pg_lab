@@ -107,6 +107,7 @@ describe('createOrbitSync', () => {
         // Deep zoom where full maxIterationsForZoom(1e20) is ~4146 >> interactiveMaxIterations (400).
         const deepZoom = 1e20;
         const fullBudget = maxIterationsForZoom(deepZoom);
+
         expect(fullBudget).toBeGreaterThan(400);
 
         const view = new View({ center: { x: 0, y: 0 }, zoom: deepZoom });
@@ -175,6 +176,7 @@ describe('createOrbitSync', () => {
             for (let tick = 0; tick < 80; tick++) {
                 view.zoomAt(1.12, { x: 0.3, y: -0.2 });
             }
+
             vi.advanceTimersByTime(16);
         }
 
@@ -189,6 +191,7 @@ describe('createOrbitSync', () => {
         expect(uniforms.get('uMaxIterations')).toBe(maxIterationsForZoom(1e35));
 
         const callsAfterSettle = computeOrbit.mock.calls.length;
+
         // Dispose cancels any pending work; subsequent view changes do nothing.
         sync.dispose();
         view.zoomAt(0.9, { x: 0, y: 0 });
@@ -219,6 +222,7 @@ describe('createOrbitSync', () => {
 
         view.zoomAt(1.1, { x: 0, y: 0 });
         const expectedInteractive = Math.floor(maxIterationsForZoom(view.zoom) * 0.7);
+
         expect(uniforms.get('uMaxIterations')).toBe(expectedInteractive);
         expect(uniforms.get('uMaxIterations')).toBeGreaterThan(400);
 

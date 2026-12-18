@@ -25,6 +25,7 @@ export interface Draft {
 
 export function buildArtwork(grammar: Grammar, seed: Seed, space: ColorSpaceId): Artwork {
     const expression = generate(grammar, seed);
+
     return Object.freeze({
         seed,
         grammar,

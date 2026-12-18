@@ -21,6 +21,7 @@ function tryDrawGrammar(rng: Rng, pins: GrammarPins): Grammar | null {
         if (error instanceof GrammarDrawError) {
             return null; // no feasible grammar exists for these pins
         }
+
         throw error;
     }
 }
@@ -35,6 +36,7 @@ function depthOf(node: Node): number {
 
 function eachNode(node: Node, visit: (node: Node) => void): void {
     visit(node);
+
     for (const child of node.inputs) {
         eachNode(child, visit);
     }
@@ -43,18 +45,23 @@ function eachNode(node: Node, visit: (node: Node) => void): void {
 function allValuesInRange(expression: Expression): boolean {
     return [expression.r, expression.g, expression.b].every((channel) => {
         let ok = true;
+
         eachNode(channel, (node) => {
             const spec = getOp(node.op).params;
+
             if (spec === undefined) {
                 return;
             }
+
             for (const [name, range] of Object.entries(spec)) {
                 const value = defined(node.params[name], `${node.op}.${name}`);
+
                 if (value < range.min || value > range.max) {
                     ok = false;
                 }
             }
         });
+
         return ok;
     });
 }
@@ -73,6 +80,7 @@ function evaluateChannelsInRange(expression: Expression): boolean {
 
     for (const point of points) {
         const result = evaluate(expression, point);
+
         if (
             result.r < -1 - EPS ||
             result.r > 1 + EPS ||
@@ -84,6 +92,7 @@ function evaluateChannelsInRange(expression: Expression): boolean {
             return false;
         }
     }
+
     return true;
 }
 
@@ -96,6 +105,7 @@ describe('property-based tests', () => {
                 const rng = createRng(seedOf(seedInt));
                 const grammar = drawGrammar(rng);
                 const expression = generate(grammar, seedOf(seedInt + 1));
+
                 expect(expression).toBeDefined();
             }),
             { numRuns: 200 },
@@ -109,6 +119,7 @@ describe('property-based tests', () => {
                 const grammar = drawGrammar(rng);
                 const expression = generate(grammar, seedOf(seedInt + 1));
                 const compiled = compile(expression, { space: 'srgb' });
+
                 expect(compiled.source).toBeDefined();
                 expect(compiled.source.length).toBeGreaterThan(0);
             }),
@@ -122,6 +133,7 @@ describe('property-based tests', () => {
                 const rng = createRng(seedOf(seedInt));
                 const grammar = drawGrammar(rng);
                 const expression = generate(grammar, seedOf(seedInt + 1));
+
                 expect(evaluateChannelsInRange(expression)).toBe(true);
             }),
             { numRuns: 200 },
@@ -135,6 +147,7 @@ describe('property-based tests', () => {
                 const grammar = drawGrammar(rng);
                 const tight = createGrammar({ ...grammar, maxNodes: minimumNodes(grammar) });
                 const expression = generate(tight, seedOf(seedInt + 1));
+
                 for (const channel of [expression.r, expression.g, expression.b]) {
                     expect(countNodes(channel)).toBeLessThanOrEqual(tight.maxNodes);
                 }
@@ -149,9 +162,11 @@ describe('property-based tests', () => {
                 const rng = createRng(seedOf(seedInt));
                 const grammar = drawGrammar(rng);
                 const min = minimumNodes(grammar);
+
                 if (min <= 1) {
                     return;
                 }
+
                 expect(() => createGrammar({ ...grammar, maxNodes: min - 1 })).toThrow(
                     /Grammar is infeasible/u,
                 );
@@ -193,9 +208,11 @@ describe('property-based tests', () => {
                         maxNodes: pins.maxNodes,
                         shareDepth,
                     });
+
                     if (grammar === null) {
                         return;
                     }
+
                     expect(minimumNodes(grammar)).toBeLessThanOrEqual(grammar.maxNodes);
                     expect(grammar.minDepth).toBe(minDepth);
                     expect(grammar.maxDepth).toBe(maxDepth);
@@ -210,6 +227,7 @@ describe('property-based tests', () => {
     it('all registry grammars are feasible', () => {
         for (const { grammar } of GRAMMAR_PRESETS) {
             const min = minimumNodes(grammar);
+
             expect(min).toBeLessThanOrEqual(grammar.maxNodes);
         }
     });
@@ -220,6 +238,7 @@ describe('property-based tests', () => {
                 const rng = createRng(seedOf(seedInt));
                 const grammar = drawGrammar(rng);
                 const expression = generate(grammar, seedOf(seedInt + 1));
+
                 for (const channel of [expression.r, expression.g, expression.b]) {
                     expect(countNodes(channel)).toBeLessThanOrEqual(grammar.maxNodes);
                 }
@@ -237,6 +256,7 @@ describe('property-based tests', () => {
 
                 for (const channel of [expression.r, expression.g, expression.b]) {
                     const d = depthOf(channel);
+
                     expect(d).toBeGreaterThanOrEqual(grammar.minDepth);
                     expect(d).toBeLessThanOrEqual(grammar.maxDepth);
                 }
@@ -269,6 +289,7 @@ describe('property-based tests', () => {
                 const rng = createRng(seedOf(seedInt));
                 const grammar = drawGrammar(rng);
                 const expression = generate(grammar, seedOf(seedInt + 1));
+
                 expect(allValuesInRange(expression)).toBe(true);
             }),
             { numRuns: 200 },
