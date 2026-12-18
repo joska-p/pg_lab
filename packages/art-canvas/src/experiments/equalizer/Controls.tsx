@@ -1,12 +1,17 @@
-import { useNumberUniform, usePointer, useUniforms } from '@repo/glaze/react/hooks';
+import { usePointer, useSyncUniforms } from '@repo/glaze/react/hooks';
 import { Slider } from '@repo/ui/components/Slider';
-import { useSyncExternalStore } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 
 export function Controls() {
-    const uniforms = useUniforms();
-    const divisions = useNumberUniform('uDivisions');
-    const chroma = useNumberUniform('uChroma');
-    const lightness = useNumberUniform('uLightness');
+    const [divisions, setDivision] = useState(5);
+    const [lightness, setLightness] = useState(0.7);
+    const [chroma, setChroma] = useState(0.15);
+
+    useSyncUniforms({
+        uDivisions: divisions,
+        uLightness: lightness,
+        uChroma: chroma,
+    });
 
     const pointer = usePointer();
     const pointerPosition = useSyncExternalStore(pointer.subscribe, () => pointer.position);
@@ -16,7 +21,7 @@ export function Controls() {
             <Slider
                 label="Divisions"
                 value={divisions}
-                onValueChange={(value) => uniforms.set('uDivisions', value)}
+                onValueChange={setDivision}
                 min={1}
                 max={100}
                 step={1}
@@ -24,7 +29,7 @@ export function Controls() {
             <Slider
                 label="Chroma"
                 value={chroma}
-                onValueChange={(value) => uniforms.set('uChroma', value)}
+                onValueChange={setChroma}
                 min={0}
                 max={0.4}
                 step={0.01}
@@ -32,7 +37,7 @@ export function Controls() {
             <Slider
                 label="Lightness"
                 value={lightness}
-                onValueChange={(value) => uniforms.set('uLightness', value)}
+                onValueChange={setLightness}
                 min={0}
                 max={1}
                 step={0.1}

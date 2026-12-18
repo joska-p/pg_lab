@@ -1,29 +1,21 @@
 import { Fps } from '@repo/glaze/react/Fps';
-import { useView } from '@repo/glaze/react/hooks';
+import { useSyncUniforms, useView } from '@repo/glaze/react/hooks';
 import { Button } from '@repo/ui/components/Button';
 import { Readout } from '@repo/ui/components/Readout';
 import { Segmented } from '@repo/ui/components/Segmented';
 import { Slider } from '@repo/ui/components/Slider';
-import { useSyncExternalStore } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 
-import {
-    useIterBase,
-    setIterBase,
-    useIterPerOctave,
-    setIterBaseOctave,
-    useAA,
-    setAA,
-    useBailout,
-    setBailout,
-    useColorDensity,
-    setColorDensity,
-    usePhase,
-    setPhase,
-    useEdgeWidth,
-    setEdgeWidth,
-    useEdgeGamma,
-    setEdgeGamma,
-} from './store';
+type Phase = [number, number, number];
+
+const DEFAULT_ITER_BASE = 160;
+const DEFAULT_ITER_PER_OCTAVE = 40;
+const DEFAULT_AA = 2;
+const DEFAULT_BAILOUT = 16;
+const DEFAULT_COLOR_DENSITY = 3;
+const DEFAULT_PHASE: Phase = [0, 0.7, 1.4];
+const DEFAULT_EDGE_WIDTH = 1;
+const DEFAULT_EDGE_GAMMA = 0.5;
 
 const AA_OPTIONS = [
     { label: '1x', value: '1' },
@@ -34,14 +26,25 @@ const AA_OPTIONS = [
 
 export function Controls() {
     const view = useView();
-    const uIterBase = useIterBase();
-    const uIterPerOctave = useIterPerOctave();
-    const uAA = useAA();
-    const uBailout = useBailout();
-    const uColorDensity = useColorDensity();
-    const uPhase = usePhase();
-    const uEdgeWidth = useEdgeWidth();
-    const uEdgeGama = useEdgeGamma();
+    const [uIterBase, setIterBase] = useState(DEFAULT_ITER_BASE);
+    const [uIterPerOctave, setIterBaseOctave] = useState(DEFAULT_ITER_PER_OCTAVE);
+    const [uAA, setAA] = useState(DEFAULT_AA);
+    const [uBailout, setBailout] = useState(DEFAULT_BAILOUT);
+    const [uColorDensity, setColorDensity] = useState(DEFAULT_COLOR_DENSITY);
+    const [uPhase, setPhase] = useState<Phase>(DEFAULT_PHASE);
+    const [uEdgeWidth, setEdgeWidth] = useState(DEFAULT_EDGE_WIDTH);
+    const [uEdgeGamma, setEdgeGamma] = useState(DEFAULT_EDGE_GAMMA);
+
+    useSyncUniforms({
+        uIterBase,
+        uIterPerOctave,
+        uAA,
+        uBailout,
+        uColorDensity,
+        uPhase,
+        uEdgeWidth,
+        uEdgeGamma,
+    });
 
     const zoomLevel = useSyncExternalStore(view.subscribe, () => view.zoom);
 
@@ -135,7 +138,7 @@ export function Controls() {
                 min={0.1}
                 max={2}
                 step={0.05}
-                value={uEdgeGama}
+                value={uEdgeGamma}
                 onValueChange={setEdgeGamma}
             />
         </>

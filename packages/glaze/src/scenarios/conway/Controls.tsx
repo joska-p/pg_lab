@@ -4,7 +4,7 @@ import { Slider } from '@repo/ui/components/Slider';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 
 import { Fps } from '../../react/Fps.tsx';
-import { useClock, useEngine, useUniforms } from '../../react/hooks.ts';
+import { useClock, useEngine, useSyncUniforms } from '../../react/hooks.ts';
 
 export function Controls() {
     const [brushRadius, setBrushRadius] = useState(1.5);
@@ -12,26 +12,16 @@ export function Controls() {
     const [isGridVisible, setIsGridVisible] = useState(false);
     const clock = useClock();
     const engine = useEngine();
-    const uniforms = useUniforms();
     const paused = useSyncExternalStore(clock.subscribe, () => clock.isPaused);
+
+    useSyncUniforms({
+        uBrushRadius: brushRadius,
+        uBrushErase: isBrushEraseEnabled ? 1 : 0,
+        uShowGrid: isGridVisible ? 1 : 0,
+    });
 
     function handleTogglePause(): void {
         clock.togglePause();
-    }
-
-    function handleBrushRadiusChange(value: number): void {
-        setBrushRadius(value);
-        uniforms.set('uBrushRadius', value);
-    }
-
-    function handleBrushEraseChange(isEnabled: boolean): void {
-        setIsBrushEraseEnabled(isEnabled);
-        uniforms.set('uBrushErase', isEnabled ? 1 : 0);
-    }
-
-    function handleGridVisibilityChange(isVisible: boolean): void {
-        setIsGridVisible(isVisible);
-        uniforms.set('uShowGrid', isVisible ? 1 : 0);
     }
 
     function handleReseed(): void {
@@ -59,19 +49,19 @@ export function Controls() {
                 max={10}
                 step={0.1}
                 value={brushRadius}
-                onValueChange={handleBrushRadiusChange}
+                onValueChange={setBrushRadius}
             />
             <Checkbox
                 label="Erase brush"
                 color="aqua"
                 checked={isBrushEraseEnabled}
-                onCheckedChange={handleBrushEraseChange}
+                onCheckedChange={setIsBrushEraseEnabled}
             />
             <Checkbox
                 label="Show grid"
                 color="aqua"
                 checked={isGridVisible}
-                onCheckedChange={handleGridVisibilityChange}
+                onCheckedChange={setIsGridVisible}
             />
             <Fps style={{ alignSelf: 'center', opacity: 0.85 }} />
         </>

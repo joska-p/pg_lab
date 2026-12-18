@@ -1,6 +1,6 @@
 import type { ResourceWrap } from '@repo/glaze/core/pipeline/types';
 import { Fps } from '@repo/glaze/react/Fps';
-import { useClock, useEngine, useUniforms } from '@repo/glaze/react/hooks';
+import { useClock, useEngine, useSyncUniforms } from '@repo/glaze/react/hooks';
 import { Button } from '@repo/ui/components/Button';
 import { Checkbox } from '@repo/ui/components/Checkbox';
 import { ControlPanel } from '@repo/ui/components/ControlPanel';
@@ -33,8 +33,13 @@ export function Controls() {
     const [speed, setSpeed] = useState(8);
     const clock = useClock();
     const engine = useEngine();
-    const uniforms = useUniforms();
     const paused = useSyncExternalStore(clock.subscribe, () => clock.isPaused);
+
+    useSyncUniforms({
+        uBrushRadius: brushRadius,
+        uBrushErase: isBrushEraseEnabled ? 1 : 0,
+        uShowGrid: isGridVisible ? 1 : 0,
+    });
 
     function handleTogglePause(): void {
         clock.togglePause();
@@ -46,21 +51,6 @@ export function Controls() {
         if (value >= 1) {
             clock.setTickInterval(1 / value);
         }
-    }
-
-    function handleBrushRadiusChange(size: number): void {
-        setBrushRadius(size);
-        uniforms.set('uBrushRadius', size);
-    }
-
-    function handleGridVisibilityChange(isVisible: boolean): void {
-        setIsGridVisible(isVisible);
-        uniforms.set('uShowGrid', isVisible ? 1 : 0);
-    }
-
-    function handleBrushEraseChange(isEnabled: boolean): void {
-        setIsBrushEraseEnabled(isEnabled);
-        uniforms.set('uBrushErase', isEnabled ? 1 : 0);
     }
 
     function handleReseed(): void {
@@ -104,19 +94,19 @@ export function Controls() {
                 max={10}
                 step={0.1}
                 value={brushRadius}
-                onValueChange={handleBrushRadiusChange}
+                onValueChange={setBrushRadius}
             />
             <Checkbox
                 label="grille"
                 color="neutral"
                 checked={isGridVisible}
-                onCheckedChange={handleGridVisibilityChange}
+                onCheckedChange={setIsGridVisible}
             />
             <Checkbox
                 label="Erase brush"
                 color="neutral"
                 checked={isBrushEraseEnabled}
-                onCheckedChange={handleBrushEraseChange}
+                onCheckedChange={setIsBrushEraseEnabled}
             />
             <RadioGroup
                 label="edges"

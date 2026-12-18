@@ -1,31 +1,32 @@
 import { Fps } from '@repo/glaze/react/Fps';
-import { useClock } from '@repo/glaze/react/hooks';
+import { useClock, useSyncUniforms } from '@repo/glaze/react/hooks';
 import { Button } from '@repo/ui/components/Button';
 import { Slider } from '@repo/ui/components/Slider';
-import { useSyncExternalStore } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 
-import {
-    useRadius,
-    setRadius,
-    useAmbiant,
-    setAmbiant,
-    useDeFormFreq,
-    setDeformAmount,
-    useDeformAmount,
-    setDeformFreq,
-    useSpecularPower,
-    setSpecularPower,
-    useSpecularStrength,
-    setSpecularStrength,
-} from './store';
+const DEFAULT_RADIUS = 0.32;
+const DEFAULT_AMBIENT = 0.16;
+const DEFAULT_SPECULAR_POWER = 28;
+const DEFAULT_SPECULAR_STRENGTH = 0.5;
+const DEFAULT_DEFORM_AMOUNT = 0.09;
+const DEFAULT_DEFORM_FREQ = 5.5;
 
 export function Controls() {
-    const uRadius = useRadius();
-    const uAmbiant = useAmbiant();
-    const uSpecularPower = useSpecularPower();
-    const uSpecularStrength = useSpecularStrength();
-    const uDeformAmount = useDeformAmount();
-    const uDeformFreq = useDeFormFreq();
+    const [uRadius, setRadius] = useState(DEFAULT_RADIUS);
+    const [uAmbiant, setAmbiant] = useState(DEFAULT_AMBIENT);
+    const [uSpecularPower, setSpecularPower] = useState(DEFAULT_SPECULAR_POWER);
+    const [uSpecularStrength, setSpecularStrength] = useState(DEFAULT_SPECULAR_STRENGTH);
+    const [uDeformAmount, setDeformAmount] = useState(DEFAULT_DEFORM_AMOUNT);
+    const [uDeformFreq, setDeformFreq] = useState(DEFAULT_DEFORM_FREQ);
+
+    useSyncUniforms({
+        uRadius,
+        uAmbiant,
+        uSpecularPower,
+        uSpecularStrength,
+        uDeformAmount,
+        uDeformFreq,
+    });
 
     const clock = useClock();
     const paused = useSyncExternalStore(clock.subscribe, () => clock.isPaused);

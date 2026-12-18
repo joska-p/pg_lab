@@ -50,6 +50,24 @@ intentionally have no public package subpath: infer them with
 `React.ComponentProps<typeof GlazeProvider>` or `React.ComponentProps<typeof GlazeCanvas>` when
 needed.
 
+### Idiomatic state & uniform synchronization
+
+- **React UI controls (`useState` / store + `useSyncUniforms`)**: Keep control state in React
+  (`useState` inside `Controls` when local, or a shared store when `Scene` also reads it to build
+  the pipeline) and sync declaratively with `useSyncUniforms({ ... })`. This avoids duplicating
+  initial values in `Experiment`, manual `useEffect` syncs, and dual `setState` + `uniforms.set`
+  writes in event handlers, while keeping UI-to-GLSL conversions (booleans to `0 | 1`, enums to
+  indices) in one place. `<GlazeProvider>` creates a default `Uniforms` instance when omitted.
+- **Imperative / non-React updates (`useUniforms().set`)**: Use `uniforms.set(name, value)` directly
+  for DOM observers (`ResizeObserver`), orbit/pointer sync, or other external drivers. Because
+  `useSyncUniforms` never removes keys absent from its object, declarative and imperative writes
+  coexist cleanly on disjoint uniform names.
+- **Per-frame values (`frameUniforms`)**: Pass `frameUniforms` to `<GlazeCanvas>` for uniforms
+  derived from `FrameContext` on every rendered frame.
+- **Store-less numeric controls (`useNumberUniform`)**: Use `useNumberUniform(name)` to subscribe
+  a readout or a purely numeric control directly to `Uniforms` without duplicating it in React
+  state.
+
 ## Input and coordinates
 
 One active pointer at a time: the first primary contact (left button for drawing, `panButton`
