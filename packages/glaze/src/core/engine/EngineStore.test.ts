@@ -68,6 +68,42 @@ describe('EngineStore', () => {
     });
 });
 
+describe('EngineStore canvas claim', () => {
+    it('grants one canvas owner at a time and frees the slot on release', () => {
+        const store = new EngineStore();
+
+        const owner = store.claim();
+        expect(() => store.claim()).toThrow('A GlazeProvider supports at most one GlazeCanvas.');
+
+        store.release(owner);
+        expect(() => store.claim()).not.toThrow();
+    });
+
+    it('ignores a stale release after a newer claim owns the slot', () => {
+        const store = new EngineStore();
+        const firstOwner = store.claim();
+        store.release(firstOwner);
+        store.claim();
+
+        store.release(firstOwner);
+        expect(() => store.claim()).toThrow('A GlazeProvider supports at most one GlazeCanvas.');
+    });
+
+    it('keeps the claim independent from engine publication', () => {
+        const store = new EngineStore();
+        // Boundary double: claim/release only track the canvas owner.
+        const engine = {} as Engine;
+        const owner = store.claim();
+
+        store.publish(engine);
+        store.unpublish(engine);
+        expect(() => store.claim()).toThrow(/at most one GlazeCanvas/u);
+
+        store.release(owner);
+        expect(() => store.claim()).not.toThrow();
+    });
+});
+
 describe('EngineStore listener contract', () => {
     it('runs every listener despite failures and throws AggregateError after publishing', () => {
         const store = new EngineStore();

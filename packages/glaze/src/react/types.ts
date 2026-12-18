@@ -66,6 +66,17 @@ export interface GlazeCanvasProps {
      * them.
      */
     readonly onError?: (fault: GlazeFault) => void;
+    /**
+     * Notified once when the WebGL context is lost and frame production pauses. Loss is an event,
+     * not a fault: the Engine stays published, so `useEngine()` keeps returning the same instance
+     * throughout the episode.
+     */
+    readonly onContextLost?: () => void;
+    /**
+     * Notified after a successful restoration: an in-place rebuild of the same Engine, or the
+     * deferred mount of a new Engine when the `pipeline` changed while the context was lost.
+     */
+    readonly onContextRestored?: () => void;
     readonly className?: string;
     /**
      * Canvas CSS. A supplied object replaces the default `{ display: 'block', width: '100%',

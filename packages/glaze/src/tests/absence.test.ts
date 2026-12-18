@@ -36,9 +36,12 @@ const REMOVED_IDENTIFIERS = [
         wave: 'facade-W1',
         path: 'packages/glaze/src/react/GlazeCanvas.tsx',
     },
+    // Wave 2 of the facade restructuring (#80): the store holds the single-canvas claim (I5); the
+    // module-level WeakMap is replaced. `onContextLost:` is no longer pinned here because C7 wires
+    // the consumer loss props to the Engine.
     {
-        identifier: 'onContextLost:',
-        wave: 'facade-W1',
+        identifier: 'canvasOwners',
+        wave: 'facade-W2',
         path: 'packages/glaze/src/react/GlazeCanvas.tsx',
     },
     // W4 identifiers stay scoped to the Fps prop, its usages, and its EMA helper:
