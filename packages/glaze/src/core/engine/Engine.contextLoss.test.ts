@@ -9,6 +9,9 @@ import type { Clock } from '../time/Clock.ts';
 import type { FrameInfo } from '../time/types.ts';
 import { Engine } from './Engine.ts';
 
+/** Default fault observation point for engines under test: contained faults are simply absorbed. */
+const ignoreFault = (): void => {};
+
 const DRAW_PIPELINE = {
     passes: [
         {
@@ -86,7 +89,7 @@ function createLossEngine(options: {
         pointer: null,
         onContextLost: options.onContextLost,
         onContextRestored: options.onContextRestored,
-        onError: options.onError ?? (() => {}),
+        onError: options.onError ?? ignoreFault,
     });
 
     return { canvas, engine, mock };

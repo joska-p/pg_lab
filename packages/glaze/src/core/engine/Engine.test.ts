@@ -23,6 +23,8 @@ const FRAME_SHADER = `
     uniform float uExperiment;
 `;
 const VIEW_UNIFORMS = 'uniform vec2 uViewCenter; uniform float uViewZoom;';
+/** Default fault observation point for engines under test: contained faults are simply absorbed. */
+const ignoreFault = (): void => {};
 const POINTER_UNIFORMS = `
     uniform vec2 uPointerPosition;
     uniform vec2 uPointerPreviousPosition;
@@ -93,7 +95,7 @@ function createTestEngine(options: Partial<Omit<EngineOptions, 'canvas'>> = {}) 
         clock: null,
         view: null,
         pointer: null,
-        onError: () => {},
+        onError: ignoreFault,
         ...options,
     });
 
@@ -117,7 +119,7 @@ describe('Engine', () => {
                     clock: null,
                     view: null,
                     pointer: null,
-                    onError: () => {},
+                    onError: ignoreFault,
                 }),
         ).toThrow(/WebGL2/u);
     });
@@ -571,7 +573,7 @@ describe('Engine', () => {
             clock: null,
             view: null,
             pointer: null,
-            onError: () => {},
+            onError: ignoreFault,
         });
 
         rect.width = 300;
@@ -848,7 +850,7 @@ describe('Engine fault contract (#23)', () => {
                 clock: null,
                 view,
                 pointer: null,
-                onError: () => {},
+                onError: ignoreFault,
             });
         } catch (error) {
             caught = error;

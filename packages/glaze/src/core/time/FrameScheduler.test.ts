@@ -4,6 +4,9 @@ import { Clock } from './Clock.ts';
 import { FrameScheduler } from './FrameScheduler.ts';
 import type { FrameInfo } from './types.ts';
 
+/** Default fault observation point for schedulers under test: scheduling faults are absorbed. */
+const ignoreFault = (): void => {};
+
 function createFrameQueue() {
     const callbacks = new Map<number, FrameRequestCallback>();
     let nextHandle = 1;
@@ -45,7 +48,7 @@ describe('FrameScheduler', () => {
         const scheduler = new FrameScheduler({
             clock: null,
             onFrame,
-            onFault: () => {},
+            onFault: ignoreFault,
             requestFrame: frames.requestFrame,
             cancelFrame: frames.cancelFrame,
         });
@@ -84,7 +87,7 @@ describe('FrameScheduler', () => {
         const scheduler = new FrameScheduler({
             clock: new Clock({ tickIntervalSeconds: 0.1 }),
             onFrame,
-            onFault: () => {},
+            onFault: ignoreFault,
             requestFrame: frames.requestFrame,
             cancelFrame: frames.cancelFrame,
         });
@@ -131,7 +134,7 @@ describe('FrameScheduler', () => {
         const scheduler = new FrameScheduler({
             clock,
             onFrame,
-            onFault: () => {},
+            onFault: ignoreFault,
             requestFrame: frames.requestFrame,
             cancelFrame: frames.cancelFrame,
         });
@@ -163,7 +166,7 @@ describe('FrameScheduler', () => {
                     scheduler.invalidate();
                 }
             },
-            onFault: () => {},
+            onFault: ignoreFault,
             requestFrame: frames.requestFrame,
             cancelFrame: frames.cancelFrame,
         });
@@ -184,7 +187,7 @@ describe('FrameScheduler', () => {
         const scheduler = new FrameScheduler({
             clock,
             onFrame: vi.fn<(frame: FrameInfo) => void>(),
-            onFault: () => {},
+            onFault: ignoreFault,
             requestFrame: frames.requestFrame,
             cancelFrame: frames.cancelFrame,
         });
@@ -252,7 +255,7 @@ describe('FrameScheduler time contracts (#19)', () => {
         const scheduler = new FrameScheduler({
             clock,
             onFrame,
-            onFault: () => {},
+            onFault: ignoreFault,
             requestFrame: frames.requestFrame,
             cancelFrame: frames.cancelFrame,
         });
@@ -286,7 +289,7 @@ describe('FrameScheduler time contracts (#19)', () => {
         const scheduler = new FrameScheduler({
             clock,
             onFrame,
-            onFault: () => {},
+            onFault: ignoreFault,
             requestFrame: frames.requestFrame,
             cancelFrame: frames.cancelFrame,
         });
@@ -330,7 +333,7 @@ describe('FrameScheduler time contracts (#19)', () => {
                     throw new Error('frame-boom');
                 }
             },
-            onFault: () => {},
+            onFault: ignoreFault,
             requestFrame: frames.requestFrame,
             cancelFrame: frames.cancelFrame,
         });
@@ -368,7 +371,7 @@ describe('FrameScheduler fault semantics', () => {
                     throw new Error('frame-boom');
                 }
             },
-            onFault: () => {},
+            onFault: ignoreFault,
             requestFrame: frames.requestFrame,
             cancelFrame: frames.cancelFrame,
         });

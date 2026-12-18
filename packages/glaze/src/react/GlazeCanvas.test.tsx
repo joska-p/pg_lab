@@ -92,6 +92,36 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { message: string
     }
 }
 
+/**
+ * Provider-stable retry probe (I8): the provider survives the error-boundary retry while the
+ * boundary remounts the canvas below it, exercising the parked-fault reset on republish.
+ */
+function RetryProbe({
+    retry,
+    onEngine,
+}: {
+    retry: number;
+    onEngine: (engine: Engine | null) => void;
+}) {
+    return (
+        <GlazeProvider>
+            <ErrorBoundary key={retry}>
+                <GlazeCanvas
+                    pipeline={EMPTY_PIPELINE}
+                    frameUniforms={
+                        retry === 0
+                            ? () => {
+                                  throw new Error('frame-boom');
+                              }
+                            : stableFrameUniforms
+                    }
+                />
+            </ErrorBoundary>
+            <EngineReadout onEngine={onEngine} />
+        </GlazeProvider>
+    );
+}
+
 function Harness({
     showCanvas,
     onError,
@@ -131,6 +161,7 @@ afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
 });
 
 describe('GlazeCanvas', () => {
@@ -1035,6 +1066,62 @@ describe('GlazeCanvas fault routing (#23)', () => {
             'GlazeCanvas frame fault.',
             expect.objectContaining({ message: 'frame-boom' }),
         );
+    });
+
+    it('recovers from a parked fault after an error-boundary retry without rethrowing (I8)', () => {
+        vi.stubGlobal('devicePixelRatio', 1);
+        const frames = installAnimationFrames();
+
+        installCanvas(createMockWebGl2().gl);
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        let publishedEngine: Engine | null = null;
+
+        const { rerender } = render(
+            <RetryProbe retry={0} onEngine={(engine) => (publishedEngine = engine)} />,
+        );
+
+        act(() => {
+            frames.runNext(0);
+        });
+
+        expect(screen.getByText('frame-boom')).toBeTruthy();
+
+        // The retry remounts the canvas below the (same) provider: the engine publishes again and
+        // the parked fault never rethrows, whatever the canvas instance's own state was.
+        rerender(<RetryProbe retry={1} onEngine={(engine) => (publishedEngine = engine)} />);
+
+        expect(screen.getByText('mounted')).toBeTruthy();
+        expect(publishedEngine).not.toBeNull();
+        act(() => {
+            expect(() => frames.runNext(16)).not.toThrow();
+        });
+        expect(screen.getByText('mounted')).toBeTruthy();
+    });
+
+    it('keeps the DEV fault log silent when DEV is off while onError still observes (C14)', () => {
+        vi.stubGlobal('devicePixelRatio', 1);
+        const frames = installAnimationFrames();
+
+        installCanvas(createMockWebGl2().gl);
+        const onError = vi.fn<(fault: GlazeFault) => void>();
+        const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+        vi.stubEnv('DEV', false);
+
+        render(
+            <Harness
+                showCanvas
+                onError={onError}
+                frameUniforms={() => {
+                    throw new Error('frame-boom');
+                }}
+            />,
+        );
+
+        expect(() => frames.runNext(0)).not.toThrow();
+
+        expect(onError).toHaveBeenCalledOnce();
+        expect(consoleError).not.toHaveBeenCalled();
     });
 
     it('terminates a cleanup fault in onError and the DEV log without throwing at unmount (C13/C14)', () => {

@@ -110,8 +110,8 @@ export function GlazeCanvas(props: GlazeCanvasProps) {
             handler(fault);
         };
 
-        // A throw out of an effect cleanup has no observable recipient (C13): a cleanup fault ends
-        // in `onError` when provided, else the DEV log, and never throws.
+        // A throw out of an effect cleanup has no observable recipient (C13): a cleanup fault is
+        // delivered to `onError` when provided — alongside the DEV log (C14) — and never throws.
         const reportCleanupFault = (errors: readonly Error[]): void => {
             const fault = createCleanupFault(errors);
 

@@ -38,7 +38,7 @@ uniform updates never fault or affect context restoration.
 
 Every canvas-owned fault is observed exactly once: through `onError` when provided, otherwise
 parked and rethrown at render to the nearest error boundary. A DEV build also logs the fault chain
-(phase and errors). Cleanup faults terminate in `onError` or the DEV log and never throw. Errors
+(phase and errors). Cleanup faults are delivered to `onError` when provided and never throw. Errors
 from non-canvas subscriptions (input, uniforms, pointer, view, clock) are consumer subscription
 bugs reported to their caller, outside the fault contract; only frame listeners owned by the
 canvas join a fault episode.

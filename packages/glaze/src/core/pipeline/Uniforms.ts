@@ -11,7 +11,7 @@ export type UniformValue =
 export type UniformChangeListener = () => void;
 
 /** Numbers compare with `===`; tuples element-wise, with `NaN` and different lengths changed. */
-function areUniformValuesEqual(left: UniformValue, right: UniformValue): boolean {
+function isUniformValueEqual(left: UniformValue, right: UniformValue): boolean {
     if (typeof left === 'number' || typeof right === 'number') {
         return left === right;
     }
@@ -56,7 +56,7 @@ export class Uniforms {
     set(name: string, value: UniformValue, options?: { notify?: boolean }): void {
         const current = this.values.get(name);
 
-        if (current !== undefined && areUniformValuesEqual(current, value)) {
+        if (current !== undefined && isUniformValueEqual(current, value)) {
             return;
         }
 

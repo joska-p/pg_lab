@@ -394,14 +394,6 @@ describe('C20 hygiene (wave 0)', () => {
         expect(canvasSource).toMatch(/referentially stable/u);
     });
 
-    it('guards DEV fault logging behind DEV (C14)', () => {
-        const canvasSource = readSource('packages/glaze/src/react/GlazeCanvas.tsx');
-
-        expect(canvasSource).toMatch(
-            /if \(!import\.meta\.env\.DEV\) \{\s*return;\s*\}\s*console\.error\(\s*`GlazeCanvas \$\{fault\.phase\} fault\.`,\s*\.\.\.fault\.errors,?\s*\)/u,
-        );
-    });
-
     it('leaves no French-accented comment in facade or core public surfaces', () => {
         const accentedComment = /^(?:\s*\/\*\*|\s*\*|\s*\/\/).*[éèêàçùôîâûëïœÉÀÇ]/u;
         const violations: { path: string; line: number; text: string }[] = [];
