@@ -1,5 +1,14 @@
-/** Lifecycle phase of a canvas-owned operation during which a fault occurred (#23). */
-export type GlazeFaultPhase = 'construction' | 'setup' | 'resize' | 'frame' | 'context-loss';
+/**
+ * Lifecycle phase of a canvas-owned operation during which a fault occurred (#23). `cleanup`
+ * carries aggregated disposal failures at unmount (a **Cleanup fault**).
+ */
+export type GlazeFaultPhase =
+    | 'construction'
+    | 'setup'
+    | 'resize'
+    | 'frame'
+    | 'context-loss'
+    | 'cleanup';
 
 export function toError(value: unknown): Error {
     return value instanceof Error ? value : new Error(String(value));

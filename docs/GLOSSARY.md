@@ -142,7 +142,7 @@ The terminal Engine lifecycle state in which public operations have no effect.
 The single normalized failure type for canvas-owned operations, carrying the lifecycle **Fault phase** of the failing operation, the original cause, and any aggregated listener or cleanup failures.
 
 **Fault phase**:
-Which lifecycle operation failed: `construction`, `setup`, `resize`, `frame`, or `context-loss`. Restoration failure (rebuilding GPU state after context restoration) is the only `context-loss` failure; a lost WebGL context itself is not a **Glaze fault**.
+Which lifecycle operation failed: `construction`, `setup`, `resize`, `frame`, `context-loss`, or `cleanup` (disposal failures). Restoration failure (rebuilding GPU state after context restoration) is the only `context-loss` failure; a lost WebGL context itself is not a **Glaze fault**.
 
 **Fault containment**:
 The guarantee that a reported **Glaze fault** is delivered to exactly one observation point — the consumer's `onError` when provided, otherwise re-thrown at render to the nearest error boundary — and that a frame fault stops frame production without advancing the frame counter.

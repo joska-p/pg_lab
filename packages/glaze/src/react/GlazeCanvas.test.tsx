@@ -21,21 +21,8 @@ import { useEngine, useEngineStore, useGlazeControllers } from './hooks.ts';
 import type { GlazeControllers } from './types.ts';
 
 const EMPTY_PIPELINE: PipelineDescription = { passes: [] };
-const REVISION_PIPELINE: PipelineDescription = {
-    passes: [
-        {
-            id: 'draw',
-            cadence: 'frame',
-            fragmentShader: 'uniform float uRevision;',
-            target: 'screen',
-        },
-    ],
-};
 
-/** Stable identity on purpose: the test proves a stable `frameUniforms` prop spares the engine. */
-const stableFrameUniforms = () => ({ uRevision: 1 });
-
-function markerPipeline(marker: string): PipelineDescription {
+function buildMarkerPipeline(marker: string): PipelineDescription {
     return {
         passes: [
             {
@@ -47,6 +34,11 @@ function markerPipeline(marker: string): PipelineDescription {
         ],
     };
 }
+
+const REVISION_PIPELINE: PipelineDescription = buildMarkerPipeline('uRevision');
+
+/** Stable identity on purpose: the test proves a stable `frameUniforms` prop spares the engine. */
+const stableFrameUniforms = () => ({ uRevision: 1 });
 
 function requireEngine(engine: Engine | null): Engine {
     if (!engine) {
@@ -218,6 +210,33 @@ describe('GlazeCanvas', () => {
         expect(screen.getByText(/at most one GlazeCanvas/u)).toBeTruthy();
         expect(onError).not.toHaveBeenCalled();
         expect(store?.get()).not.toBeNull();
+        expect(screen.getByText('mounted')).toBeTruthy();
+    });
+
+    it('releases the canvas claim when the first mount fails so a sibling can mount', () => {
+        vi.stubGlobal('devicePixelRatio', 1);
+        installAnimationFrames();
+        const canvasHarness = installCanvas(createMockWebGl2().gl);
+        const onError = vi.fn<(error: Error) => void>();
+        canvasHarness.faults.onNextCall('ResizeObserver');
+
+        const { rerender } = render(
+            <GlazeProvider>
+                <GlazeCanvas pipeline={EMPTY_PIPELINE} onError={onError} />
+                <EngineReadout />
+            </GlazeProvider>,
+        );
+        expect(onError).toHaveBeenCalledOnce();
+        expect(screen.getByText('idle')).toBeTruthy();
+
+        rerender(
+            <GlazeProvider>
+                <GlazeCanvas pipeline={EMPTY_PIPELINE} onError={onError} />
+                <GlazeCanvas pipeline={EMPTY_PIPELINE} />
+                <EngineReadout />
+            </GlazeProvider>,
+        );
+        expect(screen.queryByText(/at most one GlazeCanvas/u)).toBeNull();
         expect(screen.getByText('mounted')).toBeTruthy();
     });
 
@@ -613,7 +632,7 @@ describe('GlazeCanvas', () => {
                 .filter((call) => call.method === 'shaderSource')
                 .map((call) => String(call.args[1]));
 
-        const { container, rerender } = render(canvas(markerPipeline('uFirst')));
+        const { container, rerender } = render(canvas(buildMarkerPipeline('uFirst')));
         const firstEngine = requireEngine(publishedEngine);
         const element = container.querySelector('canvas');
         expect(programCount()).toBe(1);
@@ -621,21 +640,17 @@ describe('GlazeCanvas', () => {
         act(() => {
             element?.dispatchEvent(new Event('webglcontextlost', { cancelable: true }));
         });
-        // The browser reports the loss through the context; the mock seam mirrors it before the
-        // next mount attempt.
-        Object.assign(mock.gl, { isContextLost: () => true });
 
-        rerender(canvas(markerPipeline('uSecond')));
+        rerender(canvas(buildMarkerPipeline('uSecond')));
         // C8: no Engine is constructed on the lost context; the pending pipeline waits.
         expect(publishedEngine).toBeNull();
         expect(programCount()).toBe(1);
         expect(onError).not.toHaveBeenCalled();
 
-        rerender(canvas(markerPipeline('uThird')));
+        rerender(canvas(buildMarkerPipeline('uThird')));
         expect(publishedEngine).toBeNull();
         expect(programCount()).toBe(1);
 
-        Object.assign(mock.gl, { isContextLost: () => false });
         act(() => {
             element?.dispatchEvent(new Event('webglcontextrestored'));
         });
@@ -648,6 +663,47 @@ describe('GlazeCanvas', () => {
         expect(onError).not.toHaveBeenCalled();
         expect(onContextRestored).toHaveBeenCalledOnce();
         expect(frames.pendingCallbackCount).toBe(1);
+    });
+
+    it('reports a restore-time deferred mount failure as a context-loss fault (I3)', () => {
+        vi.stubGlobal('devicePixelRatio', 1);
+        installAnimationFrames();
+        const mock = createMockWebGl2();
+        installCanvas(mock.gl);
+        const onError = vi.fn<(error: Error) => void>();
+        const onContextRestored = vi.fn<() => void>();
+        let publishedEngine: Engine | null = null;
+        const captureEngine = (engine: Engine | null) => (publishedEngine = engine);
+        const canvas = (pipeline: PipelineDescription) => (
+            <GlazeProvider>
+                <GlazeCanvas
+                    pipeline={pipeline}
+                    onError={onError}
+                    onContextRestored={onContextRestored}
+                />
+                <EngineReadout onEngine={captureEngine} />
+            </GlazeProvider>
+        );
+
+        const { container, rerender } = render(canvas(buildMarkerPipeline('uFirst')));
+        requireEngine(publishedEngine);
+        const element = container.querySelector('canvas');
+
+        act(() => {
+            element?.dispatchEvent(new Event('webglcontextlost', { cancelable: true }));
+        });
+        rerender(canvas(buildMarkerPipeline('uSecond')));
+        expect(publishedEngine).toBeNull();
+
+        mock.faults.onNextCall('createProgram', new Error('restore-boom'));
+        act(() => {
+            element?.dispatchEvent(new Event('webglcontextrestored'));
+        });
+
+        expect(onError).toHaveBeenCalledOnce();
+        expect(onError.mock.calls[0]?.[0]).toMatchObject({ phase: 'context-loss' });
+        expect(publishedEngine).toBeNull();
+        expect(onContextRestored).not.toHaveBeenCalled();
     });
 
     it('observes the context-loss episode through the loss props while the Engine stays published (C7)', () => {
@@ -879,10 +935,35 @@ describe('GlazeCanvas fault routing (#23)', () => {
 
         expect(onError).toHaveBeenCalledOnce();
         expect(onError.mock.calls[0]?.[0]).toMatchObject({
-            phase: 'setup',
-            errors: [expect.objectContaining({ message: 'dispose-boom' })],
+            phase: 'cleanup',
+            errors: [
+                expect.objectContaining({
+                    errors: [expect.objectContaining({ message: 'dispose-boom' })],
+                }),
+            ],
         });
         expect(consoleError).not.toHaveBeenCalled();
+    });
+
+    it('swallows a throwing cleanup fault handler so unmount never throws (C13)', () => {
+        vi.stubGlobal('devicePixelRatio', 1);
+        installAnimationFrames();
+        const mock = createMockWebGl2();
+        installCanvas(mock.gl);
+        const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+        const onError = vi.fn<(error: Error) => void>(() => {
+            throw new Error('handler-boom');
+        });
+        const { unmount } = render(<Harness showCanvas onError={onError} />);
+
+        mock.faults.onNextCall('deleteVertexArray', new Error('dispose-boom'));
+        expect(() => unmount()).not.toThrow();
+
+        expect(onError).toHaveBeenCalledOnce();
+        expect(consoleError).toHaveBeenCalledWith(
+            'GlazeCanvas cleanup fault handler failed.',
+            expect.objectContaining({ message: 'handler-boom' }),
+        );
     });
 
     it('DEV-logs a cleanup fault when no onError handler is provided (C13)', () => {
@@ -898,7 +979,7 @@ describe('GlazeCanvas fault routing (#23)', () => {
 
         expect(consoleError).toHaveBeenCalledWith(
             'GlazeCanvas disposal failed.',
-            expect.objectContaining({ message: 'dispose-boom' }),
+            expect.objectContaining({ message: 'PipelineRuntime disposal failed.' }),
         );
     });
 
