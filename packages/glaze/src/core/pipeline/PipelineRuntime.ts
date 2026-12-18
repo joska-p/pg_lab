@@ -621,6 +621,8 @@ class CompiledDataResource {
     private readonly gl: WebGL2RenderingContext;
     private readonly texture: WebGLTexture;
     private readonly format: ResourceFormatDescriptor;
+    /** Retained CPU copy of the last upload; `rebuild()` re-uploads it after a context restore. */
+    private data: Float32Array | null = null;
 
     constructor(gl: WebGL2RenderingContext, description: ResolvedResourceDescription) {
         this.gl = gl;
@@ -643,14 +645,32 @@ class CompiledDataResource {
         }
         this.width = width;
         this.height = height;
+        // Last upload wins: the retained copy feeds `rebuild()` after a context restore (C3).
+        this.data = new Float32Array(data);
+        this.uploadPixels(data);
+    }
+
+    /**
+     * Takes over the retained CPU copy of the previous generation's texture (`rebuild()` swap). The
+     * copy is re-uploaded lazily: on a freshly restored context the first upload is the retained
+     * data, so a separate re-upload pass is unnecessary.
+     */
+    adoptRetained(previous: CompiledDataResource | undefined): void {
+        this.data = previous?.data ?? null;
+        if (this.data !== null) {
+            this.uploadPixels(this.data);
+        }
+    }
+
+    private uploadPixels(data: Float32Array): void {
         const { gl } = this;
         gl.bindTexture(gl.TEXTURE_2D, this.texture);
         gl.texImage2D(
             gl.TEXTURE_2D,
             0,
             this.format.internalFormat(gl),
-            width,
-            height,
+            this.width,
+            this.height,
             0,
             this.format.uploadFormat(gl),
             this.format.uploadType(gl),
@@ -948,9 +968,11 @@ function createVertexArray(gl: WebGL2RenderingContext): WebGLVertexArrayObject {
 export class PipelineRuntime {
     readonly uniforms: Uniforms;
     private readonly gl: WebGL2RenderingContext;
-    private readonly vertexArray: WebGLVertexArrayObject;
+    /** `undefined` only while construction has not reached the VAO creation yet. */
+    private vertexArray: WebGLVertexArrayObject | undefined;
     private readonly passes: CompiledPass[] = [];
     private readonly resources = new Map<string, CompiledResource | CompiledDataResource>();
+    private readonly description: PipelineDescription;
     private readonly onInvalidate: (() => void) | undefined;
     private readonly unsubscribeUniforms: () => void;
     private needsInit = true;
@@ -960,13 +982,12 @@ export class PipelineRuntime {
         assertValidPipelineDescription(options.description);
 
         this.gl = options.gl;
+        this.description = options.description;
         this.uniforms = options.uniforms ?? new Uniforms();
         this.onInvalidate = options.onInvalidate;
-        this.vertexArray = createVertexArray(this.gl);
 
         try {
-            this.compileResources(options.description.resources ?? [], options.description.passes);
-            this.compilePasses(options.description.passes);
+            this.compileGpuResources();
         } catch (error) {
             this.releaseGpuResources();
             throw error;
@@ -990,6 +1011,98 @@ export class PipelineRuntime {
         this.onInvalidate?.();
     }
 
+    /**
+     * Re-executes the constructor's compile path in place after a context restore (I1): real GLSL
+     * recompilation, fresh VAO/textures/framebuffers, canvas-matched resources resolved against the
+     * current drawing buffer, retained CPU copies of data resources re-uploaded (last wins, C3),
+     * and init passes re-armed (Reseed, C4). The `uniforms.onChange` subscription is kept. A failed
+     * rebuild releases everything it allocated; on a restored context the previous generation was
+     * already invalid, so the caller turns the error into a `'context-loss'` fault.
+     */
+    rebuild(): void {
+        if (this.disposed) {
+            return;
+        }
+        const previousVertexArray = this.vertexArray;
+        const previousPasses = this.passes.splice(0);
+        // Both generations are built in description order, so positions align with ids. The
+        // previous generation's data resources carry the retained CPU copies (C3).
+        const descriptionResources = this.description.resources ?? [];
+        const previousResources = [...this.resources.values()];
+        const previousDataResources = new Map<string, CompiledDataResource>();
+        for (const [index, resource] of previousResources.entries()) {
+            if (resource instanceof CompiledDataResource) {
+                const id = descriptionResources[index]?.id;
+                if (id !== undefined) {
+                    previousDataResources.set(id, resource);
+                }
+            }
+        }
+        this.resources.clear();
+
+        try {
+            this.compileGpuResources(previousDataResources);
+        } catch (error) {
+            // The rebuild released its own partial state; drop the dead previous generation too.
+            for (const pass of previousPasses) {
+                pass.program.dispose();
+            }
+            for (const resource of previousResources) {
+                resource.dispose();
+            }
+            if (previousVertexArray !== undefined) {
+                this.gl.deleteVertexArray(previousVertexArray);
+            }
+            throw error;
+        }
+
+        for (const pass of previousPasses) {
+            pass.program.dispose();
+        }
+        for (const resource of previousResources) {
+            resource.dispose();
+        }
+        if (previousVertexArray !== undefined) {
+            this.gl.deleteVertexArray(previousVertexArray);
+        }
+
+        this.needsInit = true;
+        this.onInvalidate?.();
+    }
+
+    /**
+     * The constructor compile path: one VAO, compiled resources, and compiled passes for the stored
+     * description. Shared verbatim by the constructor and `rebuild()`, which hands over the
+     * previous generation's data resources so their retained CPU copies survive the swap (C3).
+     */
+    private compileGpuResources(
+        previousDataResources?: ReadonlyMap<string, CompiledDataResource>,
+    ): void {
+        const resources = this.description.resources ?? [];
+        // VAO first: a failed extension assertion must still roll it back (construction contract).
+        this.vertexArray = createVertexArray(this.gl);
+        assertColorBufferFloatSupported(this.gl, resources);
+        assertFloatBlendSupported(this.gl, resources, this.description.passes);
+        this.resources.clear();
+
+        try {
+            for (const resource of resources) {
+                const resolved = resolveResourceDescription(this.gl, resource);
+                if (resolved.format.kind === 'data-resource') {
+                    const compiled = new CompiledDataResource(this.gl, resolved);
+                    compiled.adoptRetained(previousDataResources?.get(resource.id));
+                    this.resources.set(resource.id, compiled);
+                } else {
+                    this.resources.set(resource.id, new CompiledResource(this.gl, resolved));
+                }
+            }
+            this.compilePasses(this.description.passes);
+        } catch (error) {
+            this.releaseGpuResources();
+            throw error;
+        }
+    }
+
     render(
         ticksDue: number,
         environment: Record<string, UniformValue> = {},
@@ -1006,6 +1119,10 @@ export class PipelineRuntime {
 
         let renderError: Error | null = null;
         try {
+            // Always set once construction succeeded; the guard only satisfies the type.
+            if (this.vertexArray === undefined) {
+                throw new Error('PipelineRuntime GPU resources are not compiled.');
+            }
             this.gl.bindVertexArray(this.vertexArray);
             const values = this.preflight(environment, frameUniformNames);
             if (this.needsInit) {
@@ -1207,23 +1324,6 @@ export class PipelineRuntime {
         return [resource.width, resource.height];
     }
 
-    private compileResources(
-        resources: readonly ResourceDescription[],
-        passes: readonly PassDescription[],
-    ): void {
-        assertColorBufferFloatSupported(this.gl, resources);
-        assertFloatBlendSupported(this.gl, resources, passes);
-        for (const resource of resources) {
-            const resolved = resolveResourceDescription(this.gl, resource);
-            this.resources.set(
-                resource.id,
-                resolved.format.kind === 'data-resource'
-                    ? new CompiledDataResource(this.gl, resolved)
-                    : new CompiledResource(this.gl, resolved),
-            );
-        }
-    }
-
     private compilePasses(passes: readonly PassDescription[]): void {
         const maxTextureUnitsValue = numericParameter(
             this.gl.getParameter(this.gl.MAX_TEXTURE_IMAGE_UNITS),
@@ -1394,6 +1494,12 @@ export class PipelineRuntime {
         }
         this.resources.clear();
 
-        this.gl.deleteVertexArray(this.vertexArray);
+        // `undefined` while construction failed before the VAO existed (extension assertions run
+        // first inside the compile path).
+        const vertexArray = this.vertexArray;
+        if (vertexArray !== undefined) {
+            this.vertexArray = undefined;
+            this.gl.deleteVertexArray(vertexArray);
+        }
     }
 }

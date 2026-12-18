@@ -56,6 +56,8 @@ export interface EngineOptions {
     readonly onError?: (fault: GlazeFault) => void;
     /** Notified once when the WebGL context is lost and scheduling pauses. */
     readonly onContextLost?: () => void;
+    /** Notified after a successful in-place rebuild following a context restore. */
+    readonly onContextRestored?: () => void;
 }
 
 interface RectSnapshot {
@@ -148,9 +150,14 @@ export class Engine {
     private readonly unsubscribes: (() => void)[] = [];
     private readonly onError?: (fault: GlazeFault) => void;
     private readonly onContextLost?: () => void;
+    private readonly onContextRestored?: () => void;
     private disposed = false;
     private faulted = false;
     private contextLost = false;
+    /** Scheduler state captured at loss time, before the stop; restoration resumes it (C6). */
+    private runningAtLoss = false;
+    /** A failed rebuild waits for explicit recovery (`start()`/`invalidate()`) to retry (I3). */
+    private restoreFailed = false;
     private reportingFault = false;
     /**
      * Canvas-owned active contact, shared by the drawing stroke and pan (#27). This field is the
@@ -174,6 +181,7 @@ export class Engine {
             frameUniforms,
             onError,
             onContextLost,
+            onContextRestored,
         } = options;
 
         this.canvas = canvas;
@@ -182,6 +190,7 @@ export class Engine {
         this.frameUniforms = frameUniforms;
         this.onError = onError;
         this.onContextLost = onContextLost;
+        this.onContextRestored = onContextRestored;
 
         let phase: GlazeFaultPhase = 'construction';
         let inputManager: InputManager | null = null;
@@ -200,7 +209,6 @@ export class Engine {
             inputManager = new InputManager(canvas);
             this.inputManager = inputManager;
             cleanups.push(() => inputManager?.dispose());
-
             runtime = new PipelineRuntime({
                 gl,
                 description: pipeline,
@@ -224,6 +232,10 @@ export class Engine {
             canvas.addEventListener('webglcontextlost', this.handleContextLost);
             cleanups.push(() =>
                 canvas.removeEventListener('webglcontextlost', this.handleContextLost),
+            );
+            canvas.addEventListener('webglcontextrestored', this.handleContextRestored);
+            cleanups.push(() =>
+                canvas.removeEventListener('webglcontextrestored', this.handleContextRestored),
             );
             this.lastRect = rectSnapshotOf(canvas.getBoundingClientRect());
             this.observeCanvasGeometry();
@@ -258,6 +270,8 @@ export class Engine {
             return;
         }
         this.contextLost = true;
+        // Captured before the stop: restoration must resume exactly this state (C6).
+        this.runningAtLoss = this.scheduler.isRunning;
         this.scheduler.stop();
         this.endActivePointerStroke();
         this.onContextLost?.();
@@ -268,8 +282,59 @@ export class Engine {
         this.enterContextLost();
     };
 
+    /** True while the context is lost and the scheduler is paused; the only loss observability. */
+    get isContextLost(): boolean {
+        return this.contextLost;
+    }
+
+    /**
+     * The Engine owns restoration (I2): rebuild the runtime in place and resume the pre-loss
+     * scheduling state — continuous presentation when the scheduler was running at loss,
+     * render-on-demand when paused — never an unconditional `start()` (C6). A failed rebuild is the
+     * only `'context-loss'` fault (I3); it retries on explicit recovery only.
+     */
+    private readonly handleContextRestored = (): void => {
+        if (this.disposed || !this.contextLost) {
+            return;
+        }
+        this.contextLost = false;
+        this.attemptRestore();
+    };
+
+    /**
+     * Rebuilds the runtime after a restore and resumes the pre-loss scheduling state. Returns
+     * `false` when the rebuild failed: the fault is reported (`'context-loss'`) and the retry waits
+     * for the next explicit recovery call.
+     */
+    private attemptRestore(): boolean {
+        try {
+            this.runtime.rebuild();
+        } catch (error) {
+            this.restoreFailed = true;
+            this.enterFault('context-loss', error);
+            return false;
+        }
+        this.restoreFailed = false;
+        if (this.runningAtLoss) {
+            this.scheduler.start();
+        }
+        // A paused scheduler stays stopped; the rebuild marked the pipeline dirty (Reseed), and the
+        // reseeded frame renders on the next explicit start/invalidate — render-on-demand (C6).
+        this.onContextRestored?.();
+        return true;
+    }
+
     start(): void {
-        if (this.disposed || this.contextLost) {
+        if (this.disposed) {
+            return;
+        }
+        if (this.restoreFailed) {
+            // Explicit consumer recovery retries a failed restoration (I3). The context is no
+            // longer lost, so the rebuild runs against the restored context.
+            this.attemptRestore();
+            return;
+        }
+        if (this.contextLost) {
             return;
         }
         if (this.faulted) {
@@ -390,7 +455,15 @@ export class Engine {
     }
 
     invalidate(): void {
-        if (this.disposed || this.contextLost) {
+        if (this.disposed) {
+            return;
+        }
+        if (this.restoreFailed) {
+            // Explicit consumer recovery retries a failed restoration (I3).
+            this.attemptRestore();
+            return;
+        }
+        if (this.contextLost) {
             return;
         }
         if (this.faulted) {
@@ -458,8 +531,13 @@ export class Engine {
         return this.frameListeners.subscribe(listener);
     };
 
+    /**
+     * Writes a data resource at any time, including during a context loss (I4/C3): the runtime
+     * retains the CPU copy and `rebuild()` uploads the last written data on restoration. GL writes
+     * on a lost context are silent no-ops, so only the retained copy matters during the loss.
+     */
     uploadResource(id: string, data: Float32Array, width: number, height: number): void {
-        if (this.disposed || this.contextLost) {
+        if (this.disposed) {
             return;
         }
         this.runtime.uploadResource(id, data, width, height);
@@ -602,6 +680,9 @@ export class Engine {
         attempt(() => this.endActivePointerStroke());
         attempt(() => this.stopObservingCanvasGeometry());
         attempt(() => this.canvas.removeEventListener('webglcontextlost', this.handleContextLost));
+        attempt(() =>
+            this.canvas.removeEventListener('webglcontextrestored', this.handleContextRestored),
+        );
         this.frameListeners.clear();
         attempt(() => this.inputManager.dispose());
         attempt(() => this.scheduler.dispose());

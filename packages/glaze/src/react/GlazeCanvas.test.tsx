@@ -439,7 +439,7 @@ describe('GlazeCanvas', () => {
         expect(pointer.pressed).toBe(false);
     });
 
-    it('pauses on context loss and recreates the Engine on webglcontextrestored while preserving controllers', () => {
+    it('survives a loss/restore cycle with one stable Engine identity while preserving controllers', () => {
         vi.stubGlobal('devicePixelRatio', 1);
         const frames = installAnimationFrames();
         installCanvas(createMockWebGl2().gl);
@@ -484,29 +484,30 @@ describe('GlazeCanvas', () => {
         });
         expect(loss.defaultPrevented).toBe(true);
         expect(onError).not.toHaveBeenCalled();
-        expect(publishedEngine).toBeNull();
-        expect(screen.getByText('idle')).toBeTruthy();
+        // C2: the Engine stays published throughout the episode; loss is an event, not a fault.
+        expect(publishedEngine).toBe(firstEngine);
+        expect(screen.getByText('mounted')).toBeTruthy();
         expect(frames.pendingCallbackCount).toBe(0);
         expect(container.querySelector('canvas')).toBe(firstCanvas);
 
         act(() => {
             firstCanvas?.dispatchEvent(new Event('webglcontextrestored'));
         });
-        const replacementEngine = requireEngine(publishedEngine);
-        expect(replacementEngine).not.toBe(firstEngine);
+        // C1: the same instance is still published; no consumer effect re-ran.
+        expect(requireEngine(publishedEngine)).toBe(firstEngine);
         expect(container.querySelector('canvas')).toBe(firstCanvas);
         expect(onError).not.toHaveBeenCalled();
-        expect(onEngineEffect).toHaveBeenCalledTimes(2);
-        expect(onEngineEffect).toHaveBeenLastCalledWith(replacementEngine);
+        expect(onEngineEffect).toHaveBeenCalledOnce();
+        expect(onEngineEffect).toHaveBeenLastCalledWith(firstEngine);
         expect(view.center).toEqual({ x: 2, y: -3 });
         expect(view.zoom).toBe(4);
         expect(uniforms.get('uGain')).toBe(0.75);
         expect(pointer.position).toEqual({ x: 10, y: 20 });
 
-        const replacementFrame = vi.fn<(frame: FrameInfo) => void>();
-        replacementEngine.subscribeFrame(replacementFrame);
+        const restoredFrame = vi.fn<(frame: FrameInfo) => void>();
+        firstEngine.subscribeFrame(restoredFrame);
         frames.runNext(16);
-        expect(replacementFrame.mock.calls[0]?.[0]).toMatchObject({ frameIndex: 0 });
+        expect(restoredFrame.mock.calls[0]?.[0]).toMatchObject({ frameIndex: 1 });
     });
 
     it('rethrows initialization errors when no onError handler is supplied', () => {
@@ -656,7 +657,8 @@ describe('GlazeCanvas fault routing (#23)', () => {
 
         act(() => canvasHarness.triggerResize());
 
-        expect(publishedEngine).toBeNull();
+        // C2: the Engine stays published across the pause; no resize fault surfaces.
+        expect(publishedEngine).not.toBeNull();
         expect(screen.queryByText(/positive drawing buffer/iu)).toBeNull();
         expect(screen.queryByText('WebGL context lost.')).toBeNull();
     });

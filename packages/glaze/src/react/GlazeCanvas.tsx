@@ -8,12 +8,6 @@ import type { GlazeCanvasProps } from './types.ts';
 
 const canvasOwners = new WeakMap<EngineStore, symbol>();
 
-function toCleanupFault(errors: readonly Error[]): GlazeFault {
-    const pending: unknown =
-        errors.length === 1 ? errors[0] : new AggregateError(errors, 'GlazeCanvas cleanup failed.');
-    return new GlazeFault('setup', toError(pending), flattenErrors(pending));
-}
-
 /**
  * Thin React adapter over `Engine`. Controllers come from `<GlazeProvider>`; the canvas owns its
  * `Engine` instance and publishes it to the provider's store so controls can read it via
@@ -50,48 +44,13 @@ export function GlazeCanvas(props: GlazeCanvasProps) {
         const owner = Symbol('GlazeCanvas');
         canvasOwners.set(engineStore, owner);
 
-        let disposed = false;
-        let activeCleanup: ((releaseOwner: boolean) => Error[]) | null = null;
-
         const releaseOwnership = (): void => {
             if (canvasOwners.get(engineStore) === owner) {
                 canvasOwners.delete(engineStore);
             }
         };
 
-        const reportFault = (fault: GlazeFault, asyncErrors: boolean): void => {
-            if (onErrorRef.current) {
-                onErrorRef.current(fault);
-                return;
-            }
-            if (asyncErrors) {
-                setUnhandledFault(fault);
-                return;
-            }
-            throw fault;
-        };
-
-        const runActiveCleanup = (releaseOwner: boolean, asyncErrors: boolean): boolean => {
-            const cleanup = activeCleanup;
-            activeCleanup = null;
-            if (!cleanup) {
-                if (releaseOwner) {
-                    releaseOwnership();
-                }
-                return true;
-            }
-            const errors = cleanup(releaseOwner);
-            if (errors.length === 0) {
-                return true;
-            }
-            reportFault(toCleanupFault(errors), asyncErrors);
-            return false;
-        };
-
-        const createCanvasEngine = (
-            asyncErrors: boolean,
-            releaseOwnerOnFailure: boolean,
-        ): Engine | null => {
+        const createCanvasEngine = (): Engine | null => {
             try {
                 const createdEngine = new Engine({
                     canvas,
@@ -101,15 +60,8 @@ export function GlazeCanvas(props: GlazeCanvasProps) {
                     view,
                     pointer,
                     frameUniforms: (context) => frameUniformsRef.current?.(context),
-                    onContextLost: () => {
-                        if (disposed) {
-                            return;
-                        }
-                        if (engineRef.current === createdEngine) {
-                            engineRef.current = null;
-                        }
-                        engineStore.unpublish(createdEngine);
-                    },
+                    // The Engine owns both loss listeners and survives restoration (ADR 0003): the
+                    // facade only observes; identity and publication are untouched by a loss.
                     onError: (fault) => {
                         const handler = onErrorRef.current ?? setUnhandledFault;
                         handler(fault);
@@ -117,25 +69,24 @@ export function GlazeCanvas(props: GlazeCanvasProps) {
                 });
                 return createdEngine;
             } catch (error) {
-                if (releaseOwnerOnFailure) {
-                    releaseOwnership();
-                }
+                releaseOwnership();
                 const fault =
                     error instanceof GlazeFault
                         ? error
                         : new GlazeFault('construction', toError(error));
-                reportFault(fault, asyncErrors);
+                const handler = onErrorRef.current ?? setUnhandledFault;
+                handler(fault);
                 return null;
             }
         };
 
-        const startAndPublishEngine = (
-            engine: Engine,
-            asyncErrors: boolean,
-            releaseOwnerOnFailure: boolean,
-        ): boolean => {
+        // Assigned by `startAndPublishEngine`; invoked by the effect cleanup so a replay
+        // (StrictMode) or unmount disconnects the observer and disposes the live Engine.
+        let disposeMountedEngine: (() => Error[]) | null = null;
+
+        const startAndPublishEngine = (engine: Engine): boolean => {
             let resizeObserver: ResizeObserver | null = null;
-            const cleanup = (releaseOwner: boolean): Error[] => {
+            const cleanup = (): Error[] => {
                 if (engineRef.current === engine) {
                     engineRef.current = null;
                 }
@@ -150,12 +101,9 @@ export function GlazeCanvas(props: GlazeCanvasProps) {
                 attempt(() => engineStore.unpublish(engine));
                 attempt(() => resizeObserver?.disconnect());
                 attempt(() => engine.dispose());
-                if (releaseOwner) {
-                    releaseOwnership();
-                }
+                releaseOwnership();
                 return errors;
             };
-            activeCleanup = cleanup;
 
             try {
                 resizeObserver = new ResizeObserver(() => {
@@ -165,49 +113,38 @@ export function GlazeCanvas(props: GlazeCanvasProps) {
                 engine.start();
                 engineStore.publish(engine);
                 engineRef.current = engine;
+                disposeMountedEngine = cleanup;
                 return true;
             } catch (error) {
-                const cleanupErrors = cleanup(releaseOwnerOnFailure);
-                activeCleanup = null;
+                const cleanupErrors = cleanup();
                 const fault = new GlazeFault('setup', error, [
                     ...flattenErrors(error).slice(1),
                     ...cleanupErrors,
                 ]);
-                reportFault(fault, asyncErrors);
+                const handler = onErrorRef.current ?? setUnhandledFault;
+                handler(fault);
                 return false;
             }
         };
 
-        const mountEngine = ({
-            asyncErrors,
-            releaseOwnerOnFailure,
-        }: {
-            readonly asyncErrors: boolean;
-            readonly releaseOwnerOnFailure: boolean;
-        }): boolean => {
-            if (disposed || !runActiveCleanup(false, asyncErrors)) {
-                return false;
-            }
-            const engine = createCanvasEngine(asyncErrors, releaseOwnerOnFailure);
-            if (!engine) {
-                return false;
-            }
-            return startAndPublishEngine(engine, asyncErrors, releaseOwnerOnFailure);
-        };
-
-        if (!mountEngine({ asyncErrors: false, releaseOwnerOnFailure: true })) {
+        const engine = createCanvasEngine();
+        if (!engine || !startAndPublishEngine(engine)) {
             return;
         }
 
-        const handleContextRestored = (): void => {
-            mountEngine({ asyncErrors: true, releaseOwnerOnFailure: false });
-        };
-        canvas.addEventListener('webglcontextrestored', handleContextRestored);
-
         return () => {
-            disposed = true;
-            canvas.removeEventListener('webglcontextrestored', handleContextRestored);
-            runActiveCleanup(true, false);
+            const cleanup = disposeMountedEngine;
+            disposeMountedEngine = null;
+            if (!cleanup) {
+                releaseOwnership();
+                return;
+            }
+            const errors = cleanup();
+            if (errors.length > 0) {
+                // A throw out of an effect cleanup has no observable recipient (C13): DEV log only.
+                // Wave 3 owns the formal cleanup-fault terminal.
+                console.error('GlazeCanvas disposal failed.', ...errors);
+            }
         };
     }, [pipeline, uniforms, clock, view, pointer, engineStore, onErrorRef, frameUniformsRef]);
 

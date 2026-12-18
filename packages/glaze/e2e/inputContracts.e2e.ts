@@ -251,7 +251,7 @@ test.describe('E4 input, geometry and DPR contracts (#27)', () => {
         expect(after?.bufferHeightPixels).toBe(before?.bufferHeightPixels);
     });
 
-    test('contains context loss, reports it, never reuses the old Engine, and recovers on remount', async ({
+    test('survives a context loss/restore cycle in place and resumes rendering', async ({
         page,
     }) => {
         await page.goto('/');
@@ -261,20 +261,11 @@ test.describe('E4 input, geometry and DPR contracts (#27)', () => {
 
         expect(await loseWebGlContext(page)).toBe(true);
         await expect.poll(() => isContextLost(page)).toBe(true);
-        // The fault is reported through the scenario onError surface.
-        await expect(page.getByText(/WebGL context lost/u)).toBeVisible();
 
         await restoreWebGlContext(page);
         await expect.poll(() => isContextLost(page)).toBe(false);
 
-        // Same mount: the disposed Engine never renders again, even on a restored context.
-        await page.waitForTimeout(500);
-        const summary = await readCanvasPixelSummary(page);
-        expect(summary.hasLitPixels).toBe(false);
-
-        // Remount (fresh page mount): a new Engine renders again.
-        await page.reload();
-        await resumeClock(page);
+        // Same mount: the Engine rebuilt in place and keeps rendering, no remount needed.
         await expectLitPixels(page);
 
         const screenshot = await captureScreenshot(page, 'input-contracts-context-recovery');

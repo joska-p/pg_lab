@@ -24,6 +24,23 @@ const REMOVED_IDENTIFIERS = [
     { identifier: 'EngineStore.clear(', wave: 'W2' },
     { identifier: '<CameraControls view=', wave: 'W2' },
     { identifier: 'bindViewControls(view', wave: 'W2' },
+    // Wave 1 of the facade restructuring (#79): the Engine owns both loss listeners; the facade's
+    // recreation choreography is deleted.
+    {
+        identifier: 'handleContextRestored',
+        wave: 'facade-W1',
+        path: 'packages/glaze/src/react/GlazeCanvas.tsx',
+    },
+    {
+        identifier: 'mountEngine',
+        wave: 'facade-W1',
+        path: 'packages/glaze/src/react/GlazeCanvas.tsx',
+    },
+    {
+        identifier: 'onContextLost:',
+        wave: 'facade-W1',
+        path: 'packages/glaze/src/react/GlazeCanvas.tsx',
+    },
     // W4 identifiers stay scoped to the Fps prop, its usages, and its EMA helper:
     // the bare word appears legitimately in unrelated packages (e.g. mol-demo's
     // pattern tests, which contain no `smoothing=`/`smoothing:` prop usage).
