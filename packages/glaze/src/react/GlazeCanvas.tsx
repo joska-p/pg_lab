@@ -213,6 +213,7 @@ export function GlazeCanvas(props: GlazeCanvasProps) {
                 resizeObserver.observe(canvas);
                 engine.start();
                 engineStore.publish(engine);
+                setUnhandledFault(null);
                 engineRef.current = engine;
                 disposeMountedEngine = cleanup;
 

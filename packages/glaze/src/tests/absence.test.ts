@@ -347,27 +347,26 @@ describe('workspace absence', () => {
     });
 });
 
+const workspaceRoot = findWorkspaceRoot();
+
+function readSource(relativePath: string): string {
+    return readFileSync(join(workspaceRoot, relativePath), 'utf8');
+}
+
+function collectSurfaceSources(relativeDirectory: string): { path: string; text: string }[] {
+    const directory = join(workspaceRoot, relativeDirectory);
+
+    return readdirSync(directory, { encoding: 'utf8', recursive: true })
+        .filter(
+            (file) => (file.endsWith('.ts') || file.endsWith('.tsx')) && !file.includes('.test.'),
+        )
+        .map((file) => ({
+            path: `${relativeDirectory}/${file.split(sep).join('/')}`,
+            text: readFileSync(join(directory, file), 'utf8'),
+        }));
+}
+
 describe('C20 hygiene (wave 0)', () => {
-    const workspaceRoot = findWorkspaceRoot();
-
-    function readSource(relativePath: string): string {
-        return readFileSync(join(workspaceRoot, relativePath), 'utf8');
-    }
-
-    function collectSurfaceSources(relativeDirectory: string): { path: string; text: string }[] {
-        const directory = join(workspaceRoot, relativeDirectory);
-
-        return readdirSync(directory, { encoding: 'utf8', recursive: true })
-            .filter(
-                (file) =>
-                    (file.endsWith('.ts') || file.endsWith('.tsx')) && !file.includes('.test.'),
-            )
-            .map((file) => ({
-                path: `${relativeDirectory}/${file.split(sep).join('/')}`,
-                text: readFileSync(join(directory, file), 'utf8'),
-            }));
-    }
-
     it('marks every exported hook in the facade as @public', () => {
         const hooksSource = readSource('packages/glaze/src/react/hooks.ts');
         const exportedHooks = [...hooksSource.matchAll(/^export function (?<name>\w+)/gmu)];
@@ -424,12 +423,8 @@ describe('C20 hygiene (wave 0)', () => {
 
 describe('Wave 3 error surface documentation (C15)', () => {
     it('documents non-canvas subscriber errors as consumer subscription bugs outside the fault contract', () => {
-        const workspaceRoot = findWorkspaceRoot();
-        const typesSource = readFileSync(
-            join(workspaceRoot, 'packages/glaze/src/react/types.ts'),
-            'utf8',
-        );
-        const glossarySource = readFileSync(join(workspaceRoot, 'docs/GLOSSARY.md'), 'utf8');
+        const typesSource = readSource('packages/glaze/src/react/types.ts');
+        const glossarySource = readSource('docs/GLOSSARY.md');
 
         for (const source of [typesSource, glossarySource]) {
             expect(source).toContain('non-canvas subscriptions');
