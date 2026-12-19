@@ -39,7 +39,3 @@ vp create new-mini-app -- --name <kebab-name> --directory packages/<kebab-name>
 ```
 
 See `tools/new-mini-app/README.md` for the generated structure.
-
-## Dead code
-
-`knip.json` configures Knip; run it through the Vite+ tasks rather than invoking it directly.

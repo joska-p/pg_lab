@@ -83,12 +83,6 @@ export default defineConfig({
                 cache: false,
             },
             'lint:types': { command: 'node tools/lint/check-types-location.mjs', cache: false },
-            knip: {
-                // Writes both reports, then exits with the JSON run's status.
-                command:
-                    "sh -c 'mkdir -p .reports; knip --reporter json > .reports/knip.json; s=$?; knip --reporter markdown > .reports/knip.md; exit $s'",
-                cache: false,
-            },
         },
     },
 });

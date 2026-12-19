@@ -17,7 +17,6 @@
         "@types/node": "catalog:",
         "@vitejs/plugin-react": "catalog:",
         "dependency-cruiser": "catalog:",
-        "knip": "catalog:",
         "oxc-parser": "catalog:",
         "oxc-resolver": "catalog:",
         "oxc-transform-react": "catalog:",
