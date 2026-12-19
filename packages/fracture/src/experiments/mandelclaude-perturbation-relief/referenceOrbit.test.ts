@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 
 import {
+    computeOrbitHeadroom,
     computeReferenceOrbit,
     createAnchor,
     MAX_ORBIT_ITERATIONS,
@@ -32,5 +33,13 @@ describe('computeReferenceOrbit', () => {
         const orbit = computeReferenceOrbit(createAnchor(-0.5, 0), 0.75, budget);
 
         expect(orbit).toHaveLength(budget + 1);
+    });
+});
+
+describe('computeOrbitHeadroom', () => {
+    it('adds headroom while staying within the orbit capacity', () => {
+        expect(computeOrbitHeadroom(160)).toBe(416);
+        expect(computeOrbitHeadroom(4096)).toBe(6144);
+        expect(computeOrbitHeadroom(MAX_ORBIT_ITERATIONS)).toBe(MAX_ORBIT_ITERATIONS);
     });
 });

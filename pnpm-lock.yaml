@@ -504,6 +504,9 @@ importers:
       '@repo/ui':
         specifier: workspace:*
         version: link:../ui
+      '@repo/worker-pool':
+        specifier: workspace:*
+        version: link:../../tools/worker-pool
       react:
         specifier: 'catalog:'
         version: 19.3.1

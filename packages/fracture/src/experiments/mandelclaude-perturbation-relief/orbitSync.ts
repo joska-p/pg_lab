@@ -1,7 +1,9 @@
 import type { Uniforms } from '@repo/glaze/core/pipeline/Uniforms';
 import type { View } from '@repo/glaze/core/view/View';
 
-import { computeReferenceOrbit, maxIterationsForZoom, offsetAnchor } from './referenceOrbit.ts';
+import { createLatestTaskRunner } from './latestTaskRunner.ts';
+import type { LatestTaskRunner } from './latestTaskRunner.ts';
+import { computeOrbitHeadroom, maxIterationsForZoom, offsetAnchor } from './referenceOrbit.ts';
 import type { Anchor, ReferenceOrbit } from './referenceOrbit.ts';
 
 const REANCHOR_DRIFT_LIMIT = 0.25;
@@ -26,29 +28,54 @@ export interface OrbitSyncOptions {
     readonly anchorRef: { current: Anchor };
     readonly uniforms: Uniforms;
     readonly uploadOrbit: (orbit: ReferenceOrbit) => void;
+    readonly requestOrbit: (
+        anchor: Anchor,
+        zoom: number,
+        maxIterations: number,
+    ) => Promise<ReferenceOrbit>;
 }
 
-interface UploadedOrbit {
+interface OrbitDescriptor {
     readonly anchor: Anchor;
     readonly zoom: number;
-    readonly iterations: number;
+    readonly maxIterations: number;
+}
+
+interface UploadedOrbit extends OrbitDescriptor {
     readonly escaped: boolean;
+}
+
+interface OrbitRequest extends OrbitDescriptor {
+    readonly budget: number;
 }
 
 export interface OrbitSyncHandle {
     readonly dispose: () => void;
 }
 
+function isSameViewWithinOctave(
+    descriptor: OrbitDescriptor,
+    anchor: Anchor,
+    zoom: number,
+): boolean {
+    const isSameAnchor = anchor.x === descriptor.anchor.x && anchor.y === descriptor.anchor.y;
+    const zoomOctaves = Math.abs(Math.log2(zoom / descriptor.zoom));
+
+    return isSameAnchor && zoomOctaves < ORBIT_OCTAVE_SPAN;
+}
+
 /**
- * Keeps the reference orbit and iteration budget in step with view changes. Updates are coalesced
- * to one animation frame, iterations are capped while interacting, and full detail returns after
- * the view settles.
+ * Keeps the reference orbit and iteration budget in step with view changes. Orbit computations run
+ * off the main thread through `requestOrbit`, with at most one in-flight request plus the latest
+ * pending one. Iterations are capped while interacting, computed with headroom, and refined to full
+ * detail after the view settles.
  */
 export function createOrbitSync({
     view,
     anchorRef,
     uniforms,
     uploadOrbit,
+    requestOrbit,
 }: OrbitSyncOptions): OrbitSyncHandle {
     let isDisposed = false;
     let isInteracting = false;
@@ -57,7 +84,9 @@ export function createOrbitSync({
     let settleTimeoutId: ReturnType<typeof setTimeout> | null = null;
 
     let lastUpload: UploadedOrbit | null = null;
+    let activeRequest: OrbitRequest | null = null;
     let lastUniformIterations = -1;
+    let runner: LatestTaskRunner<OrbitRequest> | null = null;
 
     function applyIterationBudget(budget: number): void {
         if (budget === lastUniformIterations) {
@@ -88,43 +117,52 @@ export function createOrbitSync({
     }
 
     function syncOrbit(): void {
-        if (isDisposed) {
+        const taskRunner = runner;
+
+        if (isDisposed || isReanchoring || taskRunner === null) {
             return;
         }
 
         reanchorIfDrifted();
 
         const anchor = anchorRef.current;
-        const fullBudget = maxIterationsForZoom(view.zoom);
+        const currentZoom = view.zoom;
+        const fullBudget = maxIterationsForZoom(currentZoom);
         const budget = isInteracting ? interactiveBudgetFor(fullBudget) : fullBudget;
-        const anchorChanged =
-            lastUpload === null ||
-            anchor.x !== lastUpload.anchor.x ||
-            anchor.y !== lastUpload.anchor.y;
-        const zoomOctaves =
-            lastUpload === null ? Infinity : Math.abs(Math.log2(view.zoom / lastUpload.zoom));
-        const zoomChanged = zoomOctaves >= ORBIT_OCTAVE_SPAN;
-        const budgetGrew =
-            lastUpload === null || (budget > lastUpload.iterations && !lastUpload.escaped);
+        const coveredByUpload =
+            lastUpload !== null &&
+            isSameViewWithinOctave(lastUpload, anchor, currentZoom) &&
+            (lastUpload.escaped || lastUpload.maxIterations >= budget);
 
-        if (!anchorChanged && !zoomChanged && !budgetGrew) {
+        if (coveredByUpload) {
+            if (activeRequest !== null) {
+                activeRequest = null;
+                taskRunner.cancel();
+            }
+
             applyIterationBudget(budget);
 
             return;
         }
 
-        const orbit = computeReferenceOrbit(anchor, view.zoom, budget);
+        const coveredByActive =
+            activeRequest !== null &&
+            activeRequest.maxIterations >= budget &&
+            isSameViewWithinOctave(activeRequest, anchor, currentZoom);
 
-        uploadOrbit(orbit);
-        applyIterationBudget(budget);
-        uniforms.set('uRefLength', orbit.length);
+        if (coveredByActive) {
+            return;
+        }
 
-        lastUpload = {
+        const request: OrbitRequest = {
             anchor,
-            zoom: view.zoom,
-            iterations: budget,
-            escaped: orbit.length <= budget,
+            zoom: currentZoom,
+            maxIterations: computeOrbitHeadroom(budget),
+            budget,
         };
+
+        activeRequest = request;
+        taskRunner.request(request);
     }
 
     function scheduleSync(): void {
@@ -136,6 +174,36 @@ export function createOrbitSync({
             frameRequestId = null;
             syncOrbit();
         });
+    }
+
+    function handleOrbitResult(orbit: ReferenceOrbit, task: OrbitRequest): void {
+        if (isDisposed) {
+            return;
+        }
+
+        activeRequest = null;
+        uploadOrbit(orbit);
+        applyIterationBudget(task.budget);
+        uniforms.set('uRefLength', orbit.length);
+        lastUpload = {
+            anchor: task.anchor,
+            zoom: task.zoom,
+            maxIterations: task.maxIterations,
+            escaped: orbit.length <= task.maxIterations,
+        };
+        scheduleSync();
+    }
+
+    function handleOrbitError(error: unknown, task: OrbitRequest): void {
+        if (isDisposed) {
+            return;
+        }
+
+        if (activeRequest === task) {
+            activeRequest = null;
+        }
+
+        console.error('Reference orbit computation failed, keeping the previous orbit:', error);
     }
 
     function handleViewChange(): void {
@@ -164,6 +232,12 @@ export function createOrbitSync({
         scheduleSync();
     }
 
+    runner = createLatestTaskRunner<OrbitRequest, ReferenceOrbit>({
+        run: (task) => requestOrbit(task.anchor, task.zoom, task.maxIterations),
+        onResult: handleOrbitResult,
+        onError: handleOrbitError,
+    });
+
     syncOrbit();
     const unsubscribe = view.subscribe(handleViewChange);
 
@@ -175,6 +249,7 @@ export function createOrbitSync({
 
             isDisposed = true;
             unsubscribe();
+            runner?.dispose();
 
             if (frameRequestId !== null) {
                 cancelAnimationFrame(frameRequestId);

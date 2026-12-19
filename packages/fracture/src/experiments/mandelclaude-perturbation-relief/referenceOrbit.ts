@@ -48,6 +48,20 @@ export function maxIterationsForZoom(zoom: number): number {
     return Math.min(MAX_ORBIT_ITERATIONS, Math.max(160, Math.floor(160 + 60 * zoomBits)));
 }
 
+const ORBIT_HEADROOM_RATIO = 1.5;
+const ORBIT_HEADROOM_MIN_ITERATIONS = 256;
+
+/**
+ * Computes the iteration capacity to request so small budget increases reuse the uploaded orbit
+ * instead of recomputing it.
+ */
+export function computeOrbitHeadroom(iterations: number): number {
+    const withRatio = Math.ceil(iterations * ORBIT_HEADROOM_RATIO);
+    const withMinimum = iterations + ORBIT_HEADROOM_MIN_ITERATIONS;
+
+    return Math.min(MAX_ORBIT_ITERATIONS, Math.max(withMinimum, withRatio));
+}
+
 function orbitFractionBits(zoom: number): number {
     const zoomBits = Math.ceil(Math.log2(Math.max(1, zoom)));
 

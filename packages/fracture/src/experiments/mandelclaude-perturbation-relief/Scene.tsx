@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import type { RefObject } from 'react';
 
 import { createOrbitSync } from './orbitSync.ts';
+import { createReferenceOrbitWorker } from './orbitWorker.ts';
 import { FRACTAL_PIPELINE, REFERENCE_ORBIT_RESOURCE_ID } from './pipeline.ts';
 import { ORBIT_TEXTURE_HEIGHT, ORBIT_TEXTURE_WIDTH } from './referenceOrbit.ts';
 import type { Anchor } from './referenceOrbit.ts';
@@ -23,6 +24,7 @@ export function Scene({ anchorRef }: SceneProps) {
         }
 
         const activeEngine = engine;
+        const orbitWorker = createReferenceOrbitWorker();
         const orbitSync = createOrbitSync({
             view,
             anchorRef,
@@ -35,10 +37,13 @@ export function Scene({ anchorRef }: SceneProps) {
                     ORBIT_TEXTURE_HEIGHT,
                 );
             },
+            requestOrbit: (anchor, zoom, maxIterations) =>
+                orbitWorker.compute({ anchor, zoom, maxIterations }),
         });
 
         return () => {
             orbitSync.dispose();
+            orbitWorker.dispose();
         };
     }, [engine, view, uniforms, anchorRef]);
 
