@@ -48,6 +48,15 @@ const EXPERIMENT_ENTRIES = [
             })),
         ),
     },
+    {
+        id: 'mandelclaude-perturbation-relief',
+        label: 'mandelclaude-perturbation-relief',
+        Experiment: lazy(() =>
+            import('./mandelclaude-perturbation-relief/Experiment').then((m) => ({
+                default: m.Experiment,
+            })),
+        ),
+    },
 ] as const satisfies readonly ExperimentEntryDefinition[];
 
 export type ExperimentEntry = (typeof EXPERIMENT_ENTRIES)[number];
