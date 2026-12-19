@@ -10,7 +10,7 @@ PG_LAB is a personal creative coding Workbench: a Vite+ monorepo of React 19 Exp
 ## Testing
 
 - The user verifies Experiments visually in the browser; treat them as prototypes.
-- Never add Playwright or e2e tests.
+- Never add Playwright or e2e tests unless asked to.
 - Add lightweight unit tests only for key logic (algorithms, workers, lifecycle); skip tests for visual or UI wiring. Update only the unit tests affected by a behavior change.
 
 ## Pointers
