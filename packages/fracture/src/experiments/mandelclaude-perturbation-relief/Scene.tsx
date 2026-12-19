@@ -4,7 +4,8 @@ import { useEffect } from 'react';
 import type { RefObject } from 'react';
 
 import { createOrbitSync } from './orbitSync.ts';
-import { FRACTAL_PIPELINE, REF_ORBIT_RESOURCE_ID } from './pipeline.ts';
+import { FRACTAL_PIPELINE, REFERENCE_ORBIT_RESOURCE_ID } from './pipeline.ts';
+import { ORBIT_TEXTURE_HEIGHT, ORBIT_TEXTURE_WIDTH } from './referenceOrbit.ts';
 import type { Anchor } from './referenceOrbit.ts';
 
 export interface SceneProps {
@@ -28,10 +29,10 @@ export function Scene({ anchorRef }: SceneProps) {
             uniforms,
             uploadOrbit: (orbit) => {
                 activeEngine.uploadResource(
-                    REF_ORBIT_RESOURCE_ID,
+                    REFERENCE_ORBIT_RESOURCE_ID,
                     orbit.texels,
-                    orbit.width,
-                    orbit.height,
+                    ORBIT_TEXTURE_WIDTH,
+                    ORBIT_TEXTURE_HEIGHT,
                 );
             },
         });

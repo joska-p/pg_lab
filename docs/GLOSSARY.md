@@ -101,6 +101,12 @@ A **Clock** reset composed with an explicit **Invalidate**, so a paused canvas r
 
 ### Rendering
 
+**Anchor**:
+The fixed-point complex point whose reference orbit is uploaded for a perturbed Mandelbrot view; the view center stays near it through re-anchoring.
+
+**Reference orbit**:
+The exact orbit of the anchor computed in fixed-point arithmetic, used as the reference that GPU pixels track by offset during Mandelbrot perturbation.
+
 **Consumer**:
 Code that uses a rendering toolkit (an Experiment, its UI, or a facade) and owns experiment-specific logic.
 

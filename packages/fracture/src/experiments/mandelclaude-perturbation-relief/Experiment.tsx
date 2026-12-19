@@ -28,7 +28,7 @@ export function Experiment({ selector }: ExperimentProps) {
     );
     const [uniforms] = useState(() => new Uniforms({ uMaxIterations: 160, uRefLength: 2 }));
 
-    function resetView(): void {
+    function handleResetView(): void {
         anchorRef.current = createAnchor(INITIAL_ANCHOR_X, INITIAL_ANCHOR_Y);
         view.reset();
     }
@@ -39,7 +39,7 @@ export function Experiment({ selector }: ExperimentProps) {
                 panel={
                     <ControlPanel>
                         {selector}
-                        <Controls onResetView={resetView} />
+                        <Controls onResetView={handleResetView} />
                     </ControlPanel>
                 }
             >

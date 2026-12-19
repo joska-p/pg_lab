@@ -28,6 +28,13 @@ export interface OrbitSyncOptions {
     readonly uploadOrbit: (orbit: ReferenceOrbit) => void;
 }
 
+interface UploadedOrbit {
+    readonly anchor: Anchor;
+    readonly zoom: number;
+    readonly iterations: number;
+    readonly escaped: boolean;
+}
+
 export interface OrbitSyncHandle {
     readonly dispose: () => void;
 }
@@ -49,19 +56,16 @@ export function createOrbitSync({
     let frameRequestId: number | null = null;
     let settleTimeoutId: ReturnType<typeof setTimeout> | null = null;
 
-    let lastAnchor: Anchor | null = null;
-    let lastUploadedZoom = 0;
-    let lastUploadedIterations = -1;
-    let lastAppliedIterations = -1;
-    let lastOrbitEscaped = false;
+    let lastUpload: UploadedOrbit | null = null;
+    let lastUniformIterations = -1;
 
     function applyIterationBudget(budget: number): void {
-        if (budget === lastAppliedIterations) {
+        if (budget === lastUniformIterations) {
             return;
         }
 
         uniforms.set('uMaxIterations', budget);
-        lastAppliedIterations = budget;
+        lastUniformIterations = budget;
     }
 
     function reanchorIfDrifted(): void {
@@ -94,11 +98,14 @@ export function createOrbitSync({
         const fullBudget = maxIterationsForZoom(view.zoom);
         const budget = isInteracting ? interactiveBudgetFor(fullBudget) : fullBudget;
         const anchorChanged =
-            lastAnchor === null || anchor.x !== lastAnchor.x || anchor.y !== lastAnchor.y;
+            lastUpload === null ||
+            anchor.x !== lastUpload.anchor.x ||
+            anchor.y !== lastUpload.anchor.y;
         const zoomOctaves =
-            lastUploadedZoom > 0 ? Math.abs(Math.log2(view.zoom / lastUploadedZoom)) : Infinity;
+            lastUpload === null ? Infinity : Math.abs(Math.log2(view.zoom / lastUpload.zoom));
         const zoomChanged = zoomOctaves >= ORBIT_OCTAVE_SPAN;
-        const budgetGrew = budget > lastUploadedIterations && !lastOrbitEscaped;
+        const budgetGrew =
+            lastUpload === null || (budget > lastUpload.iterations && !lastUpload.escaped);
 
         if (!anchorChanged && !zoomChanged && !budgetGrew) {
             applyIterationBudget(budget);
@@ -112,10 +119,12 @@ export function createOrbitSync({
         applyIterationBudget(budget);
         uniforms.set('uRefLength', orbit.length);
 
-        lastAnchor = anchor;
-        lastUploadedZoom = view.zoom;
-        lastUploadedIterations = budget;
-        lastOrbitEscaped = orbit.length <= budget;
+        lastUpload = {
+            anchor,
+            zoom: view.zoom,
+            iterations: budget,
+            escaped: orbit.length <= budget,
+        };
     }
 
     function scheduleSync(): void {
@@ -138,7 +147,7 @@ export function createOrbitSync({
 
         const immediateBudget = interactiveBudgetFor(maxIterationsForZoom(view.zoom));
 
-        if (lastAppliedIterations === -1 || immediateBudget < lastAppliedIterations) {
+        if (lastUniformIterations === -1 || immediateBudget < lastUniformIterations) {
             applyIterationBudget(immediateBudget);
         }
 

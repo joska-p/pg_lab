@@ -1,4 +1,4 @@
-const FIXED_POINT_FRACTION_BITS = 1000n;
+const FIXED_POINT_FRACTION_BITS = 1000;
 const GUARD_BITS = 80;
 
 /** Maximum zoom before the float32 view uniforms lose map scale. */
@@ -20,14 +20,12 @@ export interface Anchor {
 
 export interface ReferenceOrbit {
     readonly texels: Float32Array;
-    readonly width: number;
-    readonly height: number;
     /** Number of valid orbit points, including the starting zero. */
     readonly length: number;
 }
 
 function toFixedPoint(value: number): bigint {
-    const scaled = value * 2 ** Number(FIXED_POINT_FRACTION_BITS);
+    const scaled = value * 2 ** FIXED_POINT_FRACTION_BITS;
 
     if (!Number.isFinite(scaled)) {
         throw new RangeError(`Value ${value} is out of range for the anchor.`);
@@ -53,7 +51,7 @@ export function maxIterationsForZoom(zoom: number): number {
 function orbitFractionBits(zoom: number): number {
     const zoomBits = Math.ceil(Math.log2(Math.max(1, zoom)));
 
-    return Math.min(Number(FIXED_POINT_FRACTION_BITS), zoomBits + GUARD_BITS);
+    return Math.min(FIXED_POINT_FRACTION_BITS, zoomBits + GUARD_BITS);
 }
 
 /**
@@ -76,10 +74,10 @@ export function computeReferenceOrbit(
     }
 
     const fractionBits = orbitFractionBits(zoom);
-    const shift = FIXED_POINT_FRACTION_BITS - BigInt(fractionBits);
+    const shift = BigInt(FIXED_POINT_FRACTION_BITS - fractionBits);
     const cx = anchor.x >> shift;
     const cy = anchor.y >> shift;
-    const escapeLimit = 4n << (2n * BigInt(fractionBits));
+    const escapeLimit = 4n << BigInt(2 * fractionBits);
     const scale = 2 ** fractionBits;
     const capacity = maxIterations + 1;
     const texels = new Float32Array(ORBIT_TEXTURE_WIDTH * ORBIT_TEXTURE_HEIGHT * 2);
@@ -106,8 +104,6 @@ export function computeReferenceOrbit(
 
     return {
         texels,
-        width: ORBIT_TEXTURE_WIDTH,
-        height: ORBIT_TEXTURE_HEIGHT,
         length,
     };
 }

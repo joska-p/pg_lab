@@ -14,7 +14,6 @@ out vec4 fragColor;
 
 const float ESCAPE_RADIUS_SQUARED = 65536.0;
 const float DERIVATIVE_REBASE_LIMIT = 1e30;
-const float DERIVATIVE_SCALE = 9.094947e-13; // 2^-40
 const float DERIVATIVE_EXPONENT_STEP = 40.0;
 
 vec2 fetchOrbitPoint(int index) {
@@ -45,6 +44,7 @@ void main() {
     float derivativeExponent = 0.0;
     int orbitIndex = 0;
     int iteration = 0;
+    float magnitudeSquared = 0.0;
     bool escaped = false;
 
     for (int step = 0; step < uMaxIterations; step++) {
@@ -52,7 +52,7 @@ void main() {
         derivative =
             2.0 * multiplyComplex(z, derivative) + vec2(exp2(-derivativeExponent), 0.0);
         if (dot(derivative, derivative) > DERIVATIVE_REBASE_LIMIT) {
-            derivative *= DERIVATIVE_SCALE;
+            derivative *= exp2(-DERIVATIVE_EXPONENT_STEP);
             derivativeExponent += DERIVATIVE_EXPONENT_STEP;
         }
 
@@ -65,7 +65,7 @@ void main() {
         iteration++;
         z = fetchOrbitPoint(orbitIndex) + delta;
 
-        float magnitudeSquared = dot(z, z);
+        magnitudeSquared = dot(z, z);
         if (magnitudeSquared > ESCAPE_RADIUS_SQUARED) {
             escaped = true;
             break;
@@ -83,7 +83,6 @@ void main() {
         return;
     }
 
-    float magnitudeSquared = dot(z, z);
     float smoothIteration = float(iteration) + 2.0 - log2(log2(magnitudeSquared));
 
     float radius = sqrt(magnitudeSquared);
