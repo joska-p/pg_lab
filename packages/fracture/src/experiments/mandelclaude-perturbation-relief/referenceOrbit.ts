@@ -12,6 +12,8 @@ export const MAX_ORBIT_ITERATIONS = 8192;
 
 export const ORBIT_TEXTURE_HEIGHT = Math.ceil((MAX_ORBIT_ITERATIONS + 1) / ORBIT_TEXTURE_WIDTH);
 
+export const ORBIT_TEXEL_COUNT = ORBIT_TEXTURE_WIDTH * ORBIT_TEXTURE_HEIGHT * 2;
+
 /** Dyadic fixed-point point; the stored integer is the real value times 2^1000. */
 export interface Anchor {
     readonly x: bigint;
@@ -94,7 +96,7 @@ export function computeReferenceOrbit(
     const escapeLimit = 4n << BigInt(2 * fractionBits);
     const scale = 2 ** fractionBits;
     const capacity = maxIterations + 1;
-    const texels = new Float32Array(ORBIT_TEXTURE_WIDTH * ORBIT_TEXTURE_HEIGHT * 2);
+    const texels = new Float32Array(ORBIT_TEXEL_COUNT);
 
     let x = 0n;
     let y = 0n;

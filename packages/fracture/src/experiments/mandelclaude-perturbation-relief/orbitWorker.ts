@@ -1,14 +1,8 @@
 import { WorkerPool } from '@repo/worker-pool/worker-pool';
 
 import type { ReferenceOrbitTask, ReferenceOrbitWorkerResponse } from './orbitWorkerProtocol.ts';
-import {
-    MAX_ORBIT_ITERATIONS,
-    ORBIT_TEXTURE_HEIGHT,
-    ORBIT_TEXTURE_WIDTH,
-} from './referenceOrbit.ts';
+import { MAX_ORBIT_ITERATIONS, ORBIT_TEXEL_COUNT } from './referenceOrbit.ts';
 import type { ReferenceOrbit } from './referenceOrbit.ts';
-
-const ORBIT_TEXEL_COUNT = ORBIT_TEXTURE_WIDTH * ORBIT_TEXTURE_HEIGHT * 2;
 
 function isReferenceOrbitWorkerResponse(value: unknown): value is ReferenceOrbitWorkerResponse {
     if (typeof value !== 'object' || value === null || !('ok' in value)) {

@@ -264,6 +264,43 @@ describe('createOrbitSync', () => {
         expect(uniforms.get('uMaxIterations')).toBe(maxIterationsForZoom(view.zoom));
     });
 
+    it('re-anchors on pan and requests a fresh orbit for the new anchor', async () => {
+        const view = new View({ center: { x: 0, y: 0 }, zoom: 1, maxZoom: 1e35 });
+        const uniforms = new Uniforms({ uMaxIterations: 160, uRefLength: 2 });
+        const initialAnchor = createAnchor(-0.5, 0);
+        const anchorRef: { current: Anchor } = { current: initialAnchor };
+        const uploadOrbit = vi.fn<(orbit: ReferenceOrbit) => void>();
+        const { requestOrbit, calls } = createRequestOrbitMock();
+
+        sync = createOrbitSync({ view, anchorRef, uniforms, uploadOrbit, requestOrbit });
+
+        const initialCall = callAt(calls, 0);
+
+        view.panBy(0.5, 0);
+        vi.advanceTimersToNextFrame();
+
+        expect(anchorRef.current.x).not.toBe(initialAnchor.x);
+        expect(anchorRef.current.y).toBe(initialAnchor.y);
+        expect(view.center).toEqual({ x: 0, y: 0 });
+        expect(requestOrbit).toHaveBeenCalledOnce();
+
+        initialCall.deferred.resolve(orbitFor(initialCall));
+        await flushMicrotasks();
+
+        expect(uploadOrbit).not.toHaveBeenCalled();
+        expect(requestOrbit).toHaveBeenCalledTimes(2);
+
+        const pannedCall = callAt(calls, 1);
+
+        expect(pannedCall.anchor.x).toBe(anchorRef.current.x);
+        expect(pannedCall.anchor.y).toBe(anchorRef.current.y);
+
+        pannedCall.deferred.resolve(orbitFor(pannedCall));
+        await flushMicrotasks();
+
+        expect(uploadOrbit).toHaveBeenCalledOnce();
+    });
+
     it('ignores orbit results and view changes after disposal', async () => {
         const view = new View({ zoom: 1, maxZoom: 1e35 });
         const uniforms = new Uniforms({ uMaxIterations: 160, uRefLength: 2 });
