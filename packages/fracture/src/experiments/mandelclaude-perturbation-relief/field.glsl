@@ -79,8 +79,8 @@ void main() {
     }
 
     if (!escaped) {
-        // Interior: max-height plateau in distance mode, canyon floor in iteration mode.
-        fragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        // Interior: top plateau in both height sources, distinguished by the interior mask.
+        fragColor = vec4(1.0, 1.0, 1.0, 1.0);
         return;
     }
 
@@ -96,10 +96,7 @@ void main() {
 
     float distanceHeight = exp(-distancePx / DISTANCE_FALLOFF_PX);
 
-    float iterationRange = max(log2(1.0 + float(max(uMaxIterations, 1))), 1.0);
-    float normalizedIteration =
-        clamp(log2(1.0 + max(smoothIteration, 0.0)) / iterationRange, 0.0, 1.0);
-    float iterationHeight = 1.0 - normalizedIteration;
+    float iterationHeight = clamp(smoothIteration / max(float(uMaxIterations), 1.0), 0.0, 1.0);
 
     fragColor = vec4(distanceHeight, iterationHeight, 0.0, 1.0);
 }

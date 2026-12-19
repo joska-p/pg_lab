@@ -12,7 +12,7 @@ describe('mandelclaude relief shaders: contracts', () => {
         expect(FIELD_FRAGMENT_SHADER).toContain('uniform vec2 uTargetResolution;');
         expect(FIELD_FRAGMENT_SHADER).not.toMatch(/\buResolution\b/u);
         expect(FIELD_FRAGMENT_SHADER).toContain('vec4(distanceHeight, iterationHeight, 0.0, 1.0)');
-        expect(FIELD_FRAGMENT_SHADER).toContain('vec4(1.0, 0.0, 1.0, 1.0)');
+        expect(FIELD_FRAGMENT_SHADER).toContain('vec4(1.0, 1.0, 1.0, 1.0)');
     });
 
     it('relief pass switches height mode, lights relief, and keeps a sober palette', () => {
