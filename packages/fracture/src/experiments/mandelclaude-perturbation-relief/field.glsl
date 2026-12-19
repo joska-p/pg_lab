@@ -1,8 +1,10 @@
 #version 300 es
 precision highp float;
+precision highp int;
 precision highp sampler2D;
 
-uniform vec2 uResolution;
+// Target size supplied per pass by the runtime (the canvas-matched field resource).
+uniform vec2 uTargetResolution;
 uniform vec2 uViewCenter;
 uniform float uViewZoom;
 
@@ -10,11 +12,17 @@ uniform sampler2D uRefOrbit;
 uniform int uRefLength;
 uniform int uMaxIterations;
 
+// Height field consumed by the relief pass:
+//   r = boundary-distance relief height
+//   g = smoothed-iteration terrain height
+//   b = interior mask
 out vec4 fragColor;
 
 const float ESCAPE_RADIUS_SQUARED = 65536.0;
 const float DERIVATIVE_REBASE_LIMIT = 1e30;
 const float DERIVATIVE_EXPONENT_STEP = 40.0;
+// Screen-pixel falloff of the boundary-distance ridge into the exterior plain.
+const float DISTANCE_FALLOFF_PX = 42.0;
 
 vec2 fetchOrbitPoint(int index) {
     int rowWidth = textureSize(uRefOrbit, 0).x;
@@ -25,17 +33,9 @@ vec2 multiplyComplex(vec2 left, vec2 right) {
     return vec2(left.x * right.x - left.y * right.y, left.x * right.y + left.y * right.x);
 }
 
-vec3 reliefPalette(float t) {
-    vec3 center = vec3(0.50, 0.46, 0.48);
-    vec3 amplitude = vec3(0.48, 0.44, 0.38);
-    vec3 frequency = vec3(1.00, 1.00, 0.82);
-    vec3 phase = vec3(0.82, 0.12, 0.28);
-    return center + amplitude * cos(6.2831853 * (frequency * t + phase));
-}
-
 void main() {
-    float halfScale = 0.5 * min(uResolution.x, uResolution.y);
-    vec2 scene = (gl_FragCoord.xy - 0.5 * uResolution) / halfScale;
+    float halfScale = 0.5 * min(uTargetResolution.x, uTargetResolution.y);
+    vec2 scene = (gl_FragCoord.xy - 0.5 * uTargetResolution) / halfScale;
     vec2 dc = uViewCenter + scene / uViewZoom;
 
     vec2 delta = vec2(0.0);
@@ -79,7 +79,8 @@ void main() {
     }
 
     if (!escaped) {
-        fragColor = vec4(0.035, 0.045, 0.075, 1.0);
+        // Interior: max-height plateau in distance mode, canyon floor in iteration mode.
+        fragColor = vec4(1.0, 0.0, 1.0, 1.0);
         return;
     }
 
@@ -93,11 +94,12 @@ void main() {
         log2(halfScale * uViewZoom);
     float distancePx = exp2(min(log2Distance, 20.0));
 
-    float tone = log2(1.0 + smoothIteration) * 0.85;
-    float body = 1.0 - exp(-distancePx / 80.0);
-    float ridge = exp(-distancePx / 28.0);
+    float distanceHeight = exp(-distancePx / DISTANCE_FALLOFF_PX);
 
-    vec3 color = reliefPalette(tone) * (0.18 + 0.82 * body);
-    color += reliefPalette(tone + 0.18) * ridge * 0.32;
-    fragColor = vec4(color, 1.0);
+    float iterationRange = max(log2(1.0 + float(max(uMaxIterations, 1))), 1.0);
+    float normalizedIteration =
+        clamp(log2(1.0 + max(smoothIteration, 0.0)) / iterationRange, 0.0, 1.0);
+    float iterationHeight = 1.0 - normalizedIteration;
+
+    fragColor = vec4(distanceHeight, iterationHeight, 0.0, 1.0);
 }

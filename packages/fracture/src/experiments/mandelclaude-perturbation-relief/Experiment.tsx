@@ -8,6 +8,7 @@ import { useRef, useState } from 'react';
 
 import type { ExperimentProps } from '../types';
 import { Controls } from './Controls.tsx';
+import { DEFAULT_HEIGHT_MODE_ID, getHeightModeIndex } from './heightModes.ts';
 import { createAnchor, MAX_ZOOM } from './referenceOrbit.ts';
 import type { Anchor } from './referenceOrbit.ts';
 import { Scene } from './Scene.tsx';
@@ -26,7 +27,14 @@ export function Experiment({ selector }: ExperimentProps) {
                 maxZoom: MAX_ZOOM,
             }),
     );
-    const [uniforms] = useState(() => new Uniforms({ uMaxIterations: 160, uRefLength: 2 }));
+    const [uniforms] = useState(
+        () =>
+            new Uniforms({
+                uMaxIterations: 160,
+                uRefLength: 2,
+                uHeightMode: getHeightModeIndex(DEFAULT_HEIGHT_MODE_ID),
+            }),
+    );
 
     function handleResetView(): void {
         anchorRef.current = createAnchor(INITIAL_ANCHOR_X, INITIAL_ANCHOR_Y);
