@@ -49,10 +49,10 @@ const EXPERIMENT_ENTRIES = [
         ),
     },
     {
-        id: 'mandelclaude-perturbation-relief',
-        label: 'mandelclaude-perturbation-relief',
+        id: 'mandelclaude-perturbation-worker',
+        label: 'mandelclaude-perturbation-worker',
         Experiment: lazy(() =>
-            import('./mandelclaude-perturbation-relief/Experiment').then((m) => ({
+            import('./mandelclaude-perturbation-worker/Experiment').then((m) => ({
                 default: m.Experiment,
             })),
         ),

@@ -8,7 +8,14 @@ import { useRef, useState } from 'react';
 
 import type { ExperimentProps } from '../types';
 import { Controls } from './Controls.tsx';
-import { DEFAULT_HEIGHT_MODE_ID, getHeightModeIndex } from './heightModes.ts';
+import {
+    DEFAULT_AA,
+    DEFAULT_BAILOUT,
+    DEFAULT_COLOR_DENSITY,
+    DEFAULT_EDGE_GAMMA,
+    DEFAULT_EDGE_WIDTH,
+    DEFAULT_PHASE,
+} from './defaults.ts';
 import { createAnchor, MAX_ZOOM } from './referenceOrbit.ts';
 import type { Anchor } from './referenceOrbit.ts';
 import { Scene } from './Scene.tsx';
@@ -32,7 +39,12 @@ export function Experiment({ selector }: ExperimentProps) {
             new Uniforms({
                 uMaxIterations: 160,
                 uRefLength: 2,
-                uHeightMode: getHeightModeIndex(DEFAULT_HEIGHT_MODE_ID),
+                uAA: DEFAULT_AA,
+                uBailout: DEFAULT_BAILOUT,
+                uColorDensity: DEFAULT_COLOR_DENSITY,
+                uPhase: DEFAULT_PHASE,
+                uEdgeWidth: DEFAULT_EDGE_WIDTH,
+                uEdgeGamma: DEFAULT_EDGE_GAMMA,
             }),
     );
 
