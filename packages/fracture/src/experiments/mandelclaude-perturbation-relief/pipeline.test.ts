@@ -21,7 +21,8 @@ describe('mandelclaude relief pipeline', () => {
     it('writes the fractal field offscreen then shades it to the screen', () => {
         expect(FRACTAL_PIPELINE.passes.map((pass) => pass.id)).toEqual(['field', 'relief']);
 
-        const [fieldPass, reliefPass] = FRACTAL_PIPELINE.passes;
+        const fieldPass = FRACTAL_PIPELINE.passes.find((pass) => pass.id === 'field');
+        const reliefPass = FRACTAL_PIPELINE.passes.find((pass) => pass.id === 'relief');
 
         expect(fieldPass).toMatchObject({
             reads: [{ uniform: 'uRefOrbit', resource: REFERENCE_ORBIT_RESOURCE_ID }],

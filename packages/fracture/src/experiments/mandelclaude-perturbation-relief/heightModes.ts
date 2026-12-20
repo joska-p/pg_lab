@@ -26,12 +26,14 @@ const heightModeById = new Map<string, HeightMode>(
     HEIGHT_MODE_ENTRIES.map((entry) => [entry.id, entry]),
 );
 
-function getHeightMode(id: HeightModeId): HeightMode {
-    return heightModeById.get(id) ?? DEFAULT_HEIGHT_MODE_ENTRY;
-}
-
 export function getHeightModeIndex(id: HeightModeId): number {
-    return getHeightMode(id).index;
+    const entry = heightModeById.get(id);
+
+    if (entry === undefined) {
+        throw new Error(`Unknown height mode: ${id}`);
+    }
+
+    return entry.index;
 }
 
 export const heightModeOptions: readonly {

@@ -91,7 +91,7 @@ void main() {
     ivec2 pixel = ivec2(gl_FragCoord.xy);
     ivec2 maxPixel = textureSize(uField, 0) - ivec2(1);
     vec4 centerField = texelFetch(uField, clamp(pixel, ivec2(0), maxPixel), 0);
-    float centerHeight = (uHeightMode == HEIGHT_MODE_DISTANCE) ? centerField.r : centerField.g;
+    float centerHeight = heightAt(pixel);
 
     float heightLeft = heightAt(pixel + ivec2(-NORMAL_RADIUS, 0));
     float heightRight = heightAt(pixel + ivec2(NORMAL_RADIUS, 0));
