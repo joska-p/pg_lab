@@ -18,20 +18,7 @@ export function Note({ selector }: NoteProps) {
         >
             <article className={styles['article']}>
                 <h2 className={styles['title']}>Css animation</h2>
-                <div className={styles['canvas']}>
-                    <div className={styles['load']}>
-                        <div className={styles['ball']} />
-                        <div className={styles['ball']} />
-                        <div className={styles['ball']} />
-                        <div className={styles['shad']} />
-                        <div className={styles['shad']} />
-                        <div className={styles['shad']} />
-                    </div>
-                    <div className="text">
-                        Cliquez pour stopper la balle. <br />
-                        Essayez de les synchroniser.
-                    </div>
-                </div>
+                <div className={styles['canvas']}>test</div>
             </article>
         </ExperimentLayout>
     );
