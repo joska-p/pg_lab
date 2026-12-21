@@ -4,19 +4,20 @@
         <meta charset="UTF-8" />
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <meta name="color-scheme" content="light dark" />
+        <meta name="color-scheme" content="dark" />
         <script>
             try {
-                document.querySelector('meta[name="color-scheme"]').content =
-                    localStorage.getItem('theme') ?? 'light dark';
+                if (localStorage.getItem('theme') === 'light') {
+                    document.querySelector('meta[name="color-scheme"]').content = 'light';
+                }
             } catch {
-                // Storage unavailable: keep the system default.
+                // Storage unavailable: keep the dark default.
             }
         </script>
-        <title>notebook</title>
+        <title>palette</title>
     </head>
     <body>
-        <div id="root"></div>
+        <div id="app"></div>
         <script type="module" src="/src/main.ts"></script>
     </body>
 </html>

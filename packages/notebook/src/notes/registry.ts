@@ -10,10 +10,10 @@ interface NoteEntryDefinition<TId extends string = string> {
 }
 
 export const DEFAULT_NOTE_ENTRY = {
-    id: 'captains-logs',
-    label: 'captains-logs',
+    id: 'css-animation',
+    label: 'css-animation',
     Note: lazy(() =>
-        import('./captains-logs/Note').then((m) => ({
+        import('./css-animation/Note').then((m) => ({
             default: m.Note,
         })),
     ),
@@ -21,6 +21,15 @@ export const DEFAULT_NOTE_ENTRY = {
 
 const NOTE_ENTRIES = [
     DEFAULT_NOTE_ENTRY,
+    {
+        id: 'captains-logs',
+        label: 'captains-logs',
+        Note: lazy(() =>
+            import('./captains-logs/Note').then((m) => ({
+                default: m.Note,
+            })),
+        ),
+    },
     {
         id: 'birth-of-complexity',
         label: 'Birth of complexity',

@@ -1,0 +1,14 @@
+.title {
+    font-size: 24px;
+}
+
+.article {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+.canvas {
+    background-color: rgba(120, 90, 10, 0.2);
+    flex-grow: 1;
+}
