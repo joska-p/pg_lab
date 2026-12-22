@@ -18,7 +18,7 @@ const styles = stylex.create({
     },
 });
 
-interface ControlPanelProps extends Omit<React.ComponentProps<'aside'>, 'style' | 'className'> {
+interface ControlPanelProps extends Omit<React.ComponentProps<'div'>, 'style' | 'className'> {
     title?: string;
     label?: string;
     action?: React.ReactNode;
@@ -35,7 +35,7 @@ export function ControlPanel({
     ...props
 }: ControlPanelProps) {
     return (
-        <aside
+        <div
             {...props}
             aria-label={label ?? title ?? 'control panel'}
             {...stylex.props(styles.base, style)}
@@ -47,6 +47,6 @@ export function ControlPanel({
                 </div>
             ) : null}
             {children}
-        </aside>
+        </div>
     );
 }

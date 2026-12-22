@@ -11,4 +11,28 @@
 .canvas {
     background-color: rgba(120, 90, 10, 0.2);
     flex-grow: 1;
+    position: relative;
+}
+
+.ball {
+    --ball-width: 24px;
+    --ball-height: 24px;
+    --ball-x: 0;
+    --ball-y: 0;
+
+    width: var(--ball-width);
+    height: var(--ball-height);
+    left: var(--ball-x);
+    top: var(--ball-y);
+
+    position: absolute;
+
+    background: #2a7b9b;
+    background: radial-gradient(
+        circle,
+        rgba(42, 123, 155, 1) 0%,
+        rgba(42, 123, 155, 1) 49%,
+        rgba(237, 221, 83, 0) 51%,
+        rgba(237, 221, 83, 0) 100%
+    );
 }

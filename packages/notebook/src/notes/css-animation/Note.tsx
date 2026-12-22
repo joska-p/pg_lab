@@ -3,8 +3,7 @@ import { ExperimentLayout } from '@repo/ui/components/ExperimentLayout';
 
 import type { NoteProps } from '../types';
 import { Commands } from './commands';
-
-import styles from './style.module.css';
+import { Scene } from './Scene';
 
 export function Note({ selector }: NoteProps) {
     return (
@@ -16,10 +15,7 @@ export function Note({ selector }: NoteProps) {
                 </ControlPanel>
             }
         >
-            <article className={styles['article']}>
-                <h2 className={styles['title']}>Css animation</h2>
-                <div className={styles['canvas']}>test</div>
-            </article>
+            <Scene />
         </ExperimentLayout>
     );
 }

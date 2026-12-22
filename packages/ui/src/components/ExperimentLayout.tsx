@@ -234,7 +234,7 @@ export function ExperimentLayout({
             </section>
 
             {panel !== undefined && panel !== null && (
-                <div
+                <aside
                     ref={panelRef}
                     {...stylex.props(surface, styles.panel, collapsed && styles.panelCollapsed)}
                 >
@@ -278,7 +278,7 @@ export function ExperimentLayout({
                     <div {...stylex.props(styles.panelContent, collapsed && styles.contentHidden)}>
                         <ErrorBoundary showStack={import.meta.env.DEV}>{panel}</ErrorBoundary>
                     </div>
-                </div>
+                </aside>
             )}
         </div>
     );
