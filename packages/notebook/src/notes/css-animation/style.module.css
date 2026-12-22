@@ -15,13 +15,12 @@
 }
 
 .ball {
-    --ball-width: 24px;
-    --ball-height: 24px;
+    --ball-radius: 25%;
     --ball-x: 0;
     --ball-y: 0;
 
-    width: var(--ball-width);
-    height: var(--ball-height);
+    width: calc(var(--ball-radius) * 2);
+    height: calc(var(--ball-radius) * 2);
     left: var(--ball-x);
     top: var(--ball-y);
 

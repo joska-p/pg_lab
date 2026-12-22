@@ -1,51 +1,49 @@
-import { NumberField } from '@repo/ui/components/NumberField';
+import { Slider } from '@repo/ui/components/Slider';
 
-import { setBallPosition, setBallSize, useBallPosition, useBallSize } from './store';
+import { setBallPosition, setBallRadius, useBallPosition, useBallRadius } from './store';
 
 export function Commands() {
     const ballPosition = useBallPosition();
-    const ballSize = useBallSize();
+    const ballRadius = useBallRadius();
 
     const handleChangeBallPasitionX = (value: number) => {
-        setBallPosition({ ...ballPosition, x: value });
+        setBallPosition({
+            ...ballPosition,
+            x: value,
+        });
     };
 
     const handleChangeBallPasitionY = (value: number) => {
         setBallPosition({ ...ballPosition, y: value });
     };
 
-    const handleChangeBallWidth = (value: number) => {
-        setBallSize({ ...ballSize, width: value });
-    };
-
-    const handleChangeBallHeight = (value: number) => {
-        setBallSize({ ...ballSize, height: value });
-    };
-
     return (
         <>
-            <NumberField
+            <Slider
                 value={ballPosition.x}
                 onValueChange={handleChangeBallPasitionX}
                 label="Ball position X"
+                min={0}
+                max={100}
+                step={1}
             />
 
-            <NumberField
+            <Slider
                 value={ballPosition.y}
                 onValueChange={handleChangeBallPasitionY}
                 label="Ball position Y"
+                min={0}
+                max={100}
+                step={1}
             />
 
-            <NumberField
-                value={ballSize.width}
-                onValueChange={handleChangeBallWidth}
-                label="Ball width"
-            />
-
-            <NumberField
-                value={ballSize.height}
-                onValueChange={handleChangeBallHeight}
-                label="Ball height"
+            <Slider
+                value={ballRadius}
+                onValueChange={setBallRadius}
+                label="Ball radius"
+                min={0}
+                max={100}
+                step={1}
             />
         </>
     );
