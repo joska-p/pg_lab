@@ -18,8 +18,7 @@
     "scripts": {
         "dev": "vp dev",
         "build": "tsc && vp build",
-        "preview": "vp preview",
-        "e2e": "playwright test"
+        "preview": "vp preview"
     },
     "dependencies": {
         "@repo/ui": "workspace:*",
@@ -27,7 +26,6 @@
         "react-dom": "catalog:"
     },
     "devDependencies": {
-        "@playwright/test": "catalog:",
         "@repo/config": "workspace:*",
         "@testing-library/react": "catalog:",
         "@types/node": "catalog:",
