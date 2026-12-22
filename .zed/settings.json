@@ -20,7 +20,8 @@
             "initialization_options": {
                 "settings": {
                     "fmt.configPath": "./vite.config.ts",
-                    "run": "onSave"
+                    "run": "onSave",
+                    "fmt.disableNestedConfig": true
                 }
             }
         }
@@ -245,7 +246,10 @@
                         "name": "oxfmt"
                     }
                 }
-            ]
+            ],
+            "code_actions_on_format": {
+                "source.fixAll.oxc": true
+            }
         },
         "YAML": {
             "format_on_save": "on",
