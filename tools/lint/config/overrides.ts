@@ -54,7 +54,6 @@ export const overrides: OxlintOverride[] = [
         },
     },
     {
-        //  A .cjs config must use require.
         files: ['**/*.cjs'],
         rules: {
             // JSON.parse returns `any`; this config only reads package exports.

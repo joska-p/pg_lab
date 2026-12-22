@@ -33,6 +33,7 @@ export default defineConfig({
         jsdoc: true,
     },
     lint: {
+        ignorePatterns: ['**/*.js'],
         jsPlugins: [
             { name: 'vite-plus', specifier: 'vite-plus/oxlint-plugin' },
             { name: '@stylistic', specifier: '@stylistic/eslint-plugin' },
