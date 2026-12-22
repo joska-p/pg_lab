@@ -17,6 +17,7 @@
         "@repo/notebook": "workspace:*",
         "@repo/oeis-signal": "workspace:*",
         "@repo/palette": "workspace:*",
+        "@repo/partickle": "workspace:*",
         "@repo/pixel": "workspace:*",
         "@repo/pixel-manipulator": "workspace:*",
         "@repo/radu-machine-learning": "workspace:*",

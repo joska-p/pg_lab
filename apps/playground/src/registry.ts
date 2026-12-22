@@ -102,6 +102,15 @@ export const EXPERIMENT_ENTRIES = [
         load: () => import('@repo/palette/Experiment'),
     },
     {
+        id: 'partickle',
+        label: 'partickle',
+        stageLabel: 'Particule system',
+        tint: 'amber',
+        summary: 'Un truc pour apprendre les systemes de particules.',
+        mark: 'partickle',
+        load: () => import('@repo/partickle/Experiment'),
+    },
+    {
         id: 'pixel',
         label: 'Pixel Docs',
         stageLabel: 'Pixel docs',

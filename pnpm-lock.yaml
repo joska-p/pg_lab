@@ -354,6 +354,9 @@ importers:
       '@repo/palette':
         specifier: workspace:*
         version: link:../../packages/palette
+      '@repo/partickle':
+        specifier: workspace:*
+        version: link:../../packages/partickle
       '@repo/pixel':
         specifier: workspace:*
         version: link:../../packages/pixel
