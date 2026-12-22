@@ -21,22 +21,17 @@
 
 .ball {
     position: absolute;
-
     width: calc(var(--ball-radius) * 2);
-    height: calc(var(--ball-radius) * 2);
-    left: var(--ball-x);
-    top: var(--ball-y);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: #287da1; /* Plus simple et précis que le gradient transparent */
 
-    background: #287da1;
-    background: radial-gradient(
-        circle,
-        rgba(40, 125, 161, 1) 0%,
-        rgba(40, 125, 161, 1) 50%,
-        rgba(237, 221, 83, 0) 50%,
-        rgba(237, 221, 83, 0) 100%
-    );
+    left: 0;
+    top: var(--ball-y); /* Hauteur de départ contrôlée par React */
 
-    animation: rebond 0.8s infinite alternate ease-in;
+    animation:
+        rebond 0.8s infinite alternate ease-in,
+        horizontal 3.2s infinite alternate linear;
 }
 
 .shadow {
@@ -51,15 +46,29 @@
     background: #0e2833;
     background: radial-gradient(circle, rgba(14, 40, 51, 1) 0%, rgba(237, 221, 83, 0) 100%);
 
-    animation: shadow 0.8s infinite alternate ease-in;
+    animation:
+        shadow 0.8s infinite alternate ease-in,
+        horizontal 3.2s infinite alternate linear;
 }
 
 @keyframes rebond {
     0% {
-        transform: translateY(0);
+        /* Hauteur de départ (ex: 20% ou var(--ball-y)) */
+        top: var(--ball-y);
     }
     100% {
-        transform: translateY(calc(100% - var(--ball-radius)));
+        /* Le bas du canvas (100%) moins la hauteur totale de la balle */
+        top: calc(100% - (var(--ball-radius) * 2));
+    }
+}
+
+@keyframes horizontal {
+    0% {
+        left: 0;
+    }
+    100% {
+        /* 100% de la largeur moins la taille complète de la balle (rayon * 2) */
+        left: calc(100% - (var(--ball-radius) * 2));
     }
 }
 
