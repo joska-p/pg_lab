@@ -1,10 +1,22 @@
+import { NumberField } from '@repo/ui/components/NumberField';
 import { Slider } from '@repo/ui/components/Slider';
 
-import { setBallPosition, setBallRadius, useBallPosition, useBallRadius } from './store';
+import {
+    setBallPosition,
+    setBallRadius,
+    setHorizontalSpeed,
+    setRebondSpeed,
+    useBallPosition,
+    useBallRadius,
+    useHorizontalSpeed,
+    useRebondSpeed,
+} from './store';
 
 export function Commands() {
     const ballPosition = useBallPosition();
     const ballRadius = useBallRadius();
+    const rebondSpeed = useRebondSpeed();
+    const horizontalSpeed = useHorizontalSpeed();
 
     const handleChangeBallPasitionX = (value: number) => {
         setBallPosition({
@@ -44,6 +56,13 @@ export function Commands() {
                 min={0}
                 max={100}
                 step={1}
+            />
+
+            <NumberField value={rebondSpeed} onValueChange={setRebondSpeed} label="rebond speed" />
+            <NumberField
+                value={horizontalSpeed}
+                onValueChange={setHorizontalSpeed}
+                label="horizontal speed"
             />
         </>
     );

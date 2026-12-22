@@ -14,55 +14,49 @@
     position: relative;
     overflow: hidden;
 
-    --ball-radius: 25%;
-    --ball-x: calc(50% - var(--ball-radius));
+    --ball-radius: 25px;
     --ball-y: calc(50% - var(--ball-radius));
+    --sol: calc(100% - var(--ball-radius) * 2 - 7px); /* la balle touche le milieu de l'ombre */
+    --speed-x: 3s;
+    --speed-y: 0.6s; /* durée d'une chute */
 }
 
 .ball {
+    z-index: 10;
     position: absolute;
     width: calc(var(--ball-radius) * 2);
     aspect-ratio: 1;
     border-radius: 50%;
-    background: #287da1; /* Plus simple et précis que le gradient transparent */
+    background: #287da1;
 
     left: 0;
-    top: var(--ball-y); /* Hauteur de départ contrôlée par React */
+    top: var(--ball-y);
+    transform-origin: bottom center;
 
     animation:
-        rebond 0.8s infinite alternate ease-in,
-        horizontal 3.2s infinite alternate linear;
+        rebond-et-squish calc(var(--speed-y) * 2) infinite,
+        horizontal var(--speed-x) infinite alternate linear;
 }
 
 .shadow {
     position: absolute;
-
-    left: var(--ball-x);
-    bottom: 0;
+    bottom: 2px;
+    left: 0;
 
     width: calc(var(--ball-radius) * 2);
-    height: 1%;
+    height: calc(var(--ball-radius) * 0.4); /* Hauteur proportionnelle au rayon (environ 10px) */
+    border-radius: 50%;
 
-    background: #0e2833;
-    background: radial-gradient(circle, rgba(14, 40, 51, 1) 0%, rgba(237, 221, 83, 0) 100%);
+    background: radial-gradient(
+        ellipse at center,
+        rgba(14, 40, 51, 0.85) 0%,
+        rgba(14, 40, 51, 0.3) 50%,
+        rgba(14, 40, 51, 0) 75%
+    );
 
     animation:
-        shadow 0.8s infinite alternate ease-in,
-        horizontal 3.2s infinite alternate linear;
-}
-
-@keyframes rebond {
-    0% {
-        /* Hauteur de départ (ex: 20% ou var(--ball-y)) */
-        top: var(--ball-y);
-    }
-    100% {
-        /* Le bas du canvas (100%) moins la hauteur totale de la balle */
-        top: calc(100% - (var(--ball-radius) * 2));
-    }
-}
-
-@keyframes sqwish {
+        shadow calc(var(--speed-y) * 2) infinite,
+        horizontal var(--speed-x) infinite alternate linear;
 }
 
 @keyframes horizontal {
@@ -70,16 +64,58 @@
         left: 0;
     }
     100% {
-        /* 100% de la largeur moins la taille complète de la balle (rayon * 2) */
         left: calc(100% - (var(--ball-radius) * 2));
     }
 }
 
-@keyframes shadow {
-    0% {
-        transform: scaleX(0.1);
-    }
+@keyframes rebond-et-squish {
+    0%,
     100% {
-        transform: scaleX(1.1);
+        top: calc(var(--ball-y) - var(--ball-radius) * 2);
+        transform: scale(1, 1);
+        animation-timing-function: cubic-bezier(0.33, 0, 0.67, 0.33);
+    }
+    45% {
+        top: var(--sol);
+        transform: scale(0.9, 1.1);
+        animation-timing-function: ease-out;
+    }
+    50% {
+        top: var(--sol);
+        transform: scale(1.3, 0.7);
+        animation-timing-function: ease-in;
+    }
+    55% {
+        top: var(--sol);
+        transform: scale(0.9, 1.1);
+        animation-timing-function: cubic-bezier(0.33, 0.67, 0.67, 1);
+    }
+}
+
+@keyframes shadow {
+    0%,
+    100% {
+        transform: scale(1.4, 1.2);
+        opacity: 0.15;
+        filter: blur(4px);
+        animation-timing-function: cubic-bezier(0.33, 0, 0.67, 0.33);
+    }
+    45% {
+        transform: scale(0.85);
+        opacity: 0.65;
+        filter: blur(1px);
+        animation-timing-function: ease-out;
+    }
+    50% {
+        transform: scale(1.25, 1);
+        opacity: 0.9;
+        filter: blur(0.5px);
+        animation-timing-function: ease-in;
+    }
+    55% {
+        transform: scale(0.85);
+        opacity: 0.65;
+        filter: blur(1px);
+        animation-timing-function: cubic-bezier(0.33, 0.67, 0.67, 1);
     }
 }
