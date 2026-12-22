@@ -20,8 +20,9 @@ export function Scene() {
 
     return (
         <article className={styles['article']}>
-            <div className={styles['canvas']}>
-                <div className={styles['ball']} style={ballStyle} />
+            <div className={styles['canvas']} style={ballStyle}>
+                <div className={styles['ball']} />
+                <div className={styles['shadow']} />
             </div>
         </article>
     );

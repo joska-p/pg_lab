@@ -12,26 +12,62 @@
     background-color: rgba(120, 90, 10, 0.2);
     flex-grow: 1;
     position: relative;
+    overflow: hidden;
+
+    --ball-radius: 25%;
+    --ball-x: calc(50% - var(--ball-radius));
+    --ball-y: calc(50% - var(--ball-radius));
 }
 
 .ball {
-    --ball-radius: 25%;
-    --ball-x: 0;
-    --ball-y: 0;
+    position: absolute;
 
     width: calc(var(--ball-radius) * 2);
     height: calc(var(--ball-radius) * 2);
     left: var(--ball-x);
     top: var(--ball-y);
 
-    position: absolute;
-
-    background: #2a7b9b;
+    background: #287da1;
     background: radial-gradient(
         circle,
-        rgba(42, 123, 155, 1) 0%,
-        rgba(42, 123, 155, 1) 49%,
-        rgba(237, 221, 83, 0) 51%,
+        rgba(40, 125, 161, 1) 0%,
+        rgba(40, 125, 161, 1) 50%,
+        rgba(237, 221, 83, 0) 50%,
         rgba(237, 221, 83, 0) 100%
     );
+
+    animation: rebond 0.8s infinite alternate ease-in;
+}
+
+.shadow {
+    position: absolute;
+
+    left: var(--ball-x);
+    bottom: 0;
+
+    width: calc(var(--ball-radius) * 2);
+    height: 1%;
+
+    background: #0e2833;
+    background: radial-gradient(circle, rgba(14, 40, 51, 1) 0%, rgba(237, 221, 83, 0) 100%);
+
+    animation: shadow 0.8s infinite alternate ease-in;
+}
+
+@keyframes rebond {
+    0% {
+        transform: translateY(0);
+    }
+    100% {
+        transform: translateY(calc(100% - var(--ball-radius)));
+    }
+}
+
+@keyframes shadow {
+    0% {
+        transform: scaleX(0.1);
+    }
+    100% {
+        transform: scaleX(1.1);
+    }
 }
