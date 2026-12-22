@@ -1,0 +1,29 @@
+{
+    "name": "@repo/partickle",
+    "version": "0.0.0",
+    "private": true,
+    "type": "module",
+    "exports": {
+        "./Experiment": "./src/Experiment.tsx"
+    },
+    "scripts": {
+        "dev": "vp dev",
+        "build": "tsc && vp build",
+        "preview": "vp preview"
+    },
+    "dependencies": {
+        "@repo/ui": "workspace:*",
+        "react": "catalog:",
+        "react-dom": "catalog:",
+        "zustand": "catalog:"
+    },
+    "devDependencies": {
+        "@repo/config": "workspace:*",
+        "@stylexjs/stylex": "catalog:",
+        "@types/react": "catalog:",
+        "@types/react-dom": "catalog:",
+        "typescript": "catalog:",
+        "vite": "catalog:",
+        "vite-plus": "catalog:"
+    }
+}
