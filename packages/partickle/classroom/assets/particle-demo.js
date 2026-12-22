@@ -1,30 +1,17 @@
 (() => {
-    const GRAVITY = 450;
-    const MAX_DT = 1 / 30;
+    const { MAX_DT, createParticle, isDead, lifeFraction, stepParticle } = globalThis.ParticleModel;
+
     const LIFETIME = 1.6;
     const STATIC_AGE = 0.55;
 
-    function stepParticle(particle, dt) {
-        const vy = particle.vy + GRAVITY * dt;
-
-        return {
-            ...particle,
-            x: particle.x + particle.vx * dt,
-            y: particle.y + vy * dt,
-            vy,
-            age: particle.age + dt,
-        };
-    }
-
     function spawn(width, height) {
-        return {
-            x: width * 0.5,
-            y: height * 0.78,
-            vx: (Math.random() - 0.5) * 220,
-            vy: -360,
-            age: 0,
-            lifetime: LIFETIME,
-        };
+        return createParticle(
+            width * 0.5,
+            height * 0.78,
+            (Math.random() - 0.5) * 220,
+            -360,
+            LIFETIME,
+        );
     }
 
     function initDemo(root) {
@@ -66,7 +53,7 @@
         const draw = (current) => {
             context.clearRect(0, 0, width, height);
 
-            const life = Math.min(1, current.age / current.lifetime);
+            const life = lifeFraction(current);
             const alpha = 1 - life;
             const radius = 5 + 5 * alpha;
 
@@ -125,7 +112,7 @@
 
             particle = stepParticle(particle, dt);
 
-            if (particle.age >= particle.lifetime) {
+            if (isDead(particle)) {
                 particle = spawn(width, height);
             }
 

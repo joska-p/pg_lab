@@ -11,6 +11,9 @@
 - **Teaching format**: short lessons, visual feedback in the browser, interactive checks with
   immediate feedback. Avoid adding Playwright/e2e tests.
 - **Mission**: see `MISSION.md`.
+- **Progress**: Leçon 01 (single particle, `dt`, pure core/shell) completed. Leçon 02 delivered:
+  emitter rate + `emitAccumulator`, `stepParticles` population/removal, `Math.random` stays in the
+  shell.
 - **Workspace location**: all teaching workspace files live inside `packages/partickle/classroom`
   (`MISSION.md`, `NOTES.md`, `RESOURCES.md`, `lessons/`, `reference/`, `learning-records/`,
   `assets/`).

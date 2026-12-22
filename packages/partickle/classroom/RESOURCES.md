@@ -9,6 +9,9 @@
   Accessible walkthrough from one particle to emitter, lifespan and removal, forces, textures and
   additive blending. Use for: intuition and progression of concepts (examples are p5.js, concepts
   transfer directly to Canvas 2D).
+- [Article: "Fix Your Timestep!" by Glenn Fiedler (Gaffer On Games)](https://gafferongames.com/post/fix_your_timestep/)
+  Explains the accumulator pattern that turns continuous elapsed time into whole fixed steps. Use
+  for: the emission accumulator (`emitAccumulator`) rationale and frame-rate independence.
 - [MDN: Canvas API tutorial — Basic animations](https://developer.mozilla.org/en-US/docs/Web/API/Canvas_API/Tutorial/Basic_animations)
   Official reference for the clear/draw loop and `requestAnimationFrame`. Use for: Canvas 2D
   animation fundamentals.

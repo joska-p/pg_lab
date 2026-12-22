@@ -1,12 +1,19 @@
 import { useEffect, useRef } from 'react';
 
-import { createParticle, isDead, lifeFraction, stepParticle } from '../particle';
+import { createParticle, lifeFraction, stepParticles } from '../particle';
 import type { Particle } from '../particle';
 
 const MAX_DT = 1 / 30;
+const EMIT_RATE = 120;
 
 function spawn(width: number, height: number): Particle {
-    return createParticle(width * 0.5, height * 0.78, (Math.random() - 0.5) * 220, -360, 1.6);
+    return createParticle(
+        width * 0.5 + (Math.random() - 0.5) * 12,
+        height * 0.8,
+        (Math.random() - 0.5) * 320,
+        -260 - Math.random() * 180,
+        1.1 + Math.random() * 0.9,
+    );
 }
 
 export function Scene() {
@@ -27,7 +34,8 @@ export function Scene() {
 
         let width = 0;
         let height = 0;
-        let particle: Particle | null = null;
+        let particles: Particle[] = [];
+        let emitAccumulator = 0;
         let frameId = 0;
         let lastTime = 0;
 
@@ -47,18 +55,20 @@ export function Scene() {
             context.setTransform(dpr, 0, 0, dpr, 0, 0);
         };
 
-        const draw = (current: Particle) => {
+        const draw = (current: readonly Particle[]) => {
             context.clearRect(0, 0, width, height);
-
-            const life = lifeFraction(current);
-            const alpha = 1 - life;
-            const radius = 5 + 5 * alpha;
-
-            context.globalAlpha = alpha;
             context.fillStyle = '#bd5428';
-            context.beginPath();
-            context.arc(current.x, current.y, radius, 0, Math.PI * 2);
-            context.fill();
+
+            for (const particle of current) {
+                const alpha = 1 - lifeFraction(particle);
+                const radius = 2 + 4 * alpha;
+
+                context.globalAlpha = alpha;
+                context.beginPath();
+                context.arc(particle.x, particle.y, radius, 0, Math.PI * 2);
+                context.fill();
+            }
+
             context.globalAlpha = 1;
         };
 
@@ -75,15 +85,15 @@ export function Scene() {
 
             lastTime = now;
 
-            particle ??= spawn(width, height);
+            emitAccumulator += EMIT_RATE * dt;
 
-            particle = stepParticle(particle, dt);
-
-            if (isDead(particle)) {
-                particle = spawn(width, height);
+            while (emitAccumulator >= 1) {
+                particles.push(spawn(width, height));
+                emitAccumulator -= 1;
             }
 
-            draw(particle);
+            particles = stepParticles(particles, dt);
+            draw(particles);
             frameId = requestAnimationFrame(tick);
         };
 

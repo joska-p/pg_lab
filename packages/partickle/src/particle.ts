@@ -43,3 +43,17 @@ export function isDead(particle: Particle): boolean {
 export function lifeFraction(particle: Particle): number {
     return Math.min(1, particle.age / particle.lifetime);
 }
+
+export function stepParticles(particles: readonly Particle[], dt: number): Particle[] {
+    const alive: Particle[] = [];
+
+    for (const particle of particles) {
+        const next = stepParticle(particle, dt);
+
+        if (!isDead(particle)) {
+            alive.push(next);
+        }
+    }
+
+    return alive;
+}
