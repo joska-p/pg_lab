@@ -1,0 +1,12 @@
+automa => ajouter d'autre expériences
+fracture => optimisation
+art-canvas => peindre avec des shaders
+mosaic-maker => ux+ et nouvelles briques
+notebook => caps log et css animation
+oeis-signal => définir le projet
+partickle => lib + scenario
+pixel => seamcarving ux+
+radu => finir le cours
+randomart => produire de « meilleurs » images
+three-stage => ajouter les scenarios de glaze mais implémentés en r3f ou threejs
+ui => slider mobile problème
