@@ -1,0 +1,82 @@
+import { getGrammarPreset, MAX_WEIGHT } from '@repo/randomart-core/grammar';
+import { OP_NAMES } from '@repo/randomart-core/ops';
+import { createRng } from '@repo/randomart-core/rng';
+import { createSeed } from '@repo/randomart-core/seed';
+import { describe, expect, it } from 'vite-plus/test';
+
+import { ARCHIVE_GRID_SIZE, MapElitesArchive, mutateGrammarWeights } from './mapElites.ts';
+import type { GrammarScoreSummary } from './scoring.ts';
+
+function makeSummary(
+    score: number,
+    meanColorRichness: number,
+    meanGradient: number,
+): GrammarScoreSummary {
+    return {
+        nonDegenerateRate: 1,
+        meanInterestingness: score,
+        seedDiversity: 0.2,
+        score,
+        meanColorRichness,
+        meanGradient,
+    };
+}
+
+describe('MapElitesArchive', () => {
+    it('bins descriptors into 5x5 grid and keeps only strictly better elites per cell', () => {
+        const archive = new MapElitesArchive();
+        const base = getGrammarPreset('default').grammar;
+        const prism = getGrammarPreset('prism').grammar;
+
+        expect(ARCHIVE_GRID_SIZE).toBe(5);
+
+        const inserted1 = archive.tryInsert(base, makeSummary(0.25, 0.5, 0.1));
+
+        expect(inserted1).toBe(true);
+        expect(archive.coveredCount()).toBe(1);
+
+        // Lower score in the same cell must not replace the elite
+        const insertedWorse = archive.tryInsert(prism, makeSummary(0.2, 0.52, 0.11));
+
+        expect(insertedWorse).toBe(false);
+        expect(archive.elites()[0]?.summary.score).toBe(0.25);
+
+        // Higher score in the same cell replaces the elite
+        const insertedBetter = archive.tryInsert(prism, makeSummary(0.42, 0.52, 0.11));
+
+        expect(insertedBetter).toBe(true);
+        expect(archive.coveredCount()).toBe(1);
+        expect(archive.elites()[0]?.summary.score).toBe(0.42);
+        expect(archive.elites()[0]?.grammar).toBe(prism);
+
+        // Different cell increases coverage
+        const insertedOtherCell = archive.tryInsert(base, makeSummary(0.3, 0.9, 0.22));
+
+        expect(insertedOtherCell).toBe(true);
+        expect(archive.coveredCount()).toBe(2);
+    });
+});
+
+describe('mutateGrammarWeights', () => {
+    it('produces feasible grammars with integer weights in [0, MAX_WEIGHT] and preserved structure', () => {
+        const rng = createRng(createSeed('mutation-test-seed'));
+        const base = getGrammarPreset('default').grammar;
+
+        for (let i = 0; i < 50; i++) {
+            const mutated = mutateGrammarWeights(base, rng);
+
+            expect(mutated.minDepth).toBe(base.minDepth);
+            expect(mutated.maxDepth).toBe(base.maxDepth);
+            expect(mutated.maxNodes).toBe(base.maxNodes);
+            expect(mutated.shareDepth).toBe(base.shareDepth);
+
+            for (const name of OP_NAMES) {
+                const w = mutated.weights[name] ?? 0;
+
+                expect(Number.isInteger(w)).toBe(true);
+                expect(w).toBeGreaterThanOrEqual(0);
+                expect(w).toBeLessThanOrEqual(MAX_WEIGHT);
+            }
+        }
+    });
+});
