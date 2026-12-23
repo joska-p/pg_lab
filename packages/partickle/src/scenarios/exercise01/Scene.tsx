@@ -101,7 +101,7 @@ export function Scene() {
 
     return (
         <>
-            <h1>Leçon 01 — Une particule, trois équations</h1>
+            <h1>Exercice 01 — Une particule, trois équations</h1>
             <canvas ref={canvasRef} style={{ display: 'block', width: '100%', height: '100%' }} />
         </>
     );

@@ -111,7 +111,7 @@ export function Scene() {
 
     return (
         <>
-            <h1>Leçon 02 — Une particule devient une foule</h1>
+            <h1>Exercice 02 — Une particule devient une foule</h1>
             <canvas ref={canvasRef} style={{ display: 'block', width: '100%', height: '100%' }} />
         </>
     );

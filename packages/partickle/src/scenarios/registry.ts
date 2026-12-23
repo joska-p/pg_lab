@@ -10,10 +10,10 @@ interface ScenarioEntryDefinition<TId extends string = string> {
 }
 
 export const DEFAULT_SCENARIO_ENTRY = {
-    id: 'lesson01',
-    label: 'Leçon 01',
+    id: 'exercise01',
+    label: 'Exercice 01',
     Scenario: lazy(() =>
-        import('./lesson01/Scenario').then((m) => ({
+        import('./exercise01/Scenario').then((m) => ({
             default: m.Scenario,
         })),
     ),
@@ -22,10 +22,28 @@ export const DEFAULT_SCENARIO_ENTRY = {
 const SCENARIO_ENTRIES = [
     DEFAULT_SCENARIO_ENTRY,
     {
-        id: 'lesson02',
-        label: 'Leçon 02',
+        id: 'exercise02',
+        label: 'Exercice 02',
         Scenario: lazy(() =>
-            import('./lesson02/Scenario').then((m) => ({
+            import('./exercise02/Scenario').then((m) => ({
+                default: m.Scenario,
+            })),
+        ),
+    },
+    {
+        id: 'exercise03',
+        label: 'Exercice 03',
+        Scenario: lazy(() =>
+            import('./exercise03/Scenario').then((m) => ({
+                default: m.Scenario,
+            })),
+        ),
+    },
+    {
+        id: 'classroom',
+        label: 'Cours & notes',
+        Scenario: lazy(() =>
+            import('./classroom/Scenario').then((m) => ({
                 default: m.Scenario,
             })),
         ),
