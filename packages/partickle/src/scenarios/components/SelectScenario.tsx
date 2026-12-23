@@ -8,7 +8,7 @@ export function SelectScenario() {
 
     return (
         <Select
-            label="Choose an scenario"
+            label="Choose a scenario"
             options={scenarioOptions}
             onValueChange={setScenarioId}
             value={scenarionId}
