@@ -31,14 +31,14 @@ export function stepParticle(
     dt: number,
     forces: ParticleForces = DEFAULT_FORCES,
 ): Particle {
-    let { x, y, vy, age } = particle;
-    const { vx } = particle;
+    let { x, y, vx, vy, age } = particle;
     const { gravity, drag } = forces;
 
     const damping = Math.exp(-drag * dt);
 
     // 1. accélération → vitesse (on met la vitesse à jour d'abord)
     vy = vy * damping + gravity * dt;
+    vx *= damping;
 
     // 2. vitesse → position (avec la nouvelle vitesse)
     x += vx * dt;

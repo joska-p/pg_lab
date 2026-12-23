@@ -1,10 +1,17 @@
 import { useEffect, useRef } from 'react';
 
+import type { Rgb } from '../../core/color';
+import { sampleGradient, rgbToCss } from '../../core/color';
 import { createParticle, lifeFraction, stepParticles } from '../../core/particle';
 import type { Particle } from '../../core/particle';
-import { useDrag, useEmitRate, useGravity } from './store';
+import { useBackgroundColor, useDrag, useEmitRate, useGravity } from './store';
 
 const MAX_DT = 1 / 30;
+const FIRE_STOPS: readonly Rgb[] = [
+    { r: 255, g: 244, b: 190 },
+    { r: 255, g: 138, b: 28 },
+    { r: 189, g: 40, b: 16 },
+];
 
 function spawn(width: number, height: number): Particle {
     return createParticle(
@@ -21,6 +28,7 @@ export function Scene() {
     const emitRate = useEmitRate();
     const gravity = useGravity();
     const drag = useDrag();
+    const backgroundColor = useBackgroundColor();
 
     useEffect(() => {
         const canvas = canvasRef.current;
@@ -59,22 +67,25 @@ export function Scene() {
         };
 
         const draw = (current: readonly Particle[]) => {
-            // Lesson 04 practice: fill a dark background, enable 'lighter' blending,
-            // and interpolate the particle color along lifeFraction(particle) via src/core/color.ts.
-            context.clearRect(0, 0, width, height);
-            context.fillStyle = '#bd5428';
+            context.globalCompositeOperation = 'source-over';
+            context.fillStyle = backgroundColor;
+            context.fillRect(0, 0, width, height);
+
+            context.globalCompositeOperation = 'lighter';
 
             for (const particle of current) {
-                const alpha = 1 - lifeFraction(particle);
-                const radius = 3 + 7 * alpha;
+                const t = lifeFraction(particle);
+                const alpha = (1 - t) * 0.55;
+                const radius = 3 + 7 * (1 - t);
+                const color = sampleGradient(FIRE_STOPS, t);
 
-                context.globalAlpha = alpha;
+                context.fillStyle = rgbToCss(color, alpha);
                 context.beginPath();
                 context.arc(particle.x, particle.y, radius, 0, Math.PI * 2);
                 context.fill();
             }
 
-            context.globalAlpha = 1;
+            context.globalCompositeOperation = 'source-over';
         };
 
         const tick = (now: number) => {
@@ -112,7 +123,7 @@ export function Scene() {
             cancelAnimationFrame(frameId);
             observer.disconnect();
         };
-    }, [emitRate, gravity, drag]);
+    }, [emitRate, gravity, drag, backgroundColor]);
 
     return (
         <>
