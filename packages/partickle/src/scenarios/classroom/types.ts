@@ -10,9 +10,11 @@ export type ClassroomDocumentId =
     | 'lesson01'
     | 'lesson02'
     | 'lesson03'
+    | 'lesson04'
     | 'reference/particle-anatomy'
     | 'reference/emitter-and-population'
-    | 'reference/forces-and-drag';
+    | 'reference/forces-and-drag'
+    | 'reference/color-and-blending';
 
 export interface ClassroomDocument {
     readonly id: ClassroomDocumentId;

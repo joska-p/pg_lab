@@ -13,9 +13,11 @@
 - **Mission**: see `MISSION.md`.
 - **Progress**: Leçon 01 (single particle, `dt`, pure core/shell) completed. Leçon 02 delivered
   and completed: emitter rate + `emitAccumulator`, `stepParticles` population/removal,
-  `Math.random` stays in the shell. Leçon 03 delivered: configurable `ParticleForces` (`gravity`,
-  `drag`), exponential damping `Math.exp(-drag * dt)`, terminal velocity, rising ember scenario
-  scaffolded (user to implement core + scene).
+  `Math.random` stays in the shell. Leçon 03 delivered and completed: `ParticleForces`
+  (`gravity`, `drag`), `Math.exp(-drag * dt)` (note: `vx` still needs `* damping` in
+  `src/core/particle.ts`), `isDead(next)` fixed, rising ember scenario in `exercise03/`.
+  Leçon 04 delivered: life curves (`lerp`, `lerpRgb`, `rgbToCss`) and additive blending
+  (`globalCompositeOperation = 'lighter'`), `exercise04/` scaffolded.
 - **Setup validated**: one selectable exercise scenario per lesson in
   `src/scenarios/exerciseNN/`, shared pure core in `src/core/`, teaching pages as React
   components in `src/scenarios/classroom/`. Lessons and references are in-app documents;

@@ -25,6 +25,9 @@
 - [MDN: Optimizing canvas](https://developer.mozilla.org/en-US/docs/Web/API/Canvas_API/Tutorial/Optimizing_canvas)
   Official performance guidance, including DPR scaling, `clearRect` vs `fillRect`, and avoiding
   costly operations. Use for: Canvas 2D sizing and performance questions.
+- [MDN: CanvasRenderingContext2D.globalCompositeOperation](https://developer.mozilla.org/en-US/docs/Web/API/CanvasRenderingContext2D/globalCompositeOperation)
+  Official reference for Canvas 2D compositing modes, including `source-over` (default) and
+  `lighter` (additive blending). Use for: luminous fire, sparks, and glow effects.
 - [WebGL Fundamentals: "Drawing Without Data"](https://webglfundamentals.org/webgl/lessons/webgl-drawing-without-data.html)
   Shows points, `gl_PointSize`, hash-based pseudo-randomness, and the caveats of `gl.POINTS`. Use
   for: moving particles to the GPU and vertex-shader-driven effects.

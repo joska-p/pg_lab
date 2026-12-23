@@ -4,6 +4,8 @@ import type { ScenarioEntryId } from '../registry';
 import { Lesson01 } from './lessons/Lesson01';
 import { Lesson02 } from './lessons/Lesson02';
 import { Lesson03 } from './lessons/Lesson03';
+import { Lesson04 } from './lessons/Lesson04';
+import { ColorAndBlending } from './references/ColorAndBlending';
 import { EmitterAndPopulation } from './references/EmitterAndPopulation';
 import { ForcesAndDrag } from './references/ForcesAndDrag';
 import { ParticleAnatomy } from './references/ParticleAnatomy';
@@ -40,6 +42,13 @@ export const CLASSROOM_DOCUMENTS = [
         exerciseScenarioId: 'exercise03',
     },
     {
+        id: 'lesson04',
+        title: 'Leçon 04 — Couleur de vie & mélange additif',
+        group: 'lessons',
+        Component: Lesson04,
+        exerciseScenarioId: 'exercise04',
+    },
+    {
         id: 'reference/particle-anatomy',
         title: "Anatomie d'une particule",
         group: 'reference',
@@ -56,6 +65,12 @@ export const CLASSROOM_DOCUMENTS = [
         title: 'Forces & traînée',
         group: 'reference',
         Component: ForcesAndDrag,
+    },
+    {
+        id: 'reference/color-and-blending',
+        title: 'Couleur & mélange',
+        group: 'reference',
+        Component: ColorAndBlending,
     },
 ] as const satisfies readonly ClassroomDocumentDefinition[];
 
