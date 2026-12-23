@@ -4,7 +4,7 @@
     "private": true,
     "type": "module",
     "exports": {
-        "./Experiment": "./src/Experiment.tsx"
+        "./Experiment": "./src/scenarios/Scenario.tsx"
     },
     "scripts": {
         "dev": "vp dev",
