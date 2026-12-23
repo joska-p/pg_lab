@@ -427,9 +427,6 @@ particles = stepParticles(particles, dt, EMBER_FORCES);`}</code>
                                 Émetteur &amp; population
                             </ClassroomLink>
                         </li>
-                        <li>
-                            <ClassroomLink to="notes/resources">Ressources</ClassroomLink>
-                        </li>
                     </ul>
                 </nav>
             </footer>

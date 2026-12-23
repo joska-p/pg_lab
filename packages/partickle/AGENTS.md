@@ -5,11 +5,13 @@ into a reusable package. Lessons and the future library share the same codebase.
 
 ## Layout
 
+- `classroom/` at the package root is the agent-facing `teach` workspace: `MISSION.md`,
+  `NOTES.md`, `RESOURCES.md` and numbered `learning-records/NNNN-<slug>.md`. These files are not
+  rendered in the app.
 - `src/scenarios/classroom/` is the in-app teaching workspace, written as plain React TSX
   components (no MDX, no HTML bridge):
     - `lessons/LessonNN.tsx` — lessons with embedded demos and quizzes;
     - `references/` — printable reference sheets;
-    - `notes/` — `Mission.tsx`, `AgentNotes.tsx`, `Resources.tsx` and `LearningRecordNN.tsx`;
     - `snapshots/lessonNN.ts` — frozen model snapshots used by lesson demos (see below);
     - `components/` — shared `ClassroomLink` / `ExerciseLink`, `Quiz`, and the Canvas demos
       (`ParticleDemo`, `EmitterDemo`, `DragDemo`);
@@ -22,10 +24,9 @@ into a reusable package. Lessons and the future library share the same codebase.
   `Scene.tsx`, `Controls.tsx`). Register each exercise in `src/scenarios/registry.ts` using the
   existing `as const satisfies` pattern. `store.ts` keeps the selected scenario id; `Scenario.tsx`
   wires the selector and the active scenario.
-- Lessons, references and notes are documents in the `classroom` scenario; exercises are
-  selectable scenarios interleaved with them. Lesson/reference links use `ClassroomLink` to
-  navigate inside `classroom`; exercise links use `ExerciseLink` to switch to the matching
-  `exerciseNN` scenario.
+- Lessons and references are documents in the `classroom` scenario; exercises are selectable
+  scenarios interleaved with them. Lesson/reference links use `ClassroomLink` to navigate inside
+  `classroom`; exercise links use `ExerciseLink` to switch to the matching `exerciseNN` scenario.
 
 ## Snapshots
 
@@ -50,12 +51,11 @@ untouched and add a new snapshot for the next lesson.
 - Do not implement the user's practice exercise in `src/` ahead of time. The lesson TSX contains
   the target code and a collapsible solution; the user writes the change in the app and verifies
   it visually in the browser.
-- After a lesson is delivered or completed, update
-  `src/scenarios/classroom/notes/AgentNotes.tsx` and add a numbered
-  `src/scenarios/classroom/notes/LearningRecordNN.tsx` entry registered in `documents.ts`. Update
-  `notes/Resources.tsx` with any new high-trust source.
-- Write lessons, references and notes in French; keep code identifiers and comments in English.
-  Internal links go through `ClassroomLink`; external links open a new tab with
+- After a lesson is delivered or completed, update `classroom/NOTES.md`; add a numbered
+  `classroom/learning-records/NNNN-<slug>.md` entry; update `classroom/RESOURCES.md` with any new
+  high-trust source. Follow the formats from the `teach` skill.
+- Write lessons and references in French; keep code identifiers and comments in English. Internal
+  links go through `ClassroomLink`; external links open a new tab with
   `target="_blank" rel="noopener noreferrer"`.
 - No Playwright/e2e tests unless asked. Keep unit tests for key core logic only.
 - Commands: `vp -C packages/partickle dev`, `vp check --fix`,
@@ -63,8 +63,8 @@ untouched and add a new snapshot for the next lesson.
 
 ## Teaching flow
 
-1. Read `src/scenarios/classroom/notes/Mission.tsx`, `AgentNotes.tsx`, the latest learning
-   records, the relevant lesson and reference.
+1. Read `classroom/MISSION.md`, `classroom/NOTES.md`, the latest records in
+   `classroom/learning-records/`, the relevant lesson and reference.
 2. Pick the next step in the user's zone of proximal development, tied to the mission
    (fundamentals → reusable core → recognizable effect → WebGL shaders later).
 3. Write `src/scenarios/classroom/lessons/LessonNN.tsx` in French, reusing the shared components

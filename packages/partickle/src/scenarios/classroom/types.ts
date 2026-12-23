@@ -2,7 +2,7 @@ import type { ComponentType } from 'react';
 
 import type { ScenarioEntryId } from '../registry';
 
-export const CLASSROOM_GROUP_ORDER = ['lessons', 'reference', 'notes'] as const;
+export const CLASSROOM_GROUP_ORDER = ['lessons', 'reference'] as const;
 
 export type ClassroomDocumentGroup = (typeof CLASSROOM_GROUP_ORDER)[number];
 
@@ -12,13 +12,7 @@ export type ClassroomDocumentId =
     | 'lesson03'
     | 'reference/particle-anatomy'
     | 'reference/emitter-and-population'
-    | 'reference/forces-and-drag'
-    | 'notes/mission'
-    | 'notes/notes'
-    | 'notes/resources'
-    | 'notes/learning-record-01'
-    | 'notes/learning-record-02'
-    | 'notes/learning-record-03';
+    | 'reference/forces-and-drag';
 
 export interface ClassroomDocument {
     readonly id: ClassroomDocumentId;
@@ -31,5 +25,4 @@ export interface ClassroomDocument {
 export const CLASSROOM_GROUP_LABELS: Record<ClassroomDocumentGroup, string> = {
     lessons: 'Parcours',
     reference: 'Références',
-    notes: 'Carnet de bord',
 };

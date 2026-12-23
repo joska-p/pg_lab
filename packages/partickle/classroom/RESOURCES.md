@@ -1,0 +1,63 @@
+# Particle Systems Resources
+
+## Knowledge
+
+- [Paper: "Particle Systems—A Technique for Modeling a Class of Fuzzy Objects" by William T. Reeves (SIGGRAPH 1983)](https://doi.org/10.1145/800059.801167)
+  The original paper that coined "particle system" (for Star Trek II). Use for: the canonical
+  definition (particles are born, move/change, and die) and the design vocabulary.
+- [Book chapter: _The Nature of Code_ — Chapter 2, Forces by Daniel Shiffman](https://natureofcode.com/forces/)
+  Accessible walkthrough of `F = m · a`, force accumulation, modeling forces and terminal
+  velocity. Use for: forces, drag/buoyancy intuition and why acceleration is the integration
+  input.
+- [Book chapter: _The Nature of Code_ — Chapter 4, Particle Systems by Daniel Shiffman](https://natureofcode.com/particles/)
+  Accessible walkthrough from one particle to emitter, lifespan and removal, forces, textures and
+  additive blending. Use for: intuition and progression of concepts (examples are p5.js, concepts
+  transfer directly to Canvas 2D).
+- [Article: "Integration Basics" by Glenn Fiedler (Gaffer On Games)](https://gafferongames.com/post/integration_basics/)
+  Explains Euler, explicit vs semi-implicit integration and stability. Use for: update order,
+  semi-implicit Euler, and why damped systems blow up with a naive integrator.
+- [Article: "Fix Your Timestep!" by Glenn Fiedler (Gaffer On Games)](https://gafferongames.com/post/fix_your_timestep/)
+  Explains the accumulator pattern that turns continuous elapsed time into whole fixed steps. Use
+  for: the emission accumulator (`emitAccumulator`) rationale and frame-rate independence.
+- [MDN: Canvas API tutorial — Basic animations](https://developer.mozilla.org/en-US/docs/Web/API/Canvas_API/Tutorial/Basic_animations)
+  Official reference for the clear/draw loop and `requestAnimationFrame`. Use for: Canvas 2D
+  animation fundamentals.
+- [MDN: Optimizing canvas](https://developer.mozilla.org/en-US/docs/Web/API/Canvas_API/Tutorial/Optimizing_canvas)
+  Official performance guidance, including DPR scaling, `clearRect` vs `fillRect`, and avoiding
+  costly operations. Use for: Canvas 2D sizing and performance questions.
+- [WebGL Fundamentals: "Drawing Without Data"](https://webglfundamentals.org/webgl/lessons/webgl-drawing-without-data.html)
+  Shows points, `gl_PointSize`, hash-based pseudo-randomness, and the caveats of `gl.POINTS`. Use
+  for: moving particles to the GPU and vertex-shader-driven effects.
+- [WebGL2 Fundamentals: "GPGPU"](https://webgl2fundamentals.org/webgl/lessons/webgl-gpgpu.html)
+  Explains ping-pong buffers/textures and transform feedback, with a particle update example. Use
+  for: simulating particles on the GPU in WebGL2 (later phase).
+- [GPU Gems 3, Chapter 23: "High-Speed, Off-Screen Particles"](https://developer.nvidia.com/gpugems/gpugems3/part-iv-image-effects/chapter-23-high-speed-screen-particles)
+  Classic production technique for rendering large particle counts efficiently. Use for: advanced
+  GPU particle rendering architecture (later).
+- [The Book of Shaders by Patricio Gonzalez Vivo & Jen Lowe](https://thebookofshaders.com/)
+  Gentle step-by-step shader primer. Use for: refreshing GLSL fundamentals before the shader
+  phase.
+- [LearnOpenGL: Particles](https://learnopengl.com/In-Practice/2D-Game/Particles)
+  Clear explanation of emitters, particle life, respawning from a pool, and additive blending. Use
+  for: the emitter/particle-pool concepts and additive blending (OpenGL examples, concepts
+  transfer to WebGL).
+
+## Wisdom (Communities)
+
+- [r/GraphicsProgramming](https://www.reddit.com/r/GraphicsProgramming/)
+  Well-moderated subreddit with experienced graphics programmers. Use for: architecture and
+  performance critique, debugging approaches.
+- [Stack Overflow — `webgl` tag](https://stackoverflow.com/questions/tagged/webgl)
+  High-signal Q&A for concrete WebGL/GLSL problems. Use for: specific API or shader bugs after
+  reducing them to a minimal example.
+- [Shader.zone](https://shader.zone/) (The Book of Shaders community)
+  Discord community linked from The Book of Shaders. Use for: shader feedback and creative-coding
+  peers.
+
+## Gaps
+
+- No French-language primary source found yet; lessons are written in French from the English
+  sources above.
+- No dedicated high-trust resource yet on Canvas 2D particle performance at scale (object pools,
+  `ImageBitmap`, offscreen sprites); MDN Optimizing canvas and WebGL GPGPU cover the later path.
+- No verified local community or meetup recorded yet.

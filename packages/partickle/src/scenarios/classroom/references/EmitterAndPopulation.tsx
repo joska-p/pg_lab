@@ -396,9 +396,6 @@ draw(particles);`}</code>
                                 Anatomie d'une particule
                             </ClassroomLink>
                         </li>
-                        <li>
-                            <ClassroomLink to="notes/resources">Ressources</ClassroomLink>
-                        </li>
                     </ul>
                 </nav>
             </footer>

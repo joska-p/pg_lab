@@ -660,9 +660,6 @@ export function ParticleAnatomy() {
                                 Forces &amp; traînée
                             </ClassroomLink>
                         </li>
-                        <li>
-                            <ClassroomLink to="notes/resources">Ressources</ClassroomLink>
-                        </li>
                     </ul>
                 </nav>
             </footer>

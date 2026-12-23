@@ -49,7 +49,7 @@ export function Scenario({ selector }: ScenarioProps) {
 
     return (
         <ExperimentLayout
-            stageLabel="Cours & notes"
+            stageLabel="Cours & références"
             panel={<ControlPanel>{selector}</ControlPanel>}
         >
             <ClassroomNavigationProvider value={navigation}>

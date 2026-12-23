@@ -7,10 +7,10 @@ export function ClassroomIndex() {
         <>
             <header>
                 <p className="eyebrow">partickle · parcours</p>
-                <h1>Cours &amp; notes</h1>
+                <h1>Cours &amp; références</h1>
                 <p className="lede">
-                    Les leçons et leurs exercices, les feuilles de référence et le carnet de bord
-                    pour construire le système de particules.
+                    Les leçons et leurs exercices, et les feuilles de référence pour construire le
+                    système de particules.
                 </p>
             </header>
 
