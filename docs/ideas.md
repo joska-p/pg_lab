@@ -9,4 +9,3 @@ pixel => seamcarving ux+
 radu => finir le cours
 randomart => produire de « meilleurs » images
 three-stage => ajouter les scenarios de glaze mais implémentés en r3f ou threejs
-ui => slider mobile problème
