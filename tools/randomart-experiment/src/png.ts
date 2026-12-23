@@ -22,7 +22,13 @@ function crc32(buf: Uint8Array): number {
     let c = 0xffffffff;
 
     for (const byte of buf) {
-        c = (CRC_TABLE[(c ^ byte) & 0xff] ?? 0) ^ (c >>> 8);
+        const tableEntry = CRC_TABLE[(c ^ byte) & 0xff];
+
+        if (tableEntry === undefined) {
+            throw new Error('CRC table index out of range');
+        }
+
+        c = tableEntry ^ (c >>> 8);
     }
 
     return (c ^ 0xffffffff) >>> 0;
@@ -74,6 +80,16 @@ export function encodePngRgba(width: number, height: number, rgba: Uint8Array): 
     ]);
 }
 
+function readTileChannel(tile: Uint8Array, offset: number): number {
+    const value = tile[offset];
+
+    if (value === undefined) {
+        throw new Error(`RGB tile is missing channel at offset ${offset}`);
+    }
+
+    return value;
+}
+
 /** Compose a grid of RGB tiles (rows = grammars, cols = seeds) into a PNG contact sheet. */
 export function buildContactSheet(
     rows: readonly (readonly Uint8Array[])[],
@@ -120,9 +136,9 @@ export function buildContactSheet(
                     const srcOffset = (ty * tileSize + tx) * 3;
                     const destOffset = ((destY0 + ty) * width + (destX0 + tx)) * 4;
 
-                    rgba[destOffset] = tileRgb[srcOffset] ?? 0;
-                    rgba[destOffset + 1] = tileRgb[srcOffset + 1] ?? 0;
-                    rgba[destOffset + 2] = tileRgb[srcOffset + 2] ?? 0;
+                    rgba[destOffset] = readTileChannel(tileRgb, srcOffset);
+                    rgba[destOffset + 1] = readTileChannel(tileRgb, srcOffset + 1);
+                    rgba[destOffset + 2] = readTileChannel(tileRgb, srcOffset + 2);
                     rgba[destOffset + 3] = 255;
                 }
             }

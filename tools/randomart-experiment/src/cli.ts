@@ -13,7 +13,7 @@ async function main(): Promise<void> {
     const p2 = report.phase2.metrics;
 
     console.log(
-        `Done in ${(report.durationMs / 1000).toFixed(1)}s | Phase 1: ${sep.passed ? 'PASS' : 'FAIL'} (top10=${sep.top10Mean.toFixed(4)}, median=${sep.median.toFixed(4)}, iqr=${sep.iqr.toFixed(4)}) | Phase 2: ${p2.passed ? 'PASS' : 'FAIL'} (cells=${p2.coveredCells}/${p2.totalCells}, qualified=${p2.qualifiedBeatingCells})`,
+        `Done in ${(report.durationMs / 1000).toFixed(1)}s | Phase 1: ${sep.passed ? 'PASS' : 'FAIL'} (top10=${sep.top10Mean.toFixed(4)}, median=${sep.median.toFixed(4)}, iqr=${sep.iqr.toFixed(4)}) | Phase 2: ${p2.passed ? 'PASS' : 'FAIL'} (cells=${p2.coveredCellCount}/${p2.totalCellCount}, qualified=${p2.qualifiedBeatingCellCount})`,
     );
 }
 

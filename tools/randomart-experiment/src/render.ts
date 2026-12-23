@@ -15,6 +15,16 @@ export interface RenderedSeed {
     readonly score: ImageScore;
 }
 
+function readChannel(rgb: Float32Array, offset: number): number {
+    const value = rgb[offset];
+
+    if (value === undefined) {
+        throw new Error(`RGB buffer is missing channel at offset ${offset}`);
+    }
+
+    return value;
+}
+
 /**
  * Downsample a 64x64 sRGB float image to an 8x8 RGB thumbnail (192 values in [0, 1]) by averaging
  * each 8x8 block.
@@ -37,9 +47,9 @@ export function downsampleThumbnail8x8(rgb: Float32Array): Float32Array {
                     const px = tx * block + dx;
                     const offset = (py * IMAGE_SIZE + px) * 3;
 
-                    rSum += rgb[offset] ?? 0;
-                    gSum += rgb[offset + 1] ?? 0;
-                    bSum += rgb[offset + 2] ?? 0;
+                    rSum += readChannel(rgb, offset);
+                    gSum += readChannel(rgb, offset + 1);
+                    bSum += readChannel(rgb, offset + 2);
                 }
             }
 
@@ -52,6 +62,10 @@ export function downsampleThumbnail8x8(rgb: Float32Array): Float32Array {
     }
 
     return thumbnail;
+}
+
+function toRgbByte(value: number): number {
+    return Math.round(Math.max(0, Math.min(1, value)) * 255);
 }
 
 /** Evaluate a single (grammar, seed, space) at 64x64 sRGB on CPU. */
@@ -77,9 +91,9 @@ export function renderAndScoreSeed(
             rgb[offset] = r;
             rgb[offset + 1] = g;
             rgb[offset + 2] = b;
-            rgbBytes[offset] = Math.round(Math.max(0, Math.min(1, r)) * 255);
-            rgbBytes[offset + 1] = Math.round(Math.max(0, Math.min(1, g)) * 255);
-            rgbBytes[offset + 2] = Math.round(Math.max(0, Math.min(1, b)) * 255);
+            rgbBytes[offset] = toRgbByte(r);
+            rgbBytes[offset + 1] = toRgbByte(g);
+            rgbBytes[offset + 2] = toRgbByte(b);
         }
     }
 
@@ -89,8 +103,8 @@ export function renderAndScoreSeed(
     return { rgb, rgbBytes, thumbnail, score };
 }
 
-/** Evaluate a grammar synchronously across all seeds. */
-export function evaluateGrammarSync(
+/** Evaluate a grammar synchronously on the main thread across all seeds. */
+export function renderAndScoreGrammar(
     grammar: Grammar,
     space: ColorSpaceId,
     seeds: readonly Seed[],

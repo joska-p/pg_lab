@@ -9,7 +9,7 @@ import {
     scoreImage,
 } from './scoring.ts';
 
-function makeImage(fill: (x: number, y: number) => [number, number, number]): {
+function createImage(fill: (x: number, y: number) => [number, number, number]): {
     rgb: Float32Array;
     rgbBytes: Uint8Array;
 } {
@@ -36,17 +36,17 @@ function makeImage(fill: (x: number, y: number) => [number, number, number]): {
 
 describe('checkNonDegenerate', () => {
     it('rejects non-finite pixels, flat images, and heavily clipped images', () => {
-        const flat = makeImage(() => [0.5, 0.5, 0.5]);
+        const flat = createImage(() => [0.5, 0.5, 0.5]);
 
         expect(checkNonDegenerate(flat.rgb)).toBe(false);
 
-        const withNaN = makeImage((x) => [x / IMAGE_SIZE, 0.5, 0.5]);
+        const withNaN = createImage((x) => [x / IMAGE_SIZE, 0.5, 0.5]);
 
         withNaN.rgb[9] = Number.NaN;
         expect(checkNonDegenerate(withNaN.rgb)).toBe(false);
 
         // 90% black (all channels <= 0.01), 10% white (all channels >= 0.99): high contrast but 100% clipped
-        const clipped = makeImage((x, y) => {
+        const clipped = createImage((x, y) => {
             const idx = y * IMAGE_SIZE + x;
 
             return idx < IMAGE_SIZE * IMAGE_SIZE * 0.9 ? [0, 0, 0] : [1, 1, 1];
@@ -56,7 +56,7 @@ describe('checkNonDegenerate', () => {
     });
 
     it('accepts a smooth colorful gradient with sufficient contrast', () => {
-        const gradient = makeImage((x, y) => [
+        const gradient = createImage((x, y) => [
             x / (IMAGE_SIZE - 1),
             y / (IMAGE_SIZE - 1),
             ((x + y) % IMAGE_SIZE) / (IMAGE_SIZE - 1),
@@ -68,14 +68,14 @@ describe('checkNonDegenerate', () => {
 
 describe('scoreImage', () => {
     it('returns zero score for degenerate images and bounded positive sub-scores for structured images', () => {
-        const flat = makeImage(() => [0.2, 0.2, 0.2]);
+        const flat = createImage(() => [0.2, 0.2, 0.2]);
         const flatScore = scoreImage(flat.rgb, flat.rgbBytes);
 
         expect(flatScore.isNonDegenerate).toBe(false);
         expect(flatScore.sInt).toBe(0);
 
         // Structured multi-frequency pattern with varied colors and moderate gradients
-        const structured = makeImage((x, y) => {
+        const structured = createImage((x, y) => {
             const nx = (x / (IMAGE_SIZE - 1)) * Math.PI * 4;
             const ny = (y / (IMAGE_SIZE - 1)) * Math.PI * 4;
 
@@ -156,5 +156,35 @@ describe('computeSeedDiversity & scoreGrammar', () => {
         expect(summary.meanInterestingness).toBeCloseTo(1.4 / 3, 5);
         expect(summary.seedDiversity).toBeCloseTo(0.3, 5);
         expect(summary.score).toBeCloseTo(1.4 / 3, 5);
+    });
+
+    it('counts non-degenerate images even when their thumbnail is missing', () => {
+        const score = {
+            isNonDegenerate: true,
+            sComp: 0.8,
+            sColor: 0.8,
+            sGrad: 0.8,
+            gBar: 0.1,
+            sInt: 0.4,
+        };
+        const summary = scoreGrammar([
+            { score, thumbnail: undefined },
+            {
+                score: {
+                    isNonDegenerate: false,
+                    sComp: 0,
+                    sColor: 0,
+                    sGrad: 0,
+                    gBar: 0,
+                    sInt: 0,
+                },
+                thumbnail: undefined,
+            },
+        ]);
+
+        expect(summary.nonDegenerateRate).toBeCloseTo(0.5, 5);
+        expect(summary.meanInterestingness).toBeCloseTo(0.2, 5);
+        expect(summary.seedDiversity).toBe(0);
+        expect(summary.score).toBe(0);
     });
 });

@@ -71,9 +71,13 @@ export function checkNonDegenerate(rgb: Float32Array): boolean {
 
     for (let i = 0; i < pixelCount; i++) {
         const offset = i * 3;
-        const r = rgb[offset] ?? Number.NaN;
-        const g = rgb[offset + 1] ?? Number.NaN;
-        const b = rgb[offset + 2] ?? Number.NaN;
+        const r = rgb[offset];
+        const g = rgb[offset + 1];
+        const b = rgb[offset + 2];
+
+        if (r === undefined || g === undefined || b === undefined) {
+            return false;
+        }
 
         if (!Number.isFinite(r) || !Number.isFinite(g) || !Number.isFinite(b)) {
             return false;
@@ -114,10 +118,24 @@ export function checkNonDegenerate(rgb: Float32Array): boolean {
 
     luminances.sort();
 
-    const p5 = luminances[Math.floor(0.05 * (pixelCount - 1))] ?? 0;
-    const p95 = luminances[Math.floor(0.95 * (pixelCount - 1))] ?? 0;
+    const p5 = luminances[Math.floor(0.05 * (pixelCount - 1))];
+    const p95 = luminances[Math.floor(0.95 * (pixelCount - 1))];
+
+    if (p5 === undefined || p95 === undefined) {
+        return false;
+    }
 
     return p95 - p5 >= MIN_LUMINANCE_IQR90;
+}
+
+function readChannel(rgb: Float32Array, offset: number): number {
+    const value = rgb[offset];
+
+    if (value === undefined) {
+        throw new Error(`RGB buffer is missing channel at offset ${offset}`);
+    }
+
+    return value;
 }
 
 function computeColorRichness(rgb: Float32Array): number {
@@ -126,12 +144,17 @@ function computeColorRichness(rgb: Float32Array): number {
 
     for (let i = 0; i < pixelCount; i++) {
         const offset = i * 3;
-        const rBin = Math.min(3, Math.max(0, Math.floor((rgb[offset] ?? 0) * 4)));
-        const gBin = Math.min(3, Math.max(0, Math.floor((rgb[offset + 1] ?? 0) * 4)));
-        const bBin = Math.min(3, Math.max(0, Math.floor((rgb[offset + 2] ?? 0) * 4)));
+        const rBin = Math.min(3, Math.max(0, Math.floor(readChannel(rgb, offset) * 4)));
+        const gBin = Math.min(3, Math.max(0, Math.floor(readChannel(rgb, offset + 1) * 4)));
+        const bBin = Math.min(3, Math.max(0, Math.floor(readChannel(rgb, offset + 2) * 4)));
         const binIndex = rBin * 16 + gBin * 4 + bBin;
+        const currentBinCount = bins[binIndex];
 
-        bins[binIndex] = (bins[binIndex] ?? 0) + 1;
+        if (currentBinCount === undefined) {
+            throw new Error(`Histogram bin index out of range: ${binIndex}`);
+        }
+
+        bins[binIndex] = currentBinCount + 1;
     }
 
     let entropy = 0;
@@ -154,9 +177,9 @@ function computeMeanGradient(rgb: Float32Array): number {
         const offset = i * 3;
 
         luminances[i] = relativeLuminance(
-            rgb[offset] ?? 0,
-            rgb[offset + 1] ?? 0,
-            rgb[offset + 2] ?? 0,
+            readChannel(rgb, offset),
+            readChannel(rgb, offset + 1),
+            readChannel(rgb, offset + 2),
         );
     }
 
@@ -166,9 +189,9 @@ function computeMeanGradient(rgb: Float32Array): number {
     for (let y = 0; y < IMAGE_SIZE - 1; y++) {
         for (let x = 0; x < IMAGE_SIZE - 1; x++) {
             const idx = y * IMAGE_SIZE + x;
-            const center = luminances[idx] ?? 0;
-            const right = luminances[idx + 1] ?? 0;
-            const down = luminances[idx + IMAGE_SIZE] ?? 0;
+            const center = readChannel(luminances, idx);
+            const right = readChannel(luminances, idx + 1);
+            const down = readChannel(luminances, idx + IMAGE_SIZE);
             const dx = right - center;
             const dy = down - center;
 
@@ -223,24 +246,20 @@ export function computeSeedDiversity(thumbnails: readonly Float32Array[]): numbe
     let totalDistance = 0;
     let pairCount = 0;
 
-    for (let i = 0; i < thumbnails.length; i++) {
-        const a = thumbnails[i];
-
-        if (a === undefined) {
-            continue;
+    for (const [i, a] of thumbnails.entries()) {
+        if (a.length < dims) {
+            throw new Error('Thumbnail buffer is shorter than 8x8x3');
         }
 
-        for (let j = i + 1; j < thumbnails.length; j++) {
-            const b = thumbnails[j];
-
-            if (b === undefined) {
-                continue;
+        for (const b of thumbnails.slice(i + 1)) {
+            if (b.length < dims) {
+                throw new Error('Thumbnail buffer is shorter than 8x8x3');
             }
 
             let sqSum = 0;
 
             for (let k = 0; k < dims; k++) {
-                const diff = (a[k] ?? 0) - (b[k] ?? 0);
+                const diff = readChannel(a, k) - readChannel(b, k);
 
                 sqSum += diff * diff;
             }
@@ -269,21 +288,24 @@ export function scoreGrammar(images: readonly EvaluatedImage[]): GrammarScoreSum
     let sIntSum = 0;
     let colorSum = 0;
     let gradSum = 0;
+    let nonDegenerateCount = 0;
     const validThumbnails: Float32Array[] = [];
 
     for (const image of images) {
-        if (image.score.isNonDegenerate) {
-            sIntSum += image.score.sInt;
-            colorSum += image.score.sColor;
-            gradSum += image.score.gBar;
+        if (!image.score.isNonDegenerate) {
+            continue;
+        }
 
-            if (image.thumbnail !== undefined) {
-                validThumbnails.push(image.thumbnail);
-            }
+        nonDegenerateCount++;
+        sIntSum += image.score.sInt;
+        colorSum += image.score.sColor;
+        gradSum += image.score.gBar;
+
+        if (image.thumbnail !== undefined) {
+            validThumbnails.push(image.thumbnail);
         }
     }
 
-    const nonDegenerateCount = validThumbnails.length;
     const nonDegenerateRate = nonDegenerateCount / images.length;
     const meanInterestingness = sIntSum / images.length;
     const seedDiversity = computeSeedDiversity(validThumbnails);

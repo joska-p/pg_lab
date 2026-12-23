@@ -17,7 +17,7 @@ interface PendingTask {
 
 interface WorkerSlot {
     readonly worker: Worker;
-    busy: boolean;
+    currentTaskId: number | undefined;
 }
 
 /** Lightweight deterministic worker pool for evaluating (grammar, seed) pairs in parallel. */
@@ -26,32 +26,29 @@ export class SeedWorkerPool {
     readonly #queue: PendingTask[] = [];
     readonly #inFlight = new Map<number, PendingTask>();
     #nextTaskId = 0;
+    #closing = false;
 
     constructor(workerCount = Math.max(1, Math.min(8, availableParallelism()))) {
         const workerUrl = new URL('./seed.worker.ts', import.meta.url);
 
         for (let i = 0; i < workerCount; i++) {
             const worker = new Worker(workerUrl);
-            const slot: WorkerSlot = { worker, busy: false };
+            const slot: WorkerSlot = { worker, currentTaskId: undefined };
 
             worker.on('message', (result: SeedTaskResult) => {
-                slot.busy = false;
-                const pending = this.#inFlight.get(result.id);
-
-                if (pending !== undefined) {
-                    this.#inFlight.delete(result.id);
-                    pending.resolve(result);
-                }
-
-                this.#drain();
+                this.#handleResult(slot, result);
             });
 
             worker.on('error', (error: Error) => {
-                slot.busy = false;
+                this.#handleWorkerFailure(slot, error);
+            });
 
-                for (const [id, pending] of this.#inFlight.entries()) {
-                    this.#inFlight.delete(id);
-                    pending.reject(error);
+            worker.on('exit', (code) => {
+                if (!this.#closing) {
+                    this.#handleWorkerFailure(
+                        slot,
+                        new Error(`Worker exited unexpectedly with code ${code}`),
+                    );
                 }
             });
 
@@ -59,9 +56,69 @@ export class SeedWorkerPool {
         }
     }
 
+    #handleResult(slot: WorkerSlot, result: SeedTaskResult): void {
+        const pending = this.#inFlight.get(result.id);
+
+        if (pending === undefined) {
+            return;
+        }
+
+        this.#inFlight.delete(result.id);
+
+        if (slot.currentTaskId === result.id) {
+            slot.currentTaskId = undefined;
+        }
+
+        pending.resolve(result);
+        this.#drain();
+    }
+
+    #handleWorkerFailure(slot: WorkerSlot, error: Error): void {
+        const slotIndex = this.#slots.indexOf(slot);
+
+        if (slotIndex === -1) {
+            return;
+        }
+
+        this.#slots.splice(slotIndex, 1);
+
+        const taskId = slot.currentTaskId;
+
+        slot.currentTaskId = undefined;
+
+        if (taskId !== undefined) {
+            const pending = this.#inFlight.get(taskId);
+
+            if (pending !== undefined) {
+                this.#inFlight.delete(taskId);
+                pending.reject(error);
+            }
+        }
+
+        if (this.#slots.length === 0) {
+            this.#rejectQueue(error);
+        } else {
+            this.#drain();
+        }
+    }
+
+    #rejectQueue(error: Error): void {
+        for (const pending of this.#queue) {
+            pending.reject(error);
+        }
+
+        this.#queue.length = 0;
+    }
+
     #drain(): void {
+        if (this.#slots.length === 0) {
+            this.#rejectQueue(new Error('No workers available'));
+
+            return;
+        }
+
         for (const slot of this.#slots) {
-            if (slot.busy) {
+            if (slot.currentTaskId !== undefined) {
                 continue;
             }
 
@@ -71,7 +128,7 @@ export class SeedWorkerPool {
                 return;
             }
 
-            slot.busy = true;
+            slot.currentTaskId = next.task.id;
             this.#inFlight.set(next.task.id, next);
             // Node worker_threads Worker.postMessage does not take a targetOrigin argument.
             // oxlint-disable-next-line unicorn/require-post-message-target-origin
@@ -80,6 +137,10 @@ export class SeedWorkerPool {
     }
 
     #runSeed(grammar: Grammar, space: ColorSpaceId, seed: Seed): Promise<SeedTaskResult> {
+        if (this.#closing) {
+            return Promise.reject(new Error('Worker pool is closed'));
+        }
+
         const id = this.#nextTaskId++;
         const task: SeedTask = { id, grammar, space, seed };
 
@@ -104,6 +165,21 @@ export class SeedWorkerPool {
     }
 
     async close(): Promise<void> {
+        this.#closing = true;
+        const closeError = new Error('Worker pool closed');
+
+        for (const pending of this.#inFlight.values()) {
+            pending.reject(closeError);
+        }
+
+        this.#inFlight.clear();
+        this.#rejectQueue(closeError);
+
+        for (const slot of this.#slots) {
+            slot.currentTaskId = undefined;
+        }
+
         await Promise.all(this.#slots.map((slot) => slot.worker.terminate()));
+        this.#slots.length = 0;
     }
 }

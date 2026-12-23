@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import { ARCHIVE_GRID_SIZE, MapElitesArchive, mutateGrammarWeights } from './mapElites.ts';
 import type { GrammarScoreSummary } from './scoring.ts';
 
-function makeSummary(
+function createSummary(
     score: number,
     meanColorRichness: number,
     meanGradient: number,
@@ -30,19 +30,19 @@ describe('MapElitesArchive', () => {
 
         expect(ARCHIVE_GRID_SIZE).toBe(5);
 
-        const inserted1 = archive.tryInsert(base, makeSummary(0.25, 0.5, 0.1));
+        const inserted1 = archive.tryInsert(base, createSummary(0.25, 0.45, 0.02));
 
         expect(inserted1).toBe(true);
         expect(archive.coveredCount()).toBe(1);
 
         // Lower score in the same cell must not replace the elite
-        const insertedWorse = archive.tryInsert(prism, makeSummary(0.2, 0.52, 0.11));
+        const insertedWorse = archive.tryInsert(prism, createSummary(0.2, 0.48, 0.021));
 
         expect(insertedWorse).toBe(false);
         expect(archive.elites()[0]?.summary.score).toBe(0.25);
 
         // Higher score in the same cell replaces the elite
-        const insertedBetter = archive.tryInsert(prism, makeSummary(0.42, 0.52, 0.11));
+        const insertedBetter = archive.tryInsert(prism, createSummary(0.42, 0.48, 0.021));
 
         expect(insertedBetter).toBe(true);
         expect(archive.coveredCount()).toBe(1);
@@ -50,7 +50,7 @@ describe('MapElitesArchive', () => {
         expect(archive.elites()[0]?.grammar).toBe(prism);
 
         // Different cell increases coverage
-        const insertedOtherCell = archive.tryInsert(base, makeSummary(0.3, 0.9, 0.22));
+        const insertedOtherCell = archive.tryInsert(base, createSummary(0.3, 0.7, 0.05));
 
         expect(insertedOtherCell).toBe(true);
         expect(archive.coveredCount()).toBe(2);
