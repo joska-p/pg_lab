@@ -5,7 +5,8 @@
     "type": "module",
     "scripts": {
         "check": "vp check",
-        "experiment": "vpx src/cli.ts"
+        "experiment": "vpx src/cli.ts",
+        "triage": "vpx src/triageCli.ts"
     },
     "dependencies": {
         "@repo/randomart-core": "workspace:*"
