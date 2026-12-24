@@ -19,3 +19,15 @@ _Avoid_: checkpoint technique, cache temporaire
 **Étape**:
 Une itération individuelle de mutation et d'évaluation dans une **Lignée**.
 _Avoid_: génération
+
+**Annotation**:
+Un jugement humain porté sur une image individuelle (`like`, `neutral` ou `reject`, éventuellement accompagné d'une étiquette de style) pour ancrer la calibration du score et repérer des familles visuelles avant toute distillation.
+_Avoid_: label automatique, score
+
+**Amas**:
+Un groupe d'expressions distinctes jugées visuellement apparentées ou appartenant à un même style, utilisé comme point de départ d'une **Distillation** afin de ne pas dériver une grammaire d'une seule image chanceuse.
+_Avoid_: preset, grammaire
+
+**Distillation**:
+L'estimation d'une **Candidate grammar** à partir d'un **Amas** d'expressions, suivie d'une vérification sur de nouvelles seeds indépendantes (non-dégénérescence, diversité de seeds et fidélité visuelle face à l'**Amas** d'origine).
+_Avoid_: entraînement, copie
