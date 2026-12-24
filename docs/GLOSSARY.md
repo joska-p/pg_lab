@@ -34,6 +34,9 @@ Les poids entiers dans `[0, 16]` attachés aux opérateurs d'une **Grammar** ; u
 **Grammar preset**:
 Une **Grammar** nommée associée à un espace colorimétrique suggéré dans `GRAMMAR_PRESETS`, appliqués ensemble comme une configuration d'œuvre sélectionnable.
 
+**Candidate grammar** (grammaire candidate):
+Une **Grammar** non curée issue d'une recherche ou d'une archive, dépourvue de nom et d'espace colorimétrique suggéré définitif, en attente d'évaluation et de revue visuelle avant promotion éventuelle en **Grammar preset**.
+
 **Non-degenerate** (non dégénérée):
 Une image qui passe les trois filtres durs : valeurs de canaux finies, contraste minimal de luminance, et pixels entièrement écrêtés bornés. Échouer à un filtre attribue à l'image un score nul.
 
