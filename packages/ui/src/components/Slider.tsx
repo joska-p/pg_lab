@@ -433,6 +433,7 @@ function StepperControl({ fieldId, label, ariaLabel, max, ...props }: ControlPro
 
 interface SliderProps {
     label?: string;
+    title?: string;
     direction?: 'vertical' | 'horizontal';
     min: number;
     max: number;
@@ -450,6 +451,7 @@ interface SliderProps {
 
 export function Slider({
     label,
+    title,
     direction = 'horizontal',
     min,
     max,
@@ -485,7 +487,7 @@ export function Slider({
     const Control = isCoarsePointer ? StepperControl : RangeControl;
 
     return (
-        <div {...stylex.props(styles.base, layoutStyle)}>
+        <div {...stylex.props(styles.base, layoutStyle)} title={title}>
             {label && (
                 <label
                     htmlFor={isCoarsePointer ? fieldId : rangeId}

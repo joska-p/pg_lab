@@ -187,26 +187,26 @@ function formatRatio(ratio: number): string {
 
 function utilityTriggerNote(sepPassed: boolean, phase2Passed: boolean): string {
     if (!sepPassed) {
-        return 'Not evaluated — the signal prerequisite is unmet.';
+        return "Non évalués — le prérequis de signal n'est pas rempli.";
     }
 
     if (!phase2Passed) {
-        return 'Not demonstrated — the non-neural baseline has not yet cleared Phase 2.';
+        return "Non démontrés — la base non neuronale n'a pas encore franchi la Phase 2.";
     }
 
-    return 'Not observed — the QD archive already provides a diverse grammar portfolio.';
+    return "Non observés — l'archive QD fournit déjà un portefeuille de grammaires diversifié.";
 }
 
 function decisionRecommendation(sepPassed: boolean, phase2Passed: boolean): string {
     if (!sepPassed) {
-        return 'No-Go for neural network training: the #92 signal prerequisite is not met — recalibrate #90 scoring parameters before optimizing or training any neural generator.';
+        return "No-Go pour l'entraînement d'un réseau de neurones : le prérequis de signal #92 n'est pas rempli — recaler les paramètres de scoring #90 avant d'optimiser ou d'entraîner un générateur neuronal.";
     }
 
     if (!phase2Passed) {
-        return 'No-Go for neural network training: separability holds, but the non-neural global-weight baseline did not clear all #89 Phase 2 thresholds and no #92 utility trigger (global-weight plateau or inter-grammar mode collapse) is observed — tune mutation/archive bounds first.';
+        return "No-Go pour l'entraînement d'un réseau de neurones : la séparabilité tient, mais la base non neuronale à poids globaux n'a pas franchi tous les seuils de la Phase 2 #89 et aucun déclencheur d'utilité #92 (plateau des poids globaux ou effondrement inter-grammaires) n'est observé — régler d'abord la mutation et les bornes de l'archive.";
     }
 
-    return String.raw`Stop at the non-neural MAP-Elites archive for now (No-Go for neural network training): direct QD over global integer weights already discovers diverse, non-degenerate, high-scoring grammars across behavioral cells, and no #92 utility trigger is observed. Revisit a conditioned neural generator ($z \mapsto \theta$) only if continuous latent interpolation or deeper contextual AST structure is later required.`;
+    return "S'arrêter pour l'instant à l'archive MAP-Elites non neuronale (No-Go pour l'entraînement d'un réseau de neurones) : la QD directe sur les poids entiers globaux découvre déjà des grammaires diverses, non dégénérées et bien notées dans toutes les cellules comportementales, et aucun déclencheur d'utilité #92 n'est observé. Ne revenir à un générateur neuronal conditionné (z ↦ θ) que si une interpolation latente continue ou une structure d'AST contextuelle plus profonde devient nécessaire plus tard.";
 }
 
 export function formatMarkdownReport(report: ExperimentReport): string {
@@ -215,30 +215,30 @@ export function formatMarkdownReport(report: ExperimentReport): string {
     const p2 = phase2.metrics;
 
     const lines: string[] = [
-        '# RandomArt Validation Experiment #1 (Separability + MAP-Elites Baseline)',
+        '# Expérience de validation RandomArt n°1 (Séparabilité + base MAP-Elites)',
         '',
-        '- **Issue**: `#94` (spec: `#88`, `#89`, `#90`, `#92`, `#93`)',
-        '- **Runner**: `pnpm --filter @repo/randomart-experiment run experiment`',
-        `- **Duration**: ${(report.durationMs / 1000).toFixed(1)}s`,
-        `- **Fixed structure**: \`minDepth=${report.structuralParams.minDepth}\`, \`maxDepth=${report.structuralParams.maxDepth}\`, \`maxNodes=${report.structuralParams.maxNodes}\`, \`shareDepth=${report.structuralParams.shareDepth}\`, \`space=${report.structuralParams.space}\``,
-        `- **Global seeds**: init=\`${report.globalSeeds.init}\`, mutation=\`${report.globalSeeds.mutation}\`, M=${report.globalSeeds.evaluationSeeds.length}`,
+        '- **Ticket** : `#94` (spécification : `#88`, `#89`, `#90`, `#92`, `#93`)',
+        '- **Runner** : `pnpm --filter @repo/randomart-experiment run experiment`',
+        `- **Durée** : ${(report.durationMs / 1000).toFixed(1)}s`,
+        `- **Structure fixe** : \`minDepth=${report.structuralParams.minDepth}\`, \`maxDepth=${report.structuralParams.maxDepth}\`, \`maxNodes=${report.structuralParams.maxNodes}\`, \`shareDepth=${report.structuralParams.shareDepth}\`, \`space=${report.structuralParams.space}\``,
+        `- **Seeds globales** : init=\`${report.globalSeeds.init}\`, mutation=\`${report.globalSeeds.mutation}\`, M=${report.globalSeeds.evaluationSeeds.length}`,
         '',
-        '## Phase 1 — Separability Check (100 random grammars + 5 presets)',
+        '## Phase 1 — Test de séparabilité (100 grammaires aléatoires + 5 presets)',
         '',
-        '| Metric | Value | Threshold | Status |',
+        '| Métrique | Valeur | Seuil | Statut |',
         '| --- | ---: | --- | --- |',
-        `| Top-10% mean Score | ${sep.top10Mean.toFixed(4)} | — | — |`,
-        `| Global median Score | ${sep.median.toFixed(4)} | — | — |`,
-        `| Top-10% − Median | ${sep.top10MinusMedian.toFixed(4)} | ≥ +0.15 (or ≥ 2.0x) | ${sep.top10Passed ? 'PASS' : 'FAIL'} |`,
-        `| Top-10% / Median ratio | ${formatRatio(sep.top10ToMedianRatio)} | ≥ 2.00x (or ≥ +0.15) | ${sep.top10Passed ? 'PASS' : 'FAIL'} |`,
-        `| IQR (P75 − P25) | ${sep.iqr.toFixed(4)} | > 0.05 | ${sep.iqrPassed ? 'PASS' : 'FAIL'} |`,
-        `| Min / Max Score | ${sep.min.toFixed(4)} / ${sep.max.toFixed(4)} | — | — |`,
+        `| Moyenne Score top 10 % | ${sep.top10Mean.toFixed(4)} | — | — |`,
+        `| Médiane globale Score | ${sep.median.toFixed(4)} | — | — |`,
+        `| Top 10 % − Médiane | ${sep.top10MinusMedian.toFixed(4)} | ≥ +0.15 (ou ≥ 2.0x) | ${sep.top10Passed ? 'RÉUSSI' : 'ÉCHEC'} |`,
+        `| Rapport Top 10 % / Médiane | ${formatRatio(sep.top10ToMedianRatio)} | ≥ 2.00x (ou ≥ +0.15) | ${sep.top10Passed ? 'RÉUSSI' : 'ÉCHEC'} |`,
+        `| IQR (P75 − P25) | ${sep.iqr.toFixed(4)} | > 0.05 | ${sep.iqrPassed ? 'RÉUSSI' : 'ÉCHEC'} |`,
+        `| Score min / max | ${sep.min.toFixed(4)} / ${sep.max.toFixed(4)} | — | — |`,
         '',
-        `**Phase 1 Overall**: **${sep.passed ? 'PASS' : 'FAIL'}**`,
+        `**Phase 1 global** : **${sep.passed ? 'RÉUSSI' : 'ÉCHEC'}**`,
         '',
-        '### Built-in Presets (M = 16)',
+        '### Presets intégrés (M = 16)',
         '',
-        '| Preset | Space | Score(θ) | Q(θ) | Non-Degenerate | D_seed | S_color | g_bar |',
+        '| Preset | Espace | Score(θ) | Q(θ) | Non dégénérées | D_seed | S_color | g_bar |',
         '| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |',
     ];
 
@@ -252,20 +252,20 @@ export function formatMarkdownReport(report: ExperimentReport): string {
 
     lines.push(
         '',
-        '## Phase 2 — Non-Neural Baseline (5×5 MAP-Elites, 100 init + 300 mutations)',
+        '## Phase 2 — Base non neuronale (MAP-Elites 5×5, 100 init + 300 mutations)',
         '',
-        `| Metric | Value | Threshold | Status |`,
+        `| Métrique | Valeur | Seuil | Statut |`,
         `| --- | ---: | --- | --- |`,
-        `| Covered cells | ${p2.coveredCellCount} / ${p2.totalCellCount} (${((p2.coveredCellCount / p2.totalCellCount) * 100).toFixed(0)}%) | ≥ 10 / 25 (40%) | ${p2.coveredCellCount >= MIN_COVERED_CELL_COUNT ? 'PASS' : 'FAIL'} |`,
-        `| Default preset Score | ${p2.defaultPresetScore.toFixed(4)} | — | — |`,
-        `| Best initial random Score | ${p2.bestInitialRandomScore.toFixed(4)} | — | — |`,
-        `| Qualified elites beating both (ND ≥ 80%, D_seed ≥ 0.12) | ${p2.qualifiedBeatingCellCount} | ≥ 5 | ${p2.qualifiedBeatingCellCount >= MIN_QUALIFIED_BEATING_CELL_COUNT ? 'PASS' : 'FAIL'} |`,
+        `| Cellules couvertes | ${p2.coveredCellCount} / ${p2.totalCellCount} (${((p2.coveredCellCount / p2.totalCellCount) * 100).toFixed(0)}%) | ≥ 10 / 25 (40%) | ${p2.coveredCellCount >= MIN_COVERED_CELL_COUNT ? 'RÉUSSI' : 'ÉCHEC'} |`,
+        `| Score du preset default | ${p2.defaultPresetScore.toFixed(4)} | — | — |`,
+        `| Meilleur score aléatoire initial | ${p2.bestInitialRandomScore.toFixed(4)} | — | — |`,
+        `| Élites qualifiées battant les deux (ND ≥ 80%, D_seed ≥ 0.12) | ${p2.qualifiedBeatingCellCount} | ≥ 5 | ${p2.qualifiedBeatingCellCount >= MIN_QUALIFIED_BEATING_CELL_COUNT ? 'RÉUSSI' : 'ÉCHEC'} |`,
         '',
-        `**Phase 2 Overall**: **${p2.passed ? 'PASS' : 'FAIL'}**`,
+        `**Phase 2 global** : **${p2.passed ? 'RÉUSSI' : 'ÉCHEC'}**`,
         '',
-        '### Final MAP-Elites Archive Elites',
+        "### Élites finales de l'archive MAP-Elites",
         '',
-        '| Cell (color, grad) | Score(θ) | Q(θ) | Non-Degenerate | D_seed | S_color | g_bar |',
+        '| Cellule (couleur, grad) | Score(θ) | Q(θ) | Non dégénérées | D_seed | S_color | g_bar |',
         '| --- | ---: | ---: | ---: | ---: | ---: | ---: |',
     );
 
@@ -279,9 +279,9 @@ export function formatMarkdownReport(report: ExperimentReport): string {
 
     lines.push(
         '',
-        '### Final MAP-Elites Archive Weights',
+        "### Poids finaux de l'archive MAP-Elites",
         '',
-        '| Cell (color, grad) | Weights |',
+        '| Cellule (couleur, grad) | Poids |',
         '| --- | --- |',
     );
 
@@ -293,12 +293,12 @@ export function formatMarkdownReport(report: ExperimentReport): string {
 
     lines.push(
         '',
-        '## Follow-up Decision Note (#92 Go / No-Go Criteria)',
+        '## Note de décision (critères Go / No-Go #92)',
         '',
-        `- **Signal prerequisite (#90 separability)**: ${sep.passed ? 'MET' : 'NOT MET'} (Top-10% mean ${sep.top10Mean.toFixed(4)} vs median ${sep.median.toFixed(4)}, IQR ${sep.iqr.toFixed(4)}).`,
-        `- **Non-neural QD baseline sufficiency (#89 Phase 2)**: ${p2.passed ? 'SUFFICIENT' : 'INSUFFICIENT'} (${p2.coveredCellCount}/25 cells covered, ${p2.qualifiedBeatingCellCount} qualified elites beating both \`default\` and best initial random grammar).`,
-        `- **Utility triggers (#92)**: ${utilityTriggerNote(sep.passed, p2.passed)}`,
-        `- **Recommendation**: ${decisionRecommendation(sep.passed, p2.passed)}`,
+        `- **Prérequis de signal (séparabilité #90)** : ${sep.passed ? 'REMPLI' : 'NON REMPLI'} (moyenne top 10 % ${sep.top10Mean.toFixed(4)} contre médiane ${sep.median.toFixed(4)}, IQR ${sep.iqr.toFixed(4)}).`,
+        `- **Suffisance de la base QD non neuronale (#89 Phase 2)** : ${p2.passed ? 'SUFFISANTE' : 'INSUFFISANTE'} (${p2.coveredCellCount}/25 cellules couvertes, ${p2.qualifiedBeatingCellCount} élites qualifiées battant à la fois \`default\` et la meilleure grammaire aléatoire initiale).`,
+        `- **Déclencheurs d'utilité (#92)** : ${utilityTriggerNote(sep.passed, p2.passed)}`,
+        `- **Recommandation** : ${decisionRecommendation(sep.passed, p2.passed)}`,
         '',
     );
 
