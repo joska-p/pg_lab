@@ -7,6 +7,10 @@ import { fieldText } from '../recipes/typography';
 import { interaction, layout, space, typography } from '../tokens/const.stylex';
 import { Button } from './Button';
 
+// ---------------------------------------------------------------------------
+// Valeurs
+// ---------------------------------------------------------------------------
+
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
 function decimals(step: number) {
@@ -21,6 +25,76 @@ function decimals(step: number) {
             .split('.')[1]?.length ?? 0
     );
 }
+
+function parseDraft(raw: string): number | null {
+    const trimmed = raw.trim();
+
+    if (trimmed === '') {
+        return null;
+    }
+
+    const parsed = Number(trimmed.replace(',', '.'));
+
+    return Number.isFinite(parsed) ? parsed : null;
+}
+
+function inputModeFor(
+    min: number,
+    precision: number,
+): React.HTMLAttributes<HTMLInputElement>['inputMode'] {
+    if (min < 0) {
+        return 'text';
+    }
+
+    return precision > 0 ? 'decimal' : 'numeric';
+}
+
+interface SliderValueOptions {
+    min: number;
+    max: number;
+    step: number;
+    value?: number;
+    defaultValue: number;
+    onValueChange?: (value: number) => void;
+}
+
+function useSliderValue({
+    min,
+    max,
+    step,
+    value,
+    defaultValue,
+    onValueChange,
+}: SliderValueOptions) {
+    const [internal, setInternal] = useState(defaultValue);
+    const isControlled = value !== undefined;
+    const current = clamp(isControlled ? value : internal, min, max);
+    const precision = decimals(step);
+
+    function normalize(next: number) {
+        return clamp(Number(next.toFixed(precision)), min, max);
+    }
+
+    function commit(next: number) {
+        const normalized = normalize(next);
+
+        if (normalized === current) {
+            return;
+        }
+
+        if (!isControlled) {
+            setInternal(normalized);
+        }
+
+        onValueChange?.(normalized);
+    }
+
+    return { current, precision, normalize, commit };
+}
+
+// ---------------------------------------------------------------------------
+// Type de pointeur
+// ---------------------------------------------------------------------------
 
 const COARSE_POINTER_QUERY = '(pointer: coarse)';
 
@@ -43,6 +117,14 @@ function subscribeCoarsePointer(onChange: () => void) {
 
     return () => query.removeEventListener('change', onChange);
 }
+
+function useCoarsePointer() {
+    return useSyncExternalStore(subscribeCoarsePointer, getCoarsePointer, () => false);
+}
+
+// ---------------------------------------------------------------------------
+// Styles
+// ---------------------------------------------------------------------------
 
 const styles = stylex.create({
     base: {
@@ -89,8 +171,6 @@ const styles = stylex.create({
         // 16px avoids the iOS Safari focus zoom on editable fields.
         fontSize: typography.fontSizeMd,
         textAlign: 'center',
-    },
-    valueTouchFluid: {
         width: 'auto',
         flexGrow: 1,
         flexShrink: 1,
@@ -125,112 +205,45 @@ const directions = stylex.create({
     },
 });
 
-const touchDirections = stylex.create({
-    horizontal: {
-        gridTemplateColumns: 'auto minmax(0, 1fr)',
-        gridTemplateAreas: '"label control"',
-        alignItems: 'center',
-        columnGap: space['3'],
-    },
-});
+// ---------------------------------------------------------------------------
+// Champ numérique
+// ---------------------------------------------------------------------------
 
-interface SliderProps extends Omit<
-    React.ComponentProps<'input'>,
-    | 'style'
-    | 'className'
-    | 'color'
-    | 'type'
-    | 'onChange'
-    | 'value'
-    | 'defaultValue'
-    | 'min'
-    | 'max'
-    | 'step'
-> {
-    label?: string;
-    direction?: keyof typeof directions;
+interface NumberFieldProps {
+    id: string;
+    name?: string;
+    value: number;
     min: number;
-    max: number;
-    step?: number;
-    value?: number;
-    defaultValue?: number;
-    onValueChange?: (value: number) => void;
-    style?: StyleXStyles;
+    step: number;
+    precision: number;
+    disabled: boolean;
+    isTouch: boolean;
+    'aria-label'?: string;
+    'aria-describedby'?: string;
+    normalize: (value: number) => number;
+    onCommit: (value: number) => void;
 }
 
-function parseDraft(raw: string): number | null {
-    const trimmed = raw.trim();
-
-    if (trimmed === '') {
-        return null;
-    }
-
-    const parsed = Number(trimmed.replace(',', '.'));
-
-    return Number.isFinite(parsed) ? parsed : null;
-}
-
-function inputModeFor(
-    min: number,
-    precision: number,
-): React.HTMLAttributes<HTMLInputElement>['inputMode'] {
-    if (min < 0) {
-        return 'text';
-    }
-
-    if (precision > 0) {
-        return 'decimal';
-    }
-
-    return 'numeric';
-}
-
-export function Slider({
-    label,
-    direction = 'horizontal',
-    min,
-    max,
-    step = 1,
+function NumberField({
     value,
-    defaultValue = min,
-    onValueChange,
-    disabled = false,
-    id: idProp,
-    style,
-    ...props
-}: SliderProps) {
-    const id = useId();
-    const valueInputId = useId();
-    const rangeId = idProp ?? id;
-    const isCoarsePointer = useSyncExternalStore(
-        subscribeCoarsePointer,
-        getCoarsePointer,
-        () => false,
-    );
-    const valueId = isCoarsePointer ? (idProp ?? valueInputId) : valueInputId;
-    const [internal, setInternal] = useState(defaultValue);
+    min,
+    step,
+    precision,
+    disabled,
+    isTouch,
+    normalize,
+    onCommit,
+    ...inputProps
+}: NumberFieldProps) {
     const [draft, setDraft] = useState<string | null>(null);
+    const [previousValue, setPreviousValue] = useState(value);
     const skipBlurCommit = useRef(false);
-    const isControlled = value !== undefined;
-    const current = clamp(isControlled ? value : internal, min, max);
-    const precision = decimals(step);
-    const valueText = current.toFixed(precision);
-    const inputMode = inputModeFor(min, precision);
+    const valueText = value.toFixed(precision);
 
-    function normalize(next: number) {
-        return clamp(Number(next.toFixed(precision)), min, max);
-    }
-
-    function commit(next: number) {
-        if (next === current) {
-            return;
-        }
-
-        if (!isControlled) {
-            setInternal(next);
-        }
-
-        onValueChange?.(next);
+    // Un changement de valeur venu d'ailleurs (range, boutons, parent) annule la saisie en cours.
+    if (value !== previousValue) {
+        setPreviousValue(value);
+        setDraft(null);
     }
 
     function commitDraft(raw: string) {
@@ -238,28 +251,17 @@ export function Slider({
 
         setDraft(null);
 
-        if (parsed === null) {
-            return;
+        if (parsed !== null) {
+            onCommit(parsed);
         }
-
-        commit(normalize(parsed));
     }
 
-    function handleRangeChange(event: React.ChangeEvent<HTMLInputElement>) {
-        setDraft(null);
-        commit(normalize(Number(event.currentTarget.value)));
-    }
-
-    function handleValueChange(event: React.ChangeEvent<HTMLInputElement>) {
-        setDraft(event.currentTarget.value);
-    }
-
-    function handleValueFocus(event: React.FocusEvent<HTMLInputElement>) {
+    function handleFocus(event: React.FocusEvent<HTMLInputElement>) {
         skipBlurCommit.current = false;
         event.currentTarget.select();
     }
 
-    function handleValueBlur(event: React.FocusEvent<HTMLInputElement>) {
+    function handleBlur(event: React.FocusEvent<HTMLInputElement>) {
         if (skipBlurCommit.current) {
             skipBlurCommit.current = false;
 
@@ -269,7 +271,7 @@ export function Slider({
         commitDraft(event.currentTarget.value);
     }
 
-    function handleValueKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
+    function handleKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
         if (event.nativeEvent.isComposing) {
             return;
         }
@@ -294,40 +296,199 @@ export function Slider({
         if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
             event.preventDefault();
             const parsed = parseDraft(draft ?? valueText);
-            const base = parsed === null ? current : normalize(parsed);
-            const delta = event.key === 'ArrowUp' ? 1 : -1;
+            const base = parsed === null ? value : normalize(parsed);
+            const delta = event.key === 'ArrowUp' ? step : -step;
 
             setDraft(null);
-            commit(normalize(base + delta * step));
+            onCommit(base + delta);
         }
     }
 
-    function stepDown() {
-        setDraft(null);
-        commit(normalize(current - step));
-    }
+    return (
+        <input
+            {...inputProps}
+            type="text"
+            value={draft ?? valueText}
+            onChange={(event) => setDraft(event.currentTarget.value)}
+            onFocus={handleFocus}
+            onBlur={handleBlur}
+            onKeyDown={handleKeyDown}
+            disabled={disabled}
+            inputMode={inputModeFor(min, precision)}
+            autoComplete="off"
+            autoCorrect="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            enterKeyHint="done"
+            {...stylex.props(
+                fieldText.value,
+                ...wellStyles({ disabled }),
+                styles.value,
+                isTouch && styles.valueTouch,
+            )}
+        />
+    );
+}
 
-    function stepUp() {
-        setDraft(null);
-        commit(normalize(current + step));
-    }
+// ---------------------------------------------------------------------------
+// Variantes
+// ---------------------------------------------------------------------------
 
-    const layoutStyle =
-        direction === 'horizontal' && !label ? directions.horizontalNoLabel : directions[direction];
-    const isCompactTouch = isCoarsePointer && direction === 'horizontal' && Boolean(label);
-    const touchLayoutStyle = isCompactTouch ? touchDirections.horizontal : null;
-    const labelFor = isCoarsePointer ? valueId : rangeId;
-    let valueAriaLabel: string | undefined = 'value';
+interface ControlProps {
+    rangeId: string;
+    fieldId: string;
+    label?: string;
+    ariaLabel?: string;
+    ariaDescribedBy?: string;
+    name?: string;
+    value: number;
+    min: number;
+    max: number;
+    step: number;
+    precision: number;
+    disabled: boolean;
+    normalize: (value: number) => number;
+    onCommit: (value: number) => void;
+}
 
-    if (label) {
-        valueAriaLabel = isCoarsePointer ? undefined : `${label} value`;
+function RangeControl({ rangeId, fieldId, label, ariaLabel, max, ...props }: ControlProps) {
+    const { value, min, step, precision, disabled, ariaDescribedBy, onCommit } = props;
+    const accessibleName = label ?? ariaLabel;
+
+    return (
+        <>
+            <input
+                id={rangeId}
+                type="range"
+                min={min}
+                max={max}
+                step={step}
+                value={value}
+                onChange={(event) => onCommit(Number(event.currentTarget.value))}
+                disabled={disabled}
+                aria-label={ariaLabel}
+                aria-describedby={ariaDescribedBy}
+                aria-valuetext={value.toFixed(precision)}
+                {...stylex.props(
+                    styles.range,
+                    disabled && styles.rangeDisabled,
+                    stylex.defaultMarker(),
+                )}
+            />
+            <NumberField
+                {...props}
+                id={fieldId}
+                isTouch={false}
+                aria-label={accessibleName ? `${accessibleName} value` : 'value'}
+                aria-describedby={ariaDescribedBy}
+            />
+        </>
+    );
+}
+
+function StepperControl({ fieldId, label, ariaLabel, max, ...props }: ControlProps) {
+    const { value, min, step, disabled, ariaDescribedBy, onCommit } = props;
+    const accessibleName = label ?? ariaLabel;
+
+    function renderStepButton(direction: -1 | 1) {
+        const isDecrease = direction === -1;
+        const verb = isDecrease ? 'Decrease' : 'Increase';
+
+        return (
+            <Button
+                type="button"
+                background="soft"
+                border="subtle"
+                radius="sm"
+                elevation="flat"
+                disabled={disabled || (isDecrease ? value <= min : value >= max)}
+                aria-label={`${verb} ${accessibleName ?? 'value'}`}
+                onClick={() => onCommit(value + direction * step)}
+                style={styles.stepButton}
+            >
+                <span aria-hidden="true">{isDecrease ? '−' : '+'}</span>
+            </Button>
+        );
     }
 
     return (
-        <div {...stylex.props(styles.base, layoutStyle, touchLayoutStyle)}>
+        <>
+            {renderStepButton(-1)}
+            <NumberField
+                {...props}
+                id={fieldId}
+                isTouch
+                // Avec un label visible, c'est lui qui nomme le champ.
+                aria-label={label ? undefined : (ariaLabel ?? 'value')}
+                aria-describedby={ariaDescribedBy}
+            />
+            {renderStepButton(1)}
+        </>
+    );
+}
+
+// ---------------------------------------------------------------------------
+// Slider
+// ---------------------------------------------------------------------------
+
+interface SliderProps {
+    label?: string;
+    direction?: 'vertical' | 'horizontal';
+    min: number;
+    max: number;
+    step?: number;
+    value?: number;
+    defaultValue?: number;
+    onValueChange?: (value: number) => void;
+    disabled?: boolean;
+    id?: string;
+    name?: string;
+    'aria-label'?: string;
+    'aria-describedby'?: string;
+    style?: StyleXStyles;
+}
+
+export function Slider({
+    label,
+    direction = 'horizontal',
+    min,
+    max,
+    step = 1,
+    value,
+    defaultValue = min,
+    onValueChange,
+    disabled = false,
+    id: idProp,
+    name,
+    'aria-label': ariaLabel,
+    'aria-describedby': ariaDescribedBy,
+    style,
+}: SliderProps) {
+    const generatedRangeId = useId();
+    const generatedFieldId = useId();
+    const isCoarsePointer = useCoarsePointer();
+    const { current, precision, normalize, commit } = useSliderValue({
+        min,
+        max,
+        step,
+        value,
+        defaultValue,
+        onValueChange,
+    });
+
+    // `id` va sur le contrôle principal, celui que le label cible.
+    const rangeId = isCoarsePointer ? generatedRangeId : (idProp ?? generatedRangeId);
+    const fieldId = isCoarsePointer ? (idProp ?? generatedFieldId) : generatedFieldId;
+
+    const layoutStyle =
+        direction === 'horizontal' && !label ? directions.horizontalNoLabel : directions[direction];
+    const Control = isCoarsePointer ? StepperControl : RangeControl;
+
+    return (
+        <div {...stylex.props(styles.base, layoutStyle)}>
             {label && (
                 <label
-                    htmlFor={labelFor}
+                    htmlFor={isCoarsePointer ? fieldId : rangeId}
                     {...stylex.props(
                         styles.label,
                         fieldText.label,
@@ -340,85 +501,22 @@ export function Slider({
             )}
 
             <div {...stylex.props(styles.control, isCoarsePointer && styles.controlTouch, style)}>
-                {!isCoarsePointer && (
-                    <input
-                        {...props}
-                        id={rangeId}
-                        type="range"
-                        min={min}
-                        max={max}
-                        step={step}
-                        value={current}
-                        onChange={handleRangeChange}
-                        disabled={disabled}
-                        aria-valuenow={current}
-                        aria-valuemin={min}
-                        aria-valuemax={max}
-                        aria-valuetext={valueText}
-                        {...stylex.props(
-                            styles.range,
-                            disabled && styles.rangeDisabled,
-                            stylex.defaultMarker(),
-                        )}
-                    />
-                )}
-
-                {isCoarsePointer && (
-                    <Button
-                        type="button"
-                        background="soft"
-                        border="subtle"
-                        radius="sm"
-                        elevation="flat"
-                        disabled={disabled || current <= min}
-                        aria-label={label ? `Decrease ${label}` : 'Decrease value'}
-                        onClick={stepDown}
-                        style={styles.stepButton}
-                    >
-                        <span aria-hidden="true">−</span>
-                    </Button>
-                )}
-
-                <input
-                    id={valueId}
-                    type="text"
-                    value={draft ?? valueText}
-                    onChange={handleValueChange}
-                    onFocus={handleValueFocus}
-                    onBlur={handleValueBlur}
-                    onKeyDown={handleValueKeyDown}
+                <Control
+                    rangeId={rangeId}
+                    fieldId={fieldId}
+                    label={label}
+                    ariaLabel={ariaLabel}
+                    ariaDescribedBy={ariaDescribedBy}
+                    name={name}
+                    value={current}
+                    min={min}
+                    max={max}
+                    step={step}
+                    precision={precision}
                     disabled={disabled}
-                    inputMode={inputMode}
-                    autoComplete="off"
-                    autoCorrect="off"
-                    autoCapitalize="none"
-                    spellCheck={false}
-                    enterKeyHint="done"
-                    aria-label={valueAriaLabel}
-                    {...stylex.props(
-                        fieldText.value,
-                        ...wellStyles({ disabled }),
-                        styles.value,
-                        isCoarsePointer && styles.valueTouch,
-                        isCoarsePointer && styles.valueTouchFluid,
-                    )}
+                    normalize={normalize}
+                    onCommit={commit}
                 />
-
-                {isCoarsePointer && (
-                    <Button
-                        type="button"
-                        background="soft"
-                        border="subtle"
-                        radius="sm"
-                        elevation="flat"
-                        disabled={disabled || current >= max}
-                        aria-label={label ? `Increase ${label}` : 'Increase value'}
-                        onClick={stepUp}
-                        style={styles.stepButton}
-                    >
-                        <span aria-hidden="true">+</span>
-                    </Button>
-                )}
             </div>
         </div>
     );
