@@ -23,6 +23,12 @@ Local toolchain and CLI helpers for PG_LAB.
 
 Staged files are checked on commit via the Vite+ hook in `.vite-hooks/`.
 
+## GPU
+
+The container exposes the host's discrete NVIDIA GPU (`nvidia-smi`, currently a GTX 1050 Ti). Use `prime-run <command>` to force PRIME render offload for OpenGL/Vulkan apps (browser, Playwright).
+
+Pure Node CLIs stay on CPU unless they explicitly use a GPU binding — e.g. `tools/randomart-experiment` evaluates pixels in `node:worker_threads` and does not benefit from GPU access.
+
 ## Generated and shared config
 
 - `tools/config`: shared `defineAppConfig` helper.
