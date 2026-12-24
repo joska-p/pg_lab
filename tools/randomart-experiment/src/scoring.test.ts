@@ -5,6 +5,7 @@ import {
     THUMBNAIL_SIZE,
     checkNonDegenerate,
     computeSeedDiversity,
+    inspectNonDegenerate,
     scoreGrammar,
     scoreImage,
 } from './scoring.ts';
@@ -34,15 +35,35 @@ function createImage(fill: (x: number, y: number) => [number, number, number]): 
     return { rgb, rgbBytes };
 }
 
-describe('checkNonDegenerate', () => {
-    it('rejects non-finite pixels, flat images, and heavily clipped images', () => {
+describe('inspectNonDegenerate / checkNonDegenerate', () => {
+    it('returns all failing reasons without short-circuiting for finite images and short-circuits on non-finite', () => {
+        // Flat middle-gray image fails both low-std and low-range, but is not clipped
         const flat = createImage(() => [0.5, 0.5, 0.5]);
+        const flatCheck = inspectNonDegenerate(flat.rgb);
 
+        expect(flatCheck.isNonDegenerate).toBe(false);
+        expect(flatCheck.failureReasons).toEqual(['low-std', 'low-range']);
+        expect(flatCheck.clippedRatio).toBe(0);
+        expect(flatCheck.luminanceStd).toBeCloseTo(0, 5);
+        expect(flatCheck.luminanceRange90).toBeCloseTo(0, 5);
         expect(checkNonDegenerate(flat.rgb)).toBe(false);
 
+        // Flat black image fails all three finite checks at once
+        const allBlack = createImage(() => [0, 0, 0]);
+        const blackCheck = inspectNonDegenerate(allBlack.rgb);
+
+        expect(blackCheck.isNonDegenerate).toBe(false);
+        expect(blackCheck.failureReasons).toEqual(['clipped', 'low-std', 'low-range']);
+
+        // Non-finite pixel short-circuits with only non-finite
         const withNaN = createImage((x) => [x / IMAGE_SIZE, 0.5, 0.5]);
 
         withNaN.rgb[9] = Number.NaN;
+        const nanCheck = inspectNonDegenerate(withNaN.rgb);
+
+        expect(nanCheck.isNonDegenerate).toBe(false);
+        expect(nanCheck.failureReasons).toEqual(['non-finite']);
+        expect(nanCheck.luminanceStd).toBeUndefined();
         expect(checkNonDegenerate(withNaN.rgb)).toBe(false);
 
         // 90% black (all channels <= 0.01), 10% white (all channels >= 0.99): high contrast but 100% clipped
@@ -51,7 +72,10 @@ describe('checkNonDegenerate', () => {
 
             return idx < IMAGE_SIZE * IMAGE_SIZE * 0.9 ? [0, 0, 0] : [1, 1, 1];
         });
+        const clippedCheck = inspectNonDegenerate(clipped.rgb);
 
+        expect(clippedCheck.isNonDegenerate).toBe(false);
+        expect(clippedCheck.failureReasons).toEqual(['clipped']);
         expect(checkNonDegenerate(clipped.rgb)).toBe(false);
     });
 
@@ -119,9 +143,10 @@ describe('computeSeedDiversity & scoreGrammar', () => {
             {
                 score: {
                     isNonDegenerate: true,
-                    sComp: 0.8,
+                    failureReasons: [],
+                    sComp: 0.9,
                     sColor: 0.8,
-                    sGrad: 0.8,
+                    sGrad: 0.7,
                     gBar: 0.1,
                     sInt: 0.8,
                 },
@@ -130,9 +155,10 @@ describe('computeSeedDiversity & scoreGrammar', () => {
             {
                 score: {
                     isNonDegenerate: true,
-                    sComp: 0.6,
+                    failureReasons: [],
+                    sComp: 0.5,
                     sColor: 0.6,
-                    sGrad: 0.6,
+                    sGrad: 0.3,
                     gBar: 0.1,
                     sInt: 0.6,
                 },
@@ -141,6 +167,7 @@ describe('computeSeedDiversity & scoreGrammar', () => {
             {
                 score: {
                     isNonDegenerate: false,
+                    failureReasons: ['low-std', 'low-range'],
                     sComp: 0,
                     sColor: 0,
                     sGrad: 0,
@@ -152,7 +179,11 @@ describe('computeSeedDiversity & scoreGrammar', () => {
         ]);
 
         // Mean Q = (0.8 + 0.6 + 0) / 3, D_seed = 0.3 >= 0.15 so multiplier = 1
+        // meanComp and meanGradScore are averaged over non-degenerate seeds only
         expect(summary.nonDegenerateRate).toBeCloseTo(2 / 3, 5);
+        expect(summary.meanComp).toBeCloseTo(0.7, 5);
+        expect(summary.meanGradScore).toBeCloseTo(0.5, 5);
+        expect(summary.meanColorRichness).toBeCloseTo(0.7, 5);
         expect(summary.meanInterestingness).toBeCloseTo(1.4 / 3, 5);
         expect(summary.seedDiversity).toBeCloseTo(0.3, 5);
         expect(summary.score).toBeCloseTo(1.4 / 3, 5);
@@ -161,6 +192,7 @@ describe('computeSeedDiversity & scoreGrammar', () => {
     it('counts non-degenerate images even when their thumbnail is missing', () => {
         const score = {
             isNonDegenerate: true,
+            failureReasons: [] as const,
             sComp: 0.8,
             sColor: 0.8,
             sGrad: 0.8,
@@ -172,6 +204,7 @@ describe('computeSeedDiversity & scoreGrammar', () => {
             {
                 score: {
                     isNonDegenerate: false,
+                    failureReasons: ['low-std'],
                     sComp: 0,
                     sColor: 0,
                     sGrad: 0,

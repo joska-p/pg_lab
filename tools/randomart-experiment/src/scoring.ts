@@ -2,24 +2,58 @@ import { deflateSync } from 'node:zlib';
 
 export const IMAGE_SIZE = 64;
 export const THUMBNAIL_SIZE = 8;
+export const SCORING_VERSION = 'v1-exp1';
 
-const MIN_LUMINANCE_STD = 0.05;
-const MIN_LUMINANCE_IQR90 = 0.2;
-const MAX_CLIPPED_RATIO = 0.85;
-const CLIP_LOW = 0.01;
-const CLIP_HIGH = 0.99;
+export const MIN_LUMINANCE_STD = 0.05;
+export const MIN_LUMINANCE_IQR90 = 0.2;
+export const MAX_CLIPPED_RATIO = 0.85;
+export const CLIP_LOW = 0.01;
+export const CLIP_HIGH = 0.99;
 
-const DEFLATE_CENTER = 0.35;
-const DEFLATE_SIGMA = 0.18;
-const GRADIENT_CENTER = 0.1;
-const GRADIENT_SIGMA = 0.08;
-const DIVERSITY_TARGET = 0.15;
+export const DEFLATE_CENTER = 0.35;
+export const DEFLATE_SIGMA = 0.18;
+export const GRADIENT_CENTER = 0.1;
+export const GRADIENT_SIGMA = 0.08;
+export const DIVERSITY_TARGET = 0.15;
 
-const HISTOGRAM_BINS_PER_CHANNEL = 4;
+export const HISTOGRAM_BINS_PER_CHANNEL = 4;
+
 const MAX_HISTOGRAM_ENTROPY = Math.log2(HISTOGRAM_BINS_PER_CHANNEL ** 3);
+
+export const SCORING_PARAMS = {
+    imageSize: IMAGE_SIZE,
+    thumbnailSize: THUMBNAIL_SIZE,
+    minLuminanceStd: MIN_LUMINANCE_STD,
+    minLuminanceIqr90: MIN_LUMINANCE_IQR90,
+    maxClippedRatio: MAX_CLIPPED_RATIO,
+    clipLow: CLIP_LOW,
+    clipHigh: CLIP_HIGH,
+    deflateCenter: DEFLATE_CENTER,
+    deflateSigma: DEFLATE_SIGMA,
+    gradientCenter: GRADIENT_CENTER,
+    gradientSigma: GRADIENT_SIGMA,
+    diversityTarget: DIVERSITY_TARGET,
+    histogramBinsPerChannel: HISTOGRAM_BINS_PER_CHANNEL,
+} as const;
+
+export const DEGENERATE_REASONS = ['non-finite', 'clipped', 'low-std', 'low-range'] as const;
+export type DegenerateReason = (typeof DEGENERATE_REASONS)[number];
+
+export interface DegeneracyCheckResult {
+    readonly isNonDegenerate: boolean;
+    readonly failureReasons: readonly DegenerateReason[];
+    readonly clippedRatio?: number;
+    readonly luminanceStd?: number;
+    readonly luminanceRange90?: number;
+}
 
 export interface ImageScore {
     readonly isNonDegenerate: boolean;
+    readonly failureReasons: readonly DegenerateReason[];
+    readonly clippedRatio?: number;
+    readonly luminanceStd?: number;
+    readonly luminanceRange90?: number;
+    readonly deflateRatio?: number;
     readonly sComp: number;
     readonly sColor: number;
     readonly sGrad: number;
@@ -34,11 +68,13 @@ export interface EvaluatedImage {
 
 export interface GrammarScoreSummary {
     readonly nonDegenerateRate: number;
+    readonly meanComp: number;
+    readonly meanColorRichness: number;
+    readonly meanGradScore: number;
+    readonly meanGradient: number;
     readonly meanInterestingness: number;
     readonly seedDiversity: number;
     readonly score: number;
-    readonly meanColorRichness: number;
-    readonly meanGradient: number;
 }
 
 function relativeLuminance(r: number, g: number, b: number): number {
@@ -52,17 +88,15 @@ function bellCurve(value: number, center: number, sigma: number): number {
 }
 
 /**
- * Three-check non-degenerate hard gate on a 64x64 sRGB float buffer in [0, 1]:
- *
- * 1. All channel values are finite.
- * 2. Luminance std >= 0.05 and (P95 - P5) >= 0.20.
- * 3. Fewer than 85% of pixels have all 3 channels pinned to <= 0.01 or >= 0.99.
+ * Three-check non-degenerate hard gate on a 64x64 sRGB float buffer in [0, 1]. Non-finite buffers
+ * short-circuit because luminance statistics are undefined. Finite buffers evaluate all three
+ * checks and return every failing reason.
  */
-export function checkNonDegenerate(rgb: Float32Array): boolean {
+export function inspectNonDegenerate(rgb: Float32Array): DegeneracyCheckResult {
     const pixelCount = IMAGE_SIZE * IMAGE_SIZE;
 
     if (rgb.length !== pixelCount * 3) {
-        return false;
+        return { isNonDegenerate: false, failureReasons: ['non-finite'] };
     }
 
     const luminances = new Float32Array(pixelCount);
@@ -76,11 +110,11 @@ export function checkNonDegenerate(rgb: Float32Array): boolean {
         const b = rgb[offset + 2];
 
         if (r === undefined || g === undefined || b === undefined) {
-            return false;
+            return { isNonDegenerate: false, failureReasons: ['non-finite'] };
         }
 
         if (!Number.isFinite(r) || !Number.isFinite(g) || !Number.isFinite(b)) {
-            return false;
+            return { isNonDegenerate: false, failureReasons: ['non-finite'] };
         }
 
         const lum = relativeLuminance(r, g, b);
@@ -97,10 +131,7 @@ export function checkNonDegenerate(rgb: Float32Array): boolean {
         }
     }
 
-    if (clippedCount / pixelCount >= MAX_CLIPPED_RATIO) {
-        return false;
-    }
-
+    const clippedRatio = clippedCount / pixelCount;
     const meanLum = lumSum / pixelCount;
     let varianceSum = 0;
 
@@ -110,11 +141,7 @@ export function checkNonDegenerate(rgb: Float32Array): boolean {
         varianceSum += diff * diff;
     }
 
-    const stdLum = Math.sqrt(varianceSum / pixelCount);
-
-    if (stdLum < MIN_LUMINANCE_STD) {
-        return false;
-    }
+    const luminanceStd = Math.sqrt(varianceSum / pixelCount);
 
     luminances.sort();
 
@@ -122,10 +149,36 @@ export function checkNonDegenerate(rgb: Float32Array): boolean {
     const p95 = luminances[Math.floor(0.95 * (pixelCount - 1))];
 
     if (p5 === undefined || p95 === undefined) {
-        return false;
+        return { isNonDegenerate: false, failureReasons: ['non-finite'] };
     }
 
-    return p95 - p5 >= MIN_LUMINANCE_IQR90;
+    const luminanceRange90 = p95 - p5;
+    const failureReasons: DegenerateReason[] = [];
+
+    if (clippedRatio >= MAX_CLIPPED_RATIO) {
+        failureReasons.push('clipped');
+    }
+
+    if (luminanceStd < MIN_LUMINANCE_STD) {
+        failureReasons.push('low-std');
+    }
+
+    if (luminanceRange90 < MIN_LUMINANCE_IQR90) {
+        failureReasons.push('low-range');
+    }
+
+    return {
+        isNonDegenerate: failureReasons.length === 0,
+        failureReasons,
+        clippedRatio,
+        luminanceStd,
+        luminanceRange90,
+    };
+}
+
+/** Boolean wrapper around `inspectNonDegenerate`. */
+export function checkNonDegenerate(rgb: Float32Array): boolean {
+    return inspectNonDegenerate(rgb).isNonDegenerate;
 }
 
 function readChannel(rgb: Float32Array, offset: number): number {
@@ -204,9 +257,17 @@ function computeMeanGradient(rgb: Float32Array): number {
 
 /** Evaluate the automatic interestingness score and sub-metrics for a 64x64 sRGB image. */
 export function scoreImage(rgb: Float32Array, rgbBytes: Uint8Array): ImageScore {
-    if (!checkNonDegenerate(rgb)) {
+    const check = inspectNonDegenerate(rgb);
+
+    if (!check.isNonDegenerate) {
         return {
             isNonDegenerate: false,
+            failureReasons: check.failureReasons,
+            ...(check.clippedRatio === undefined ? {} : { clippedRatio: check.clippedRatio }),
+            ...(check.luminanceStd === undefined ? {} : { luminanceStd: check.luminanceStd }),
+            ...(check.luminanceRange90 === undefined
+                ? {}
+                : { luminanceRange90: check.luminanceRange90 }),
             sComp: 0,
             sColor: 0,
             sGrad: 0,
@@ -216,8 +277,8 @@ export function scoreImage(rgb: Float32Array, rgbBytes: Uint8Array): ImageScore 
     }
 
     const compressed = deflateSync(rgbBytes);
-    const ratio = compressed.byteLength / rgbBytes.byteLength;
-    const sComp = bellCurve(ratio, DEFLATE_CENTER, DEFLATE_SIGMA);
+    const deflateRatio = compressed.byteLength / rgbBytes.byteLength;
+    const sComp = bellCurve(deflateRatio, DEFLATE_CENTER, DEFLATE_SIGMA);
     const sColor = computeColorRichness(rgb);
     const gBar = computeMeanGradient(rgb);
     const sGrad = bellCurve(gBar, GRADIENT_CENTER, GRADIENT_SIGMA);
@@ -225,6 +286,13 @@ export function scoreImage(rgb: Float32Array, rgbBytes: Uint8Array): ImageScore 
 
     return {
         isNonDegenerate: true,
+        failureReasons: [],
+        ...(check.clippedRatio === undefined ? {} : { clippedRatio: check.clippedRatio }),
+        ...(check.luminanceStd === undefined ? {} : { luminanceStd: check.luminanceStd }),
+        ...(check.luminanceRange90 === undefined
+            ? {}
+            : { luminanceRange90: check.luminanceRange90 }),
+        deflateRatio,
         sComp,
         sColor,
         sGrad,
@@ -277,16 +345,20 @@ export function scoreGrammar(images: readonly EvaluatedImage[]): GrammarScoreSum
     if (images.length === 0) {
         return {
             nonDegenerateRate: 0,
+            meanComp: 0,
+            meanColorRichness: 0,
+            meanGradScore: 0,
+            meanGradient: 0,
             meanInterestingness: 0,
             seedDiversity: 0,
             score: 0,
-            meanColorRichness: 0,
-            meanGradient: 0,
         };
     }
 
     let sIntSum = 0;
+    let compSum = 0;
     let colorSum = 0;
+    let gradScoreSum = 0;
     let gradSum = 0;
     let nonDegenerateCount = 0;
     const validThumbnails: Float32Array[] = [];
@@ -298,7 +370,9 @@ export function scoreGrammar(images: readonly EvaluatedImage[]): GrammarScoreSum
 
         nonDegenerateCount++;
         sIntSum += image.score.sInt;
+        compSum += image.score.sComp;
         colorSum += image.score.sColor;
+        gradScoreSum += image.score.sGrad;
         gradSum += image.score.gBar;
 
         if (image.thumbnail !== undefined) {
@@ -314,10 +388,12 @@ export function scoreGrammar(images: readonly EvaluatedImage[]): GrammarScoreSum
 
     return {
         nonDegenerateRate,
+        meanComp: nonDegenerateCount === 0 ? 0 : compSum / nonDegenerateCount,
+        meanColorRichness: nonDegenerateCount === 0 ? 0 : colorSum / nonDegenerateCount,
+        meanGradScore: nonDegenerateCount === 0 ? 0 : gradScoreSum / nonDegenerateCount,
+        meanGradient: nonDegenerateCount === 0 ? 0 : gradSum / nonDegenerateCount,
         meanInterestingness,
         seedDiversity,
         score,
-        meanColorRichness: nonDegenerateCount === 0 ? 0 : colorSum / nonDegenerateCount,
-        meanGradient: nonDegenerateCount === 0 ? 0 : gradSum / nonDegenerateCount,
     };
 }

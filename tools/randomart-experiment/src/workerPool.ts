@@ -6,8 +6,20 @@ import type { Grammar } from '@repo/randomart-core/grammar';
 import type { Seed } from '@repo/randomart-core/seed';
 
 import { scoreGrammar } from './scoring.ts';
-import type { EvaluatedImage, GrammarScoreSummary } from './scoring.ts';
+import type { EvaluatedImage, GrammarScoreSummary, ImageScore } from './scoring.ts';
 import type { SeedTask, SeedTaskResult } from './seed.worker.ts';
+
+export interface EvaluatedSeedResult {
+    readonly seed: Seed;
+    readonly score: ImageScore;
+    readonly thumbnailBytes: Uint8Array;
+    readonly rgbBytes?: Uint8Array;
+}
+
+export interface GrammarEvaluationResult {
+    readonly summary: GrammarScoreSummary;
+    readonly perSeed: readonly EvaluatedSeedResult[];
+}
 
 interface PendingTask {
     readonly task: SeedTask;
@@ -136,13 +148,18 @@ export class SeedWorkerPool {
         }
     }
 
-    #runSeed(grammar: Grammar, space: ColorSpaceId, seed: Seed): Promise<SeedTaskResult> {
+    #runSeed(
+        grammar: Grammar,
+        space: ColorSpaceId,
+        seed: Seed,
+        includeRgbBytes = false,
+    ): Promise<SeedTaskResult> {
         if (this.#closing) {
             return Promise.reject(new Error('Worker pool is closed'));
         }
 
         const id = this.#nextTaskId++;
-        const task: SeedTask = { id, grammar, space, seed };
+        const task: SeedTask = { id, grammar, space, seed, includeRgbBytes };
 
         return new Promise((resolve, reject) => {
             this.#queue.push({ task, resolve, reject });
@@ -154,14 +171,59 @@ export class SeedWorkerPool {
         grammar: Grammar,
         space: ColorSpaceId,
         seeds: readonly Seed[],
-    ): Promise<GrammarScoreSummary> {
+    ): Promise<GrammarEvaluationResult> {
         const results = await Promise.all(seeds.map((seed) => this.#runSeed(grammar, space, seed)));
         const evaluated: EvaluatedImage[] = results.map((r) => ({
             score: r.score,
             thumbnail: r.thumbnail,
         }));
+        const perSeed: EvaluatedSeedResult[] = results.map((r, index) => {
+            const seed = seeds[index];
 
-        return scoreGrammar(evaluated);
+            if (seed === undefined) {
+                throw new Error(`Missing seed at index ${index}`);
+            }
+
+            return {
+                seed,
+                score: r.score,
+                thumbnailBytes: r.thumbnailBytes,
+            };
+        });
+
+        return {
+            summary: scoreGrammar(evaluated),
+            perSeed,
+        };
+    }
+
+    async renderGrammarTiles(
+        grammar: Grammar,
+        space: ColorSpaceId,
+        seeds: readonly Seed[],
+    ): Promise<readonly EvaluatedSeedResult[]> {
+        const results = await Promise.all(
+            seeds.map((seed) => this.#runSeed(grammar, space, seed, true)),
+        );
+
+        return results.map((r, index) => {
+            const seed = seeds[index];
+
+            if (seed === undefined) {
+                throw new Error(`Missing seed at index ${index}`);
+            }
+
+            if (r.rgbBytes === undefined) {
+                throw new Error(`Missing RGB bytes for rendered tile ${seed}`);
+            }
+
+            return {
+                seed,
+                score: r.score,
+                thumbnailBytes: r.thumbnailBytes,
+                rgbBytes: r.rgbBytes,
+            };
+        });
     }
 
     async close(): Promise<void> {

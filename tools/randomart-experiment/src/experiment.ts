@@ -1,4 +1,4 @@
-import { mkdir, writeFile } from 'node:fs/promises';
+import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import type { ColorSpaceId } from '@repo/randomart-core/colors';
@@ -9,13 +9,50 @@ import type { Rng } from '@repo/randomart-core/rng';
 import { createSeed } from '@repo/randomart-core/seed';
 import type { Seed } from '@repo/randomart-core/seed';
 
-import { ARCHIVE_GRID_SIZE, MapElitesArchive, mutateGrammarWeights } from './mapElites.ts';
-import type { ArchiveElite } from './mapElites.ts';
-import { buildContactSheet } from './png.ts';
-import { renderAndScoreGrammar } from './render.ts';
-import { IMAGE_SIZE } from './scoring.ts';
+import { buildHtmlReport, toPerSeedReport } from './htmlReport.ts';
+import type {
+    ExperimentReport,
+    GrammarReportEntry,
+    PerSeedReport,
+    Phase2Metrics,
+    ReportArchiveElite,
+    SeparabilityMetrics,
+} from './htmlReport.ts';
+import {
+    ARCHIVE_GRID_SIZE,
+    MapElitesArchive,
+    buildGridSchema,
+    mutateGrammarWeights,
+} from './mapElites.ts';
+import type { CandidateLineage } from './mapElites.ts';
+import { encodePngRgb } from './png.ts';
+import { RENDER_CONFIG_VERSION } from './render.ts';
+import {
+    IMAGE_SIZE,
+    MAX_CLIPPED_RATIO,
+    MIN_LUMINANCE_IQR90,
+    MIN_LUMINANCE_STD,
+    SCORING_PARAMS,
+    SCORING_VERSION,
+    THUMBNAIL_SIZE,
+} from './scoring.ts';
 import type { GrammarScoreSummary } from './scoring.ts';
+import {
+    allocateRunDirectory,
+    canonicalCandidateFingerprint,
+    loadReferenceGrammars,
+    resetOrEnsureNewLineage,
+    saveLineageCheckpoint,
+} from './storage.ts';
+import type {
+    CandidateRecord,
+    ExternalReferenceGrammar,
+    LineageManifest,
+    LineageStateSnapshot,
+    RawEvalRecord,
+} from './storage.ts';
 import { SeedWorkerPool } from './workerPool.ts';
+import type { EvaluatedSeedResult } from './workerPool.ts';
 
 const RANDOM_GRAMMAR_COUNT = 100;
 const MAP_ELITES_MUTATIONS = 300;
@@ -40,58 +77,23 @@ const FIXED_PINS = {
 const GLOBAL_INIT_SEED = createSeed('experiment-94-init-v1');
 const GLOBAL_MUTATION_SEED = createSeed('experiment-94-map-elites-v1');
 
-export interface RankedGrammar {
-    readonly id: string;
-    readonly grammar: Grammar;
-    readonly space: ColorSpaceId;
-    readonly summary: GrammarScoreSummary;
+export interface RunExperimentOptions {
+    readonly rootDir: string;
+    readonly slug?: string;
+    readonly lineageId?: string;
+    readonly refsPath?: string;
 }
 
-export interface SeparabilityMetrics {
-    readonly count: number;
-    readonly min: number;
-    readonly p25: number;
-    readonly median: number;
-    readonly p75: number;
-    readonly iqr: number;
-    readonly max: number;
-    readonly top10Mean: number;
-    readonly top10MinusMedian: number;
-    readonly top10ToMedianRatio: number;
-    readonly top10Passed: boolean;
-    readonly iqrPassed: boolean;
-    readonly passed: boolean;
+export interface RunExperimentResult {
+    readonly runId: string;
+    readonly runDir: string;
+    readonly lineageDir: string;
+    readonly report: ExperimentReport;
 }
 
-export interface Phase2Metrics {
-    readonly coveredCellCount: number;
-    readonly totalCellCount: number;
-    readonly defaultPresetScore: number;
-    readonly bestInitialRandomScore: number;
-    readonly qualifiedBeatingCellCount: number;
-    readonly passed: boolean;
-}
-
-export interface ExperimentReport {
-    readonly globalSeeds: {
-        readonly init: string;
-        readonly mutation: string;
-        readonly evaluationSeeds: readonly string[];
-    };
-    readonly structuralParams: typeof FIXED_PINS & { readonly space: ColorSpaceId };
-    readonly durationMs: number;
-    readonly phase1: {
-        readonly separability: SeparabilityMetrics;
-        readonly presets: readonly RankedGrammar[];
-        readonly top5: readonly RankedGrammar[];
-        readonly median5: readonly RankedGrammar[];
-        readonly bottom5: readonly RankedGrammar[];
-        readonly allRandom: readonly RankedGrammar[];
-    };
-    readonly phase2: {
-        readonly metrics: Phase2Metrics;
-        readonly elites: readonly ArchiveElite[];
-    };
+interface EvaluatedEntryInternal extends GrammarReportEntry {
+    readonly perSeed: readonly PerSeedReport[];
+    readonly rawPerSeed: readonly EvaluatedSeedResult[];
 }
 
 function createEvaluationSeeds(count: number): readonly Seed[] {
@@ -122,7 +124,7 @@ function quantile(sortedAsc: readonly number[], q: number): number {
     return loVal + (hiVal - loVal) * (pos - lo);
 }
 
-function computeSeparability(rankedDesc: readonly RankedGrammar[]): SeparabilityMetrics {
+function computeSeparability(rankedDesc: readonly GrammarReportEntry[]): SeparabilityMetrics {
     if (rankedDesc.length === 0) {
         throw new Error('Cannot compute separability without ranked grammars');
     }
@@ -172,322 +174,648 @@ function computeSeparability(rankedDesc: readonly RankedGrammar[]): Separability
     };
 }
 
-function renderContactSheetForGrammars(
-    items: readonly { readonly grammar: Grammar; readonly space: ColorSpaceId }[],
-    seeds: readonly Seed[],
-): Buffer {
-    const rows = items.map((item) => renderAndScoreGrammar(item.grammar, item.space, seeds).tiles);
-
-    return buildContactSheet(rows, IMAGE_SIZE);
-}
-
 function formatRatio(ratio: number): string {
     return Number.isFinite(ratio) ? `${ratio.toFixed(2)}x` : 'Inf';
 }
 
 function utilityTriggerNote(sepPassed: boolean, phase2Passed: boolean): string {
     if (!sepPassed) {
-        return "Non évalués — le prérequis de signal n'est pas rempli.";
+        return 'Not evaluated — signal prerequisite is not met.';
     }
 
     if (!phase2Passed) {
-        return "Non démontrés — la base non neuronale n'a pas encore franchi la Phase 2.";
+        return 'Not demonstrated — non-neural QD baseline has not yet passed Phase 2.';
     }
 
-    return "Non observés — l'archive QD fournit déjà un portefeuille de grammaires diversifié.";
+    return 'Not observed — QD archive already provides a diverse portfolio of grammars.';
 }
 
 function decisionRecommendation(sepPassed: boolean, phase2Passed: boolean): string {
     if (!sepPassed) {
-        return "No-Go pour l'entraînement d'un réseau de neurones : le prérequis de signal #92 n'est pas rempli — recaler les paramètres de scoring #90 avant d'optimiser ou d'entraîner un générateur neuronal.";
+        return 'No-Go for neural generator training: signal prerequisite is not met — recalibrate scoring parameters before optimizing or training a neural generator.';
     }
 
     if (!phase2Passed) {
-        return "No-Go pour l'entraînement d'un réseau de neurones : la séparabilité tient, mais la base non neuronale à poids globaux n'a pas franchi tous les seuils de la Phase 2 #89 et aucun déclencheur d'utilité #92 (plateau des poids globaux ou effondrement inter-grammaires) n'est observé — régler d'abord la mutation et les bornes de l'archive.";
+        return 'No-Go for neural generator training: separability holds, but the non-neural global-weight baseline has not cleared all Phase 2 thresholds — tune mutation and archive bounds first.';
     }
 
-    return "S'arrêter pour l'instant à l'archive MAP-Elites non neuronale (No-Go pour l'entraînement d'un réseau de neurones) : la QD directe sur les poids entiers globaux découvre déjà des grammaires diverses, non dégénérées et bien notées dans toutes les cellules comportementales, et aucun déclencheur d'utilité #92 n'est observé. Ne revenir à un générateur neuronal conditionné (z ↦ θ) que si une interpolation latente continue ou une structure d'AST contextuelle plus profonde devient nécessaire plus tard.";
+    return 'Stop at the non-neural MAP-Elites archive (No-Go for neural generator training): direct QD search on global integer weights already discovers diverse, non-degenerate, high-scoring grammars across behavioral cells.';
+}
+
+function formatLineageText(lineage: CandidateLineage): string {
+    if (
+        lineage.source === 'mutation' &&
+        lineage.parentId !== undefined &&
+        lineage.step !== undefined
+    ) {
+        return `mutation(${lineage.parentId} @ ${lineage.step})`;
+    }
+
+    return lineage.source;
 }
 
 export function formatMarkdownReport(report: ExperimentReport): string {
-    const { phase1, phase2 } = report;
+    const { phase1, phase2, thresholds: th } = report;
     const sep = phase1.separability;
     const p2 = phase2.metrics;
 
     const lines: string[] = [
-        '# Expérience de validation RandomArt n°1 (Séparabilité + base MAP-Elites)',
+        `# RandomArt Validation Experiment Report (\`${report.runId}\`)`,
         '',
-        '- **Ticket** : `#94` (spécification : `#88`, `#89`, `#90`, `#92`, `#93`)',
-        '- **Runner** : `pnpm --filter @repo/randomart-experiment run experiment`',
-        `- **Durée** : ${(report.durationMs / 1000).toFixed(1)}s`,
-        `- **Structure fixe** : \`minDepth=${report.structuralParams.minDepth}\`, \`maxDepth=${report.structuralParams.maxDepth}\`, \`maxNodes=${report.structuralParams.maxNodes}\`, \`shareDepth=${report.structuralParams.shareDepth}\`, \`space=${report.structuralParams.space}\``,
-        `- **Seeds globales** : init=\`${report.globalSeeds.init}\`, mutation=\`${report.globalSeeds.mutation}\`, M=${report.globalSeeds.evaluationSeeds.length}`,
+        `- **Lineage**: \`${report.lineageId}\``,
+        `- **Created**: \`${report.createdAt}\``,
+        `- **Duration**: ${(report.durationMs / 1000).toFixed(1)}s`,
+        `- **Scoring**: \`${report.scoringVersion}\` (render: \`${report.renderConfigVersion}\`)`,
+        `- **Structural pins**: \`minDepth=${report.structuralParams.minDepth}\`, \`maxDepth=${report.structuralParams.maxDepth}\`, \`maxNodes=${report.structuralParams.maxNodes}\`, \`shareDepth=${report.structuralParams.shareDepth}\`, \`space=${report.structuralParams.space}\``,
+        `- **Global seeds**: init=\`${report.globalSeeds.init}\`, mutation=\`${report.globalSeeds.mutation}\`, rngMode=\`${report.globalSeeds.rngMode}\`, M=${report.globalSeeds.evaluationSeeds.length}`,
         '',
-        '## Phase 1 — Test de séparabilité (100 grammaires aléatoires + 5 presets)',
+        `## Phase 1 — Separability (${sep.count} random grammars + ${phase1.presets.length} presets${phase1.references.length > 0 ? ` + ${phase1.references.length} refs` : ''})`,
         '',
-        '| Métrique | Valeur | Seuil | Statut |',
+        '| Metric | Value | Threshold | Status |',
         '| --- | ---: | --- | --- |',
-        `| Moyenne Score top 10 % | ${sep.top10Mean.toFixed(4)} | — | — |`,
-        `| Médiane globale Score | ${sep.median.toFixed(4)} | — | — |`,
-        `| Top 10 % − Médiane | ${sep.top10MinusMedian.toFixed(4)} | ≥ +0.15 (ou ≥ 2.0x) | ${sep.top10Passed ? 'RÉUSSI' : 'ÉCHEC'} |`,
-        `| Rapport Top 10 % / Médiane | ${formatRatio(sep.top10ToMedianRatio)} | ≥ 2.00x (ou ≥ +0.15) | ${sep.top10Passed ? 'RÉUSSI' : 'ÉCHEC'} |`,
-        `| IQR (P75 − P25) | ${sep.iqr.toFixed(4)} | > 0.05 | ${sep.iqrPassed ? 'RÉUSSI' : 'ÉCHEC'} |`,
+        `| Top 10% mean Score | ${sep.top10Mean.toFixed(4)} | — | — |`,
+        `| Global median Score | ${sep.median.toFixed(4)} | — | — |`,
+        `| Top 10% − Median | ${sep.top10MinusMedian.toFixed(4)} | ≥ +${th.minTop10Margin.toFixed(2)} (or ≥ ${th.minTop10Ratio.toFixed(1)}x) | ${sep.top10Passed ? 'PASS' : 'FAIL'} |`,
+        `| Top 10% / Median ratio | ${formatRatio(sep.top10ToMedianRatio)} | ≥ ${th.minTop10Ratio.toFixed(2)}x (or ≥ +${th.minTop10Margin.toFixed(2)}) | ${sep.top10Passed ? 'PASS' : 'FAIL'} |`,
+        `| IQR (P75 − P25) | ${sep.iqr.toFixed(4)} | > ${th.minIqr.toFixed(2)} | ${sep.iqrPassed ? 'PASS' : 'FAIL'} |`,
         `| Score min / max | ${sep.min.toFixed(4)} / ${sep.max.toFixed(4)} | — | — |`,
         '',
-        `**Phase 1 global** : **${sep.passed ? 'RÉUSSI' : 'ÉCHEC'}**`,
+        `**Phase 1 overall**: **${sep.passed ? 'PASS' : 'FAIL'}**`,
         '',
-        '### Presets intégrés (M = 16)',
+        `### Active \`GRAMMAR_PRESETS\` (M = ${report.globalSeeds.evaluationSeeds.length})`,
         '',
-        '| Preset | Espace | Score(θ) | Q(θ) | Non dégénérées | D_seed | S_color | g_bar |',
-        '| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |',
+        '| Preset | Space | Score(θ) | Q(θ) | S_comp | S_color | S_grad | g_bar | ND% | D_seed |',
+        '| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |',
     ];
 
     for (const preset of phase1.presets) {
         const s = preset.summary;
 
         lines.push(
-            `| ${preset.id} | ${preset.space} | ${s.score.toFixed(4)} | ${s.meanInterestingness.toFixed(4)} | ${(s.nonDegenerateRate * 100).toFixed(1)}% | ${s.seedDiversity.toFixed(4)} | ${s.meanColorRichness.toFixed(4)} | ${s.meanGradient.toFixed(4)} |`,
+            `| ${preset.id} | ${preset.space} | ${s.score.toFixed(4)} | ${s.meanInterestingness.toFixed(4)} | ${s.meanComp.toFixed(4)} | ${s.meanColorRichness.toFixed(4)} | ${s.meanGradScore.toFixed(4)} | ${s.meanGradient.toFixed(4)} | ${(s.nonDegenerateRate * 100).toFixed(1)}% | ${s.seedDiversity.toFixed(4)} |`,
         );
+    }
+
+    if (phase1.references.length > 0) {
+        lines.push(
+            '',
+            '### External Reference Grammars',
+            '',
+            '| Id | Space | Score(θ) | Q(θ) | S_comp | S_color | S_grad | g_bar | ND% | D_seed |',
+            '| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |',
+        );
+
+        for (const ref of phase1.references) {
+            const s = ref.summary;
+
+            lines.push(
+                `| ${ref.id} | ${ref.space} | ${s.score.toFixed(4)} | ${s.meanInterestingness.toFixed(4)} | ${s.meanComp.toFixed(4)} | ${s.meanColorRichness.toFixed(4)} | ${s.meanGradScore.toFixed(4)} | ${s.meanGradient.toFixed(4)} | ${(s.nonDegenerateRate * 100).toFixed(1)}% | ${s.seedDiversity.toFixed(4)} |`,
+            );
+        }
     }
 
     lines.push(
         '',
-        '## Phase 2 — Base non neuronale (MAP-Elites 5×5, 100 init + 300 mutations)',
+        `## Phase 2 — MAP-Elites Archive (5×5, ${RANDOM_GRAMMAR_COUNT} init + ${MAP_ELITES_MUTATIONS} mutations)`,
         '',
-        `| Métrique | Valeur | Seuil | Statut |`,
-        `| --- | ---: | --- | --- |`,
-        `| Cellules couvertes | ${p2.coveredCellCount} / ${p2.totalCellCount} (${((p2.coveredCellCount / p2.totalCellCount) * 100).toFixed(0)}%) | ≥ 10 / 25 (40%) | ${p2.coveredCellCount >= MIN_COVERED_CELL_COUNT ? 'RÉUSSI' : 'ÉCHEC'} |`,
-        `| Score du preset default | ${p2.defaultPresetScore.toFixed(4)} | — | — |`,
-        `| Meilleur score aléatoire initial | ${p2.bestInitialRandomScore.toFixed(4)} | — | — |`,
-        `| Élites qualifiées battant les deux (ND ≥ 80%, D_seed ≥ 0.12) | ${p2.qualifiedBeatingCellCount} | ≥ 5 | ${p2.qualifiedBeatingCellCount >= MIN_QUALIFIED_BEATING_CELL_COUNT ? 'RÉUSSI' : 'ÉCHEC'} |`,
+        '| Metric | Value | Threshold | Status |',
+        '| --- | ---: | --- | --- |',
+        `| Covered cells | ${p2.coveredCellCount} / ${p2.totalCellCount} (${((p2.coveredCellCount / p2.totalCellCount) * 100).toFixed(0)}%) | ≥ ${th.minCoveredCellCount} / ${p2.totalCellCount} (${((th.minCoveredCellCount / p2.totalCellCount) * 100).toFixed(0)}%) | ${p2.coveredCellCount >= th.minCoveredCellCount ? 'PASS' : 'FAIL'} |`,
+        `| \`default\` preset Score | ${p2.defaultPresetScore.toFixed(4)} | — | — |`,
+        `| Best initial random Score | ${p2.bestInitialRandomScore.toFixed(4)} | — | — |`,
+        `| Qualified elites (ND ≥ ${(th.minNonDegenerateRate * 100).toFixed(0)}%, D_seed ≥ ${th.minSeedDiversity.toFixed(2)}) | ${p2.qualifiedCount} | — | — |`,
+        `| Qualified elites beating both baselines | ${p2.qualifiedBeatingCellCount} | ≥ ${th.minQualifiedBeatingCellCount} | ${p2.qualifiedBeatingCellCount >= th.minQualifiedBeatingCellCount ? 'PASS' : 'FAIL'} |`,
         '',
-        `**Phase 2 global** : **${p2.passed ? 'RÉUSSI' : 'ÉCHEC'}**`,
+        `**Phase 2 overall**: **${p2.passed ? 'PASS' : 'FAIL'}**`,
         '',
-        "### Élites finales de l'archive MAP-Elites",
+        '### Final Archive Elites',
         '',
-        '| Cellule (couleur, grad) | Score(θ) | Q(θ) | Non dégénérées | D_seed | S_color | g_bar |',
-        '| --- | ---: | ---: | ---: | ---: | ---: | ---: |',
+        '| Cell (c, g) | Id | Lineage | Gate | Score(θ) | Q(θ) | S_comp | S_color | S_grad | g_bar | ND% | D_seed |',
+        '| --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |',
     );
 
     for (const elite of phase2.elites) {
         const s = elite.summary;
+        let gate = '—';
+
+        if (elite.beatsBaselines) {
+            gate = 'Q+';
+        } else if (elite.isQualified) {
+            gate = 'Q';
+        }
 
         lines.push(
-            `| (${elite.colorBin}, ${elite.gradientBin}) | ${s.score.toFixed(4)} | ${s.meanInterestingness.toFixed(4)} | ${(s.nonDegenerateRate * 100).toFixed(1)}% | ${s.seedDiversity.toFixed(4)} | ${s.meanColorRichness.toFixed(4)} | ${s.meanGradient.toFixed(4)} |`,
+            `| (${elite.colorBin}, ${elite.gradientBin}) | ${elite.id} | ${formatLineageText(elite.lineage)} | ${gate} | ${s.score.toFixed(4)} | ${s.meanInterestingness.toFixed(4)} | ${s.meanComp.toFixed(4)} | ${s.meanColorRichness.toFixed(4)} | ${s.meanGradScore.toFixed(4)} | ${s.meanGradient.toFixed(4)} | ${(s.nonDegenerateRate * 100).toFixed(1)}% | ${s.seedDiversity.toFixed(4)} |`,
         );
     }
 
     lines.push(
         '',
-        "### Poids finaux de l'archive MAP-Elites",
+        '## Decision Note (Go / No-Go)',
         '',
-        '| Cellule (couleur, grad) | Poids |',
-        '| --- | --- |',
-    );
-
-    for (const elite of phase2.elites) {
-        lines.push(
-            `| (${elite.colorBin}, ${elite.gradientBin}) | \`${JSON.stringify(elite.grammar.weights)}\` |`,
-        );
-    }
-
-    lines.push(
-        '',
-        '## Note de décision (critères Go / No-Go #92)',
-        '',
-        `- **Prérequis de signal (séparabilité #90)** : ${sep.passed ? 'REMPLI' : 'NON REMPLI'} (moyenne top 10 % ${sep.top10Mean.toFixed(4)} contre médiane ${sep.median.toFixed(4)}, IQR ${sep.iqr.toFixed(4)}).`,
-        `- **Suffisance de la base QD non neuronale (#89 Phase 2)** : ${p2.passed ? 'SUFFISANTE' : 'INSUFFISANTE'} (${p2.coveredCellCount}/25 cellules couvertes, ${p2.qualifiedBeatingCellCount} élites qualifiées battant à la fois \`default\` et la meilleure grammaire aléatoire initiale).`,
-        `- **Déclencheurs d'utilité (#92)** : ${utilityTriggerNote(sep.passed, p2.passed)}`,
-        `- **Recommandation** : ${decisionRecommendation(sep.passed, p2.passed)}`,
+        `- **Signal prerequisite (separability)**: ${report.decisionNote.signalPrerequisite} (top 10% mean ${sep.top10Mean.toFixed(4)} vs median ${sep.median.toFixed(4)}, IQR ${sep.iqr.toFixed(4)}).`,
+        `- **Non-neural QD baseline sufficiency**: ${report.decisionNote.qdBaselineSufficiency} (${p2.coveredCellCount}/${p2.totalCellCount} cells covered, ${p2.qualifiedBeatingCellCount} qualified elites beating both \`default\` and best initial random).`,
+        `- **Utility triggers**: ${report.decisionNote.utilityTriggers}`,
+        `- **Recommendation**: ${report.decisionNote.recommendation}`,
         '',
     );
 
     return lines.join('\n');
 }
 
+function toRawEvalRecords(
+    candidateId: string,
+    perSeed: readonly EvaluatedSeedResult[],
+): RawEvalRecord[] {
+    return perSeed.map((item) => ({
+        candidateId,
+        seed: item.seed,
+        renderConfigVersion: RENDER_CONFIG_VERSION,
+        ...(item.score.clippedRatio === undefined ? {} : { clippedRatio: item.score.clippedRatio }),
+        ...(item.score.luminanceStd === undefined ? {} : { luminanceStd: item.score.luminanceStd }),
+        ...(item.score.luminanceRange90 === undefined
+            ? {}
+            : { luminanceRange90: item.score.luminanceRange90 }),
+        failureReasons: item.score.failureReasons,
+        ...(item.score.deflateRatio === undefined ? {} : { deflateRatio: item.score.deflateRatio }),
+        sColor: item.score.sColor,
+        gBar: item.score.gBar,
+        thumbnail8x8Base64: Buffer.from(item.thumbnailBytes).toString('base64'),
+    }));
+}
+
 async function evaluatePresets(
     pool: SeedWorkerPool,
     seeds: readonly Seed[],
-): Promise<RankedGrammar[]> {
-    const presetResults: RankedGrammar[] = [];
+): Promise<EvaluatedEntryInternal[]> {
+    const presetResults: EvaluatedEntryInternal[] = [];
 
     for (const preset of GRAMMAR_PRESETS) {
-        const summary = await pool.evaluateGrammar(preset.grammar, preset.space, seeds);
+        const result = await pool.evaluateGrammar(preset.grammar, preset.space, seeds);
 
         presetResults.push({
             id: preset.id,
+            label: preset.label,
+            description: preset.description,
+            fingerprint: canonicalCandidateFingerprint(preset.grammar, preset.space),
+            lineage: { source: 'preset' },
             grammar: preset.grammar,
             space: preset.space,
-            summary,
+            summary: result.summary,
+            perSeed: result.perSeed.map((r) => toPerSeedReport(r.seed, r.score)),
+            rawPerSeed: result.perSeed,
         });
     }
 
     return presetResults;
 }
 
+async function evaluateReferences(
+    pool: SeedWorkerPool,
+    references: readonly ExternalReferenceGrammar[],
+    seeds: readonly Seed[],
+): Promise<EvaluatedEntryInternal[]> {
+    const results: EvaluatedEntryInternal[] = [];
+
+    for (const ref of references) {
+        const result = await pool.evaluateGrammar(ref.grammar, ref.space, seeds);
+
+        results.push({
+            id: ref.id,
+            label: ref.label,
+            ...(ref.description === undefined ? {} : { description: ref.description }),
+            fingerprint: canonicalCandidateFingerprint(ref.grammar, ref.space),
+            lineage: { source: 'ref' },
+            grammar: ref.grammar,
+            space: ref.space,
+            summary: result.summary,
+            perSeed: result.perSeed.map((r) => toPerSeedReport(r.seed, r.score)),
+            rawPerSeed: result.perSeed,
+        });
+    }
+
+    return results;
+}
+
 async function evaluateRandomGrammars(
     pool: SeedWorkerPool,
     rng: Rng,
     seeds: readonly Seed[],
-): Promise<RankedGrammar[]> {
-    const randomResults: RankedGrammar[] = [];
+): Promise<EvaluatedEntryInternal[]> {
+    const randomResults: EvaluatedEntryInternal[] = [];
 
     for (let i = 0; i < RANDOM_GRAMMAR_COUNT; i++) {
         const grammar = drawGrammar(rng, FIXED_PINS);
-        const summary = await pool.evaluateGrammar(grammar, FIXED_SPACE, seeds);
+        const result = await pool.evaluateGrammar(grammar, FIXED_SPACE, seeds);
 
         randomResults.push({
             id: `random-${String(i).padStart(3, '0')}`,
+            fingerprint: canonicalCandidateFingerprint(grammar, FIXED_SPACE),
+            lineage: { source: 'init' },
             grammar,
             space: FIXED_SPACE,
-            summary,
+            summary: result.summary,
+            perSeed: result.perSeed.map((r) => toPerSeedReport(r.seed, r.score)),
+            rawPerSeed: result.perSeed,
         });
     }
 
     return randomResults;
 }
 
+interface MapElitesOutcome {
+    readonly archive: MapElitesArchive;
+    readonly mutations: readonly EvaluatedEntryInternal[];
+    readonly detailsById: ReadonlyMap<string, EvaluatedEntryInternal>;
+}
+
 async function runMapElites(
     pool: SeedWorkerPool,
-    initialGrammars: readonly RankedGrammar[],
+    initialGrammars: readonly EvaluatedEntryInternal[],
     seeds: readonly Seed[],
     rng: Rng,
-): Promise<MapElitesArchive> {
+): Promise<MapElitesOutcome> {
     const archive = new MapElitesArchive();
+    const mutations: EvaluatedEntryInternal[] = [];
+    const detailsById = new Map<string, EvaluatedEntryInternal>();
 
     for (const item of initialGrammars) {
-        archive.tryInsert(item.grammar, item.summary);
+        detailsById.set(item.id, item);
+        archive.tryInsert(item.id, item.grammar, item.summary, item.lineage);
     }
 
-    for (let step = 0; step < MAP_ELITES_MUTATIONS; step++) {
+    for (let step = 1; step <= MAP_ELITES_MUTATIONS; step++) {
         const parent = archive.pickRandomElite(rng);
         const parentGrammar = parent?.grammar ?? drawGrammar(rng, FIXED_PINS);
         const childGrammar = mutateGrammarWeights(parentGrammar, rng);
-        const summary = await pool.evaluateGrammar(childGrammar, FIXED_SPACE, seeds);
+        const result = await pool.evaluateGrammar(childGrammar, FIXED_SPACE, seeds);
+        const id = `mut-${String(step).padStart(3, '0')}`;
+        const lineage: CandidateLineage = {
+            source: 'mutation',
+            ...(parent === undefined ? {} : { parentId: parent.id }),
+            step,
+        };
+        const entry: EvaluatedEntryInternal = {
+            id,
+            fingerprint: canonicalCandidateFingerprint(childGrammar, FIXED_SPACE),
+            lineage,
+            grammar: childGrammar,
+            space: FIXED_SPACE,
+            summary: result.summary,
+            perSeed: result.perSeed.map((r) => toPerSeedReport(r.seed, r.score)),
+            rawPerSeed: result.perSeed,
+        };
 
-        archive.tryInsert(childGrammar, summary);
+        mutations.push(entry);
+        detailsById.set(id, entry);
+        archive.tryInsert(id, childGrammar, result.summary, lineage);
     }
 
-    return archive;
+    return { archive, mutations, detailsById };
 }
 
-function computePhase2Metrics(
-    archive: MapElitesArchive,
-    presetResults: readonly RankedGrammar[],
-    rankedRandom: readonly RankedGrammar[],
-): Phase2Metrics {
-    const defaultPreset = presetResults.find((preset) => preset.id === 'default');
-    const bestInitialRandom = rankedRandom[0];
-
-    if (defaultPreset === undefined) {
-        throw new Error('Missing default preset in preset evaluations');
-    }
-
-    if (bestInitialRandom === undefined) {
-        throw new Error('Missing initial random grammar evaluations');
-    }
-
-    const defaultPresetScore = defaultPreset.summary.score;
-    const bestInitialRandomScore = bestInitialRandom.summary.score;
-    const elites = archive.elites();
-    const qualifiedBeatingCellCount = elites.filter(
-        (elite) =>
-            elite.summary.score > defaultPresetScore &&
-            elite.summary.score > bestInitialRandomScore &&
-            elite.summary.nonDegenerateRate >= MIN_PHASE2_NON_DEGENERATE_RATE &&
-            elite.summary.seedDiversity >= MIN_PHASE2_SEED_DIVERSITY,
-    ).length;
-    const coveredCellCount = archive.coveredCount();
-
+function stripRaw(entry: EvaluatedEntryInternal): GrammarReportEntry {
     return {
+        id: entry.id,
+        ...(entry.label === undefined ? {} : { label: entry.label }),
+        ...(entry.description === undefined ? {} : { description: entry.description }),
+        fingerprint: entry.fingerprint,
+        lineage: entry.lineage,
+        grammar: entry.grammar,
+        space: entry.space,
+        summary: entry.summary,
+        perSeed: entry.perSeed,
+    };
+}
+
+function stripRawLight(entry: EvaluatedEntryInternal): GrammarReportEntry {
+    return {
+        id: entry.id,
+        fingerprint: entry.fingerprint,
+        lineage: entry.lineage,
+        grammar: entry.grammar,
+        space: entry.space,
+        summary: entry.summary,
+    };
+}
+
+function buildArchiveElitesForReport(
+    archive: MapElitesArchive,
+    detailsById: ReadonlyMap<string, EvaluatedEntryInternal>,
+    defaultPresetScore: number,
+    bestInitialRandomScore: number,
+): { readonly elites: ReportArchiveElite[]; readonly metrics: Phase2Metrics } {
+    const rawElites = archive.elites();
+    let qualifiedCount = 0;
+    let qualifiedBeatingCellCount = 0;
+
+    const elites: ReportArchiveElite[] = rawElites.map((elite) => {
+        const detail = detailsById.get(elite.id);
+
+        if (detail === undefined) {
+            throw new Error(`Missing evaluation details for archive elite ${elite.id}`);
+        }
+
+        const isQualified =
+            elite.summary.nonDegenerateRate >= MIN_PHASE2_NON_DEGENERATE_RATE &&
+            elite.summary.seedDiversity >= MIN_PHASE2_SEED_DIVERSITY;
+        const beatsBaselines =
+            isQualified &&
+            elite.summary.score > defaultPresetScore &&
+            elite.summary.score > bestInitialRandomScore;
+
+        if (isQualified) {
+            qualifiedCount++;
+        }
+
+        if (beatsBaselines) {
+            qualifiedBeatingCellCount++;
+        }
+
+        return {
+            ...elite,
+            space: detail.space,
+            fingerprint: detail.fingerprint,
+            isQualified,
+            beatsBaselines,
+            perSeed: detail.perSeed,
+        };
+    });
+
+    const coveredCellCount = archive.coveredCount();
+    const metrics: Phase2Metrics = {
         coveredCellCount,
         totalCellCount: ARCHIVE_GRID_SIZE * ARCHIVE_GRID_SIZE,
         defaultPresetScore,
         bestInitialRandomScore,
+        qualifiedCount,
         qualifiedBeatingCellCount,
         passed:
             coveredCellCount >= MIN_COVERED_CELL_COUNT &&
             qualifiedBeatingCellCount >= MIN_QUALIFIED_BEATING_CELL_COUNT,
     };
+
+    return { elites, metrics };
 }
 
-async function writeExperimentArtifacts(
-    outputDir: string,
+async function renderReportTiles(
+    pool: SeedWorkerPool,
     report: ExperimentReport,
     seeds: readonly Seed[],
-): Promise<void> {
-    const { phase1, phase2 } = report;
-    const eliteItems = phase2.elites.map((elite) => ({
-        grammar: elite.grammar,
-        space: FIXED_SPACE,
-    }));
+): Promise<Map<string, string>> {
+    const uniqueEntries = new Map<
+        string,
+        { readonly grammar: Grammar; readonly space: ColorSpaceId }
+    >();
 
-    await Promise.all([
-        writeFile(
-            join(outputDir, 'phase1-top5.png'),
-            renderContactSheetForGrammars(phase1.top5, seeds),
-        ),
-        writeFile(
-            join(outputDir, 'phase1-median5.png'),
-            renderContactSheetForGrammars(phase1.median5, seeds),
-        ),
-        writeFile(
-            join(outputDir, 'phase1-bottom5.png'),
-            renderContactSheetForGrammars(phase1.bottom5, seeds),
-        ),
-        writeFile(
-            join(outputDir, 'phase2-elites.png'),
-            renderContactSheetForGrammars(eliteItems, seeds),
-        ),
-        writeFile(join(outputDir, 'report.json'), JSON.stringify(report, null, 2)),
-        writeFile(join(outputDir, 'report.md'), formatMarkdownReport(report)),
-    ]);
+    const register = (fingerprint: string, grammar: Grammar, space: ColorSpaceId): void => {
+        if (!uniqueEntries.has(fingerprint)) {
+            uniqueEntries.set(fingerprint, { grammar, space });
+        }
+    };
+
+    for (const item of [
+        ...report.phase1.presets,
+        ...report.phase1.references,
+        ...report.phase1.top5,
+        ...report.phase1.median5,
+        ...report.phase1.bottom5,
+    ]) {
+        register(item.fingerprint, item.grammar, item.space);
+    }
+
+    for (const elite of report.phase2.elites) {
+        register(elite.fingerprint, elite.grammar, elite.space);
+    }
+
+    const tileDataUris = new Map<string, string>();
+
+    for (const [fingerprint, item] of uniqueEntries.entries()) {
+        const rendered = await pool.renderGrammarTiles(item.grammar, item.space, seeds);
+
+        for (const seedResult of rendered) {
+            if (seedResult.rgbBytes === undefined) {
+                throw new Error(`Missing RGB bytes for ${fingerprint}::${seedResult.seed}`);
+            }
+
+            const png = encodePngRgb(IMAGE_SIZE, IMAGE_SIZE, seedResult.rgbBytes);
+
+            tileDataUris.set(
+                `${fingerprint}::${seedResult.seed}`,
+                `data:image/png;base64,${png.toString('base64')}`,
+            );
+        }
+    }
+
+    return tileDataUris;
 }
 
-export async function runExperiment(outputDir: string): Promise<ExperimentReport> {
+function recordCandidate(
+    seenFingerprints: Map<string, string>,
+    candidates: CandidateRecord[],
+    evals: RawEvalRecord[],
+    entry: EvaluatedEntryInternal,
+    origin: CandidateRecord['origin'],
+    createdAt: string,
+): void {
+    if (seenFingerprints.has(entry.fingerprint)) {
+        return;
+    }
+
+    seenFingerprints.set(entry.fingerprint, entry.id);
+    candidates.push({
+        id: entry.id,
+        fingerprint: entry.fingerprint,
+        grammar: entry.grammar,
+        space: entry.space,
+        origin,
+        ...(entry.lineage.parentId === undefined ? {} : { parentId: entry.lineage.parentId }),
+        ...(entry.lineage.step === undefined ? {} : { step: entry.lineage.step }),
+        createdAt,
+    });
+    evals.push(...toRawEvalRecords(entry.id, entry.rawPerSeed));
+}
+
+export async function runExperiment(options: RunExperimentOptions): Promise<RunExperimentResult> {
     const startMs = Date.now();
+    const now = new Date(startMs);
+    const createdAt = now.toISOString();
+    const slug = options.slug ?? 'exp1-baseline';
+    const lineageId = options.lineageId ?? 'exp1-baseline';
+    const references =
+        options.refsPath === undefined ? [] : await loadReferenceGrammars(options.refsPath);
+
+    const lineageDir = await resetOrEnsureNewLineage(options.rootDir, lineageId);
+    const { runId, runDir } = await allocateRunDirectory(options.rootDir, slug, now);
+
     const evalSeeds = createEvaluationSeeds(SEEDS_PER_GRAMMAR);
     const initRng = createRng(GLOBAL_INIT_SEED);
     const mutationRng = createRng(GLOBAL_MUTATION_SEED);
+    const gridSchema = buildGridSchema();
     const pool = new SeedWorkerPool();
-
-    await mkdir(outputDir, { recursive: true });
 
     try {
         const presetResults = await evaluatePresets(pool, evalSeeds);
+        const referenceResults = await evaluateReferences(pool, references, evalSeeds);
         const randomResults = await evaluateRandomGrammars(pool, initRng, evalSeeds);
         const rankedRandom = [...randomResults].toSorted(
             (a, b) => b.summary.score - a.summary.score,
         );
         const separability = computeSeparability(rankedRandom);
         const medianStart = Math.max(0, Math.floor(rankedRandom.length / 2) - 2);
-        const archive = await runMapElites(pool, randomResults, evalSeeds, mutationRng);
-        const metrics = computePhase2Metrics(archive, presetResults, rankedRandom);
+        const { archive, mutations, detailsById } = await runMapElites(
+            pool,
+            randomResults,
+            evalSeeds,
+            mutationRng,
+        );
+
+        const defaultPreset = presetResults.find((preset) => preset.id === 'default');
+        const bestInitialRandom = rankedRandom[0];
+
+        if (defaultPreset === undefined) {
+            throw new Error('Missing default preset in preset evaluations');
+        }
+
+        if (bestInitialRandom === undefined) {
+            throw new Error('Missing initial random grammar evaluations');
+        }
+
+        const { elites, metrics } = buildArchiveElitesForReport(
+            archive,
+            detailsById,
+            defaultPreset.summary.score,
+            bestInitialRandom.summary.score,
+        );
+
         const report: ExperimentReport = {
+            schemaVersion: 2,
+            runId,
+            lineageId,
+            createdAt,
+            scoringVersion: SCORING_VERSION,
+            scoringParams: SCORING_PARAMS,
+            renderConfigVersion: RENDER_CONFIG_VERSION,
             globalSeeds: {
                 init: GLOBAL_INIT_SEED,
                 mutation: GLOBAL_MUTATION_SEED,
+                rngMode: 'sequential-exp1',
                 evaluationSeeds: evalSeeds,
             },
             structuralParams: { ...FIXED_PINS, space: FIXED_SPACE },
+            thresholds: {
+                minTop10Margin: MIN_TOP10_MARGIN,
+                minTop10Ratio: MIN_TOP10_RATIO,
+                minIqr: MIN_IQR,
+                minCoveredCellCount: MIN_COVERED_CELL_COUNT,
+                minQualifiedBeatingCellCount: MIN_QUALIFIED_BEATING_CELL_COUNT,
+                minNonDegenerateRate: MIN_PHASE2_NON_DEGENERATE_RATE,
+                minSeedDiversity: MIN_PHASE2_SEED_DIVERSITY,
+                minLuminanceStd: MIN_LUMINANCE_STD,
+                minLuminanceIqr90: MIN_LUMINANCE_IQR90,
+                maxClippedRatio: MAX_CLIPPED_RATIO,
+            },
             durationMs: Date.now() - startMs,
             phase1: {
                 separability,
-                presets: presetResults,
-                top5: rankedRandom.slice(0, 5),
-                median5: rankedRandom.slice(medianStart, medianStart + 5),
-                bottom5: rankedRandom.slice(-5),
-                allRandom: rankedRandom,
+                presets: presetResults.map((item) => stripRaw(item)),
+                references: referenceResults.map((item) => stripRaw(item)),
+                top5: rankedRandom.slice(0, 5).map((item) => stripRaw(item)),
+                median5: rankedRandom
+                    .slice(medianStart, medianStart + 5)
+                    .map((item) => stripRaw(item)),
+                bottom5: rankedRandom.slice(-5).map((item) => stripRaw(item)),
+                allRandom: rankedRandom.map((item) => stripRawLight(item)),
             },
             phase2: {
+                gridSchema,
                 metrics,
-                elites: archive.elites(),
+                elites,
+            },
+            decisionNote: {
+                signalPrerequisite: separability.passed ? 'MET' : 'NOT MET',
+                qdBaselineSufficiency: metrics.passed ? 'SUFFICIENT' : 'INSUFFICIENT',
+                utilityTriggers: utilityTriggerNote(separability.passed, metrics.passed),
+                recommendation: decisionRecommendation(separability.passed, metrics.passed),
             },
         };
 
-        await writeExperimentArtifacts(outputDir, report, evalSeeds);
+        // Render PNG data URIs for every displayed row/elite (no duplicate base64 inside report.json).
+        const tileDataUris = await renderReportTiles(pool, report, evalSeeds);
+        const finalReport: ExperimentReport = {
+            ...report,
+            durationMs: Date.now() - startMs,
+        };
 
-        return report;
+        const seenFingerprints = new Map<string, string>();
+        const candidates: CandidateRecord[] = [];
+        const evals: RawEvalRecord[] = [];
+
+        for (const item of presetResults) {
+            recordCandidate(seenFingerprints, candidates, evals, item, 'preset', createdAt);
+        }
+
+        for (const item of referenceResults) {
+            recordCandidate(seenFingerprints, candidates, evals, item, 'imported', createdAt);
+        }
+
+        for (const item of randomResults) {
+            recordCandidate(seenFingerprints, candidates, evals, item, 'init', createdAt);
+        }
+
+        for (const item of mutations) {
+            recordCandidate(seenFingerprints, candidates, evals, item, 'mutation', createdAt);
+        }
+
+        const presetSummaries: Record<string, GrammarScoreSummary> = {};
+
+        for (const item of presetResults) {
+            presetSummaries[item.id] = item.summary;
+        }
+
+        const manifest: LineageManifest = {
+            id: lineageId,
+            createdAt,
+            scoringVersion: SCORING_VERSION,
+            scoringParams: SCORING_PARAMS,
+            renderConfigVersion: RENDER_CONFIG_VERSION,
+            renderConfig: {
+                imageSize: IMAGE_SIZE,
+                thumbnailSize: THUMBNAIL_SIZE,
+                phase: 0,
+                backend: 'cpu',
+            },
+            structuralBounds: FIXED_PINS,
+            spacePolicy: FIXED_SPACE,
+            gridSchema,
+            rngMode: 'sequential-exp1',
+            initSeed: GLOBAL_INIT_SEED,
+            mutationSeed: GLOBAL_MUTATION_SEED,
+            evaluationSeeds: evalSeeds,
+        };
+
+        const state: LineageStateSnapshot = {
+            lineageId,
+            lastCommittedStep: MAP_ELITES_MUTATIONS,
+            updatedAt: new Date().toISOString(),
+            archiveElites: archive.elites(),
+            presetSummaries,
+            initialRandomIds: randomResults.map((item) => item.id),
+        };
+
+        await saveLineageCheckpoint(options.rootDir, manifest, candidates, evals, state);
+        await Promise.all([
+            writeFile(join(runDir, 'index.html'), buildHtmlReport(finalReport, tileDataUris)),
+            writeFile(join(runDir, 'report.json'), `${JSON.stringify(finalReport, null, 2)}\n`),
+            writeFile(join(runDir, 'report.md'), formatMarkdownReport(finalReport)),
+        ]);
+
+        return {
+            runId,
+            runDir,
+            lineageDir,
+            report: finalReport,
+        };
     } finally {
         await pool.close();
     }

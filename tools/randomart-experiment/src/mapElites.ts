@@ -15,14 +15,66 @@ export const GRADIENT_DESCRIPTOR_RANGE = { min: 0, max: 0.03 } as const;
 const MUTATION_STEPS = [-4, -2, -1, 1, 2, 4] as const;
 const MAX_MUTATION_ATTEMPTS = 100;
 
+export interface DescriptorRange {
+    readonly min: number;
+    readonly max: number;
+}
+
+export interface GridSchema {
+    readonly size: number;
+    readonly colorAxis: 'meanColorRichness';
+    readonly colorRange: DescriptorRange;
+    readonly colorBins: readonly DescriptorRange[];
+    readonly gradientAxis: 'meanGradient';
+    readonly gradientRange: DescriptorRange;
+    readonly gradientBins: readonly DescriptorRange[];
+}
+
+export interface CandidateLineage {
+    readonly source: 'init' | 'mutation' | 'preset' | 'ref';
+    readonly parentId?: string;
+    readonly step?: number;
+}
+
 export interface ArchiveElite {
+    readonly id: string;
+    readonly lineage: CandidateLineage;
     readonly colorBin: number;
     readonly gradientBin: number;
     readonly grammar: Grammar;
     readonly summary: GrammarScoreSummary;
 }
 
-function toBin(value: number, range: { readonly min: number; readonly max: number }): number {
+export function buildBinRanges(
+    range: DescriptorRange,
+    size = ARCHIVE_GRID_SIZE,
+): DescriptorRange[] {
+    const step = (range.max - range.min) / size;
+    const bins: DescriptorRange[] = [];
+
+    for (let i = 0; i < size; i++) {
+        bins.push({
+            min: range.min + i * step,
+            max: range.min + (i + 1) * step,
+        });
+    }
+
+    return bins;
+}
+
+export function buildGridSchema(): GridSchema {
+    return {
+        size: ARCHIVE_GRID_SIZE,
+        colorAxis: 'meanColorRichness',
+        colorRange: COLOR_DESCRIPTOR_RANGE,
+        colorBins: buildBinRanges(COLOR_DESCRIPTOR_RANGE),
+        gradientAxis: 'meanGradient',
+        gradientRange: GRADIENT_DESCRIPTOR_RANGE,
+        gradientBins: buildBinRanges(GRADIENT_DESCRIPTOR_RANGE),
+    };
+}
+
+function toBin(value: number, range: DescriptorRange): number {
     if (!Number.isFinite(value) || value <= range.min) {
         return 0;
     }
@@ -37,7 +89,12 @@ function toBin(value: number, range: { readonly min: number; readonly max: numbe
 export class MapElitesArchive {
     readonly #rows = new Map<number, Map<number, ArchiveElite>>();
 
-    tryInsert(grammar: Grammar, summary: GrammarScoreSummary): boolean {
+    tryInsert(
+        id: string,
+        grammar: Grammar,
+        summary: GrammarScoreSummary,
+        lineage: CandidateLineage,
+    ): boolean {
         if (summary.score <= 0) {
             return false;
         }
@@ -52,6 +109,8 @@ export class MapElitesArchive {
         }
 
         const elite: ArchiveElite = {
+            id,
+            lineage,
             colorBin,
             gradientBin,
             grammar,

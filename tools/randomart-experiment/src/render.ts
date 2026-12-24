@@ -8,10 +8,13 @@ import type { Seed } from '@repo/randomart-core/seed';
 import { IMAGE_SIZE, THUMBNAIL_SIZE, scoreGrammar, scoreImage } from './scoring.ts';
 import type { EvaluatedImage, GrammarScoreSummary, ImageScore } from './scoring.ts';
 
+export const RENDER_CONFIG_VERSION = 'cpu-srgb-64x64-phase0-v1';
+
 export interface RenderedSeed {
     readonly rgb: Float32Array;
     readonly rgbBytes: Uint8Array;
     readonly thumbnail: Float32Array;
+    readonly thumbnailBytes: Uint8Array;
     readonly score: ImageScore;
 }
 
@@ -99,8 +102,13 @@ export function renderAndScoreSeed(
 
     const score = scoreImage(rgb, rgbBytes);
     const thumbnail = downsampleThumbnail8x8(rgb);
+    const thumbnailBytes = new Uint8Array(thumbnail.length);
 
-    return { rgb, rgbBytes, thumbnail, score };
+    for (const [i, value] of thumbnail.entries()) {
+        thumbnailBytes[i] = toRgbByte(value);
+    }
+
+    return { rgb, rgbBytes, thumbnail, thumbnailBytes, score };
 }
 
 /** Evaluate a grammar synchronously on the main thread across all seeds. */

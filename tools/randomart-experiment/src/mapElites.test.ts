@@ -14,11 +14,13 @@ function createSummary(
 ): GrammarScoreSummary {
     return {
         nonDegenerateRate: 1,
+        meanComp: score,
+        meanColorRichness,
+        meanGradScore: score,
+        meanGradient,
         meanInterestingness: score,
         seedDiversity: 0.2,
         score,
-        meanColorRichness,
-        meanGradient,
     };
 }
 
@@ -30,27 +32,45 @@ describe('MapElitesArchive', () => {
 
         expect(ARCHIVE_GRID_SIZE).toBe(5);
 
-        const inserted1 = archive.tryInsert(base, createSummary(0.25, 0.45, 0.02));
+        const inserted1 = archive.tryInsert('init-0', base, createSummary(0.25, 0.45, 0.02), {
+            source: 'init',
+        });
 
         expect(inserted1).toBe(true);
         expect(archive.coveredCount()).toBe(1);
 
         // Lower score in the same cell must not replace the elite
-        const insertedWorse = archive.tryInsert(prism, createSummary(0.2, 0.48, 0.021));
+        const insertedWorse = archive.tryInsert('mut-1', prism, createSummary(0.2, 0.48, 0.021), {
+            source: 'mutation',
+            parentId: 'init-0',
+            step: 1,
+        });
 
         expect(insertedWorse).toBe(false);
         expect(archive.elites()[0]?.summary.score).toBe(0.25);
 
         // Higher score in the same cell replaces the elite
-        const insertedBetter = archive.tryInsert(prism, createSummary(0.42, 0.48, 0.021));
+        const insertedBetter = archive.tryInsert('mut-2', prism, createSummary(0.42, 0.48, 0.021), {
+            source: 'mutation',
+            parentId: 'init-0',
+            step: 2,
+        });
 
         expect(insertedBetter).toBe(true);
         expect(archive.coveredCount()).toBe(1);
         expect(archive.elites()[0]?.summary.score).toBe(0.42);
         expect(archive.elites()[0]?.grammar).toBe(prism);
+        expect(archive.elites()[0]?.id).toBe('mut-2');
+        expect(archive.elites()[0]?.lineage).toEqual({
+            source: 'mutation',
+            parentId: 'init-0',
+            step: 2,
+        });
 
         // Different cell increases coverage
-        const insertedOtherCell = archive.tryInsert(base, createSummary(0.3, 0.7, 0.05));
+        const insertedOtherCell = archive.tryInsert('init-1', base, createSummary(0.3, 0.7, 0.05), {
+            source: 'init',
+        });
 
         expect(insertedOtherCell).toBe(true);
         expect(archive.coveredCount()).toBe(2);

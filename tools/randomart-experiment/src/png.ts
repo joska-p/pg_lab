@@ -90,6 +90,24 @@ function readTileChannel(tile: Uint8Array, offset: number): number {
     return value;
 }
 
+/** Encode a tightly packed RGB buffer (3 bytes per pixel) as an opaque PNG buffer. */
+export function encodePngRgb(width: number, height: number, rgb: Uint8Array): Buffer {
+    const pixelCount = width * height;
+    const rgba = new Uint8Array(pixelCount * 4);
+
+    for (let i = 0; i < pixelCount; i++) {
+        const src = i * 3;
+        const dst = i * 4;
+
+        rgba[dst] = readTileChannel(rgb, src);
+        rgba[dst + 1] = readTileChannel(rgb, src + 1);
+        rgba[dst + 2] = readTileChannel(rgb, src + 2);
+        rgba[dst + 3] = 255;
+    }
+
+    return encodePngRgba(width, height, rgba);
+}
+
 /** Compose a grid of RGB tiles (rows = grammars, cols = seeds) into a PNG contact sheet. */
 export function buildContactSheet(
     rows: readonly (readonly Uint8Array[])[],
