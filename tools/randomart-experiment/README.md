@@ -4,7 +4,7 @@ Le but de ce projet est d'**apprendre à générer des presets RandomArt** : des
 poids d'opérateurs font produire au générateur des images **non dégénérées** et **intéressantes**
 sur beaucoup de seeds, tout en préservant la **diversité de seeds intra-grammaire** et la
 **diversité inter-grammaires**. Le problème de départ est décrit dans la
-[note initiale](./grammar-ideas.md).
+[note initiale](./docs/grammar-ideas.md).
 
 L'idée à long terme est un générateur qui propose automatiquement des presets. Le projet en est
 encore à sa première étape de validation : avant d'optimiser ou d'entraîner quoi que ce soit, le
@@ -17,7 +17,7 @@ validation headless, et les presets intégrés sont toujours écrits à la main 
 ## État actuel (après #94)
 
 L'expérience de validation n°1 est implémentée et a tourné de façon déterministe
-([rapport](./validation-experiment-1.md), [protocole](./validation-experiment-1-spec.md)) :
+([rapport](./docs/validation-experiment-1.md), [protocole](./docs/validation-experiment-1-spec.md)) :
 
 | Étape                                                                  | Résultat   | Signification                                                                                                                                                                   |
 | ---------------------------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -40,11 +40,11 @@ dessous de son centre à `0.10`).
 - `tools/randomart-experiment` (`@repo/randomart-experiment`) — l'expérience de validation headless :
   scoring, rendu CPU sur un pool de workers, MAP-Elites 5×5, planches contact PNG, rapport
   JSON/Markdown.
-- `docs/packages/randomart/` — la documentation de ce projet (carte ci-dessous).
+- `tools/randomart-experiment/` — la documentation de ce projet (carte ci-dessous).
 
 ### Vocabulaire
 
-Les termes de référence sont dans [`docs/GLOSSARY.md`](../../GLOSSARY.md#randomart) : **Grammar**,
+Les termes de référence sont dans [`docs/GLOSSARY.md`](./docs/GLOSSARY.md) : **Grammar**,
 **Grammar weights**, **Grammar preset**, **Non-degenerate**, **Interesting**, **Intra-grammar seed
 diversity** et **Inter-grammar diversity**. En particulier, une image n'est non dégénérée que si
 elle passe le filtre technique dur ; « intéressante » désigne le score proxy automatique appliqué
@@ -52,7 +52,7 @@ uniquement aux images non dégénérées.
 
 ### Contraintes qui structurent le travail
 
-D'après la recherche sur le code ([research-randomart-core.md](./research-randomart-core.md)) :
+D'après la recherche sur le code ([research-randomart-core.md](./docs/research-randomart-core.md)) :
 
 - Les paramètres structurels restent fixes dans les premières expériences ; seuls les poids
   d'opérateurs **globaux** sont optimisés. Les poids sont des entiers stricts dans `[0, 16]`
@@ -76,29 +76,29 @@ pnpm --filter @repo/randomart-experiment run experiment
 Le runner écrit `report.json`, `report.md` et les planches contact PNG (`phase1-top5.png`,
 `phase1-median5.png`, `phase1-bottom5.png`, `phase2-elites.png`) dans
 `.reports/randomart-experiment/` (ignoré par git). Les résultats de référence sont commités dans
-[`validation-experiment-1.md`](./validation-experiment-1.md). Le run est déterministe grâce à ses
+[`validation-experiment-1.md`](./docs/validation-experiment-1.md). Le run est déterministe grâce à ses
 seeds globaux fixes (`experiment-94-init-v1`, `experiment-94-map-elites-v1`, seeds d'évaluation
 `seed-00`…`seed-15`).
 
 ## Décisions
 
-- [ADR 0007 — Score RandomArt et diversité de seeds](../../adr/0007-randomart-scoring-and-seed-diversity.md) :
+- [ADR 0007 — Score RandomArt et diversité de seeds](docs/adr/0007-randomart-scoring-and-seed-diversity.md) :
   filtre non dégénéré, score **Interesting**, `Score(θ)` et multiplicateur de diversité de seeds.
-- [ADR 0008 — La génération neuronale de grammaires attend la séparabilité et un déclencheur d'utilité](../../adr/0008-randomart-neural-generator-go-no-go.md) :
+- [ADR 0008 — La génération neuronale de grammaires attend la séparabilité et un déclencheur d'utilité](.docs/adr/0008-randomart-neural-generator-go-no-go.md) :
   l'optimisation directe / QD est la voie par défaut ; un réseau de neurones n'est justifié que
   comme générateur conditionné (`z ↦ θ`) ou contextuel/structurel, et seulement après que la
   séparabilité du score est acquise et qu'un déclencheur d'utilité est observé.
 
 ## Carte de la documentation
 
-- [grammar-ideas.md](./grammar-ideas.md) — note initiale du projet (historique).
-- [validation-experiment-1-spec.md](./validation-experiment-1-spec.md) — protocole acté, seuils et
+- [grammar-ideas.md](./docs/grammar-ideas.md) — note initiale du projet (historique).
+- [validation-experiment-1-spec.md](./docs/validation-experiment-1-spec.md) — protocole acté, seuils et
   notes d'implémentation de l'expérience n°1 (#89 + #94).
-- [validation-experiment-1.md](./validation-experiment-1.md) — rapport de résultats généré pour
+- [validation-experiment-1.md](./docs/validation-experiment-1.md) — rapport de résultats généré pour
   l'expérience n°1 (#94).
-- [research-prior-art.md](./research-prior-art.md) — notes de littérature : optimisation de
+- [research-prior-art.md](./docs/esearch-prior-art.md) — notes de littérature : optimisation de
   grammaires, CEM / CMA-ES, proxys esthétiques, Goodhart, MAP-Elites / CMA-ME (#91).
-- [research-randomart-core.md](./research-randomart-core.md) — mesures de débit, contraintes de
+- [research-randomart-core.md](./docs/research-randomart-core.md) — mesures de débit, contraintes de
   poids, règles de faisabilité, espaces colorimétriques et opérateurs (#93).
 
 ### Historique des tickets

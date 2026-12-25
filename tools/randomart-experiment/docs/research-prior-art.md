@@ -4,7 +4,7 @@
 
 ## 1. Cadrage de notre problème par rapport à la littérature
 
-Dans `@repo/randomart-core` ([`grammar.ts`](../../../packages/randomart-core/src/grammar.ts)), une
+Dans `@repo/randomart-core` ([`grammar.ts`](packages/randomart-core/src/grammar.ts)), une
 `Grammar` spécifie des `weights` d'opérateurs entiers dans `[0, 16]` accompagnés de bornes
 structurelles (`minDepth`, `maxDepth`, `maxNodes`, `shareDepth`). Bornes structurelles fixées, un
 vecteur de poids $\theta$ paramètre une **grammaire hors contexte probabiliste (PCFG)** sur des

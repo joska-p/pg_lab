@@ -4,7 +4,7 @@ Spécification actée dans [#89](https://github.com/joska-p/pg_lab/issues/89) so
 [#88](https://github.com/joska-p/pg_lab/issues/88), puis implémentée et lancée dans
 [#94](https://github.com/joska-p/pg_lab/issues/94). Les résultats sont dans
 [`validation-experiment-1.md`](./validation-experiment-1.md). Le modèle de scoring est défini dans
-l'[ADR 0007](../../adr/0007-randomart-scoring-and-seed-diversity.md).
+l'[ADR 0007](docs/adr/0007-randomart-scoring-and-seed-diversity.md).
 
 ## 1. Structure fixe et espace de recherche
 
@@ -65,4 +65,4 @@ Un runner headless reproductible (seed globale fixe) produisant :
   `createGrammar` accepte la grammaire ; le parent est une élite aléatoire de l'archive (ou une
   nouvelle `drawGrammar` si l'archive est vide).
 - Les sorties vont par défaut dans `.reports/randomart-experiment/` (ignoré par git) ; le rapport
-  Markdown est commité dans [`validation-experiment-1.md`](./validation-experiment-1.md).
+  Markdown est commité dans [`validation-experiment-1.md`](./docs/validation-experiment-1.md).
