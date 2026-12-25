@@ -367,6 +367,11 @@ const draw = (current: readonly Particle[]) => {
                             </ExerciseLink>
                         </li>
                         <li>
+                            <ClassroomLink to="lesson05">
+                                Suite : Leçon 05 — Sprites doux &amp; palette hors écran →
+                            </ClassroomLink>
+                        </li>
+                        <li>
                             <ClassroomLink to="lesson03">
                                 ← Leçon 03 : La traînée freine la vitesse
                             </ClassroomLink>

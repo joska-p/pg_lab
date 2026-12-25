@@ -61,3 +61,11 @@ export function cssToRgb(css: string): Rgb {
 
     return { r: Number(r), g: Number(g), b: Number(b) };
 }
+
+export function paletteIndex(t: number, size: number): number {
+    if (size <= 1) {
+        return 0;
+    }
+
+    return Math.min(size - 1, Math.floor(clamp01(t) * size));
+}

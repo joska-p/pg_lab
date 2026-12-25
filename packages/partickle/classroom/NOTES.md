@@ -14,10 +14,15 @@
 - **Progress**: Leçon 01 (single particle, `dt`, pure core/shell) completed. Leçon 02 delivered
   and completed: emitter rate + `emitAccumulator`, `stepParticles` population/removal,
   `Math.random` stays in the shell. Leçon 03 delivered and completed: `ParticleForces`
-  (`gravity`, `drag`), `Math.exp(-drag * dt)` (note: `vx` still needs `* damping` in
-  `src/core/particle.ts`), `isDead(next)` fixed, rising ember scenario in `exercise03/`.
-  Leçon 04 delivered: life curves (`lerp`, `lerpRgb`, `rgbToCss`) and additive blending
-  (`globalCompositeOperation = 'lighter'`), `exercise04/` scaffolded.
+  (`gravity`, `drag`), `Math.exp(-drag * dt)`, `vx *= damping` and `isDead(next)` fixed in
+  `src/core/particle.ts`, rising ember scenario in `exercise03/`.
+  Leçon 04 delivered and completed: `src/core/color.ts` (`lerp`, `lerpRgb`, `sampleGradient`,
+  `rgbToCss`, `cssToRgb`) and additive blending (`globalCompositeOperation = 'lighter'`) with
+  controllable dark background in `exercise04/`.
+  Leçon 05 delivered and completed: pre-rendered offscreen radial sprite palette (`OffscreenCanvas`
+    - `transferToImageBitmap()` + `ImageBitmap.close()` chosen by the user), pure `paletteIndex`
+      helper, and smooth fade-in/fade-out envelope in `exercise05/`. Three minor review points noted
+      (`drawImage` width/height, recreating palette on control changes, leftover placeholder DOM).
 - **Setup validated**: one selectable exercise scenario per lesson in
   `src/scenarios/exerciseNN/`, shared pure core in `src/core/`, teaching pages as React
   components in `src/scenarios/classroom/`. Lessons and references are in-app documents;
@@ -28,8 +33,8 @@
   in `src/scenarios/classroom/snapshots/lessonNN.ts` that mirrors the core state at the end of
   that lesson. When the core API evolves, leave old snapshots untouched and add a new snapshot
   for the next lesson.
-- **Known fix noted**: `stepParticles` in `src/core/particle.ts` checked `isDead(particle)`
-  instead of `isDead(next)` (off-by-one lifetime); flagged in lesson 03 practice.
+- **Known fixes resolved**: both `isDead(next)` and `vx *= damping` are now fixed in
+  `src/core/particle.ts`.
 - **Classroom access**: the `classroom` scenario (`Cours & références`) is an index of lesson
   pages (each paired with its exercise) and references. Lesson/reference links navigate inside
   the scenario; exercise links switch to the matching `exerciseNN` scenario. Documents are plain

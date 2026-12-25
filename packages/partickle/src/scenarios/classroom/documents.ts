@@ -5,10 +5,12 @@ import { Lesson01 } from './lessons/Lesson01';
 import { Lesson02 } from './lessons/Lesson02';
 import { Lesson03 } from './lessons/Lesson03';
 import { Lesson04 } from './lessons/Lesson04';
+import { Lesson05 } from './lessons/Lesson05';
 import { ColorAndBlending } from './references/ColorAndBlending';
 import { EmitterAndPopulation } from './references/EmitterAndPopulation';
 import { ForcesAndDrag } from './references/ForcesAndDrag';
 import { ParticleAnatomy } from './references/ParticleAnatomy';
+import { SpritesAndOffscreen } from './references/SpritesAndOffscreen';
 import type { ClassroomDocument, ClassroomDocumentId, ClassroomDocumentGroup } from './types';
 
 interface ClassroomDocumentDefinition {
@@ -49,6 +51,13 @@ export const CLASSROOM_DOCUMENTS = [
         exerciseScenarioId: 'exercise04',
     },
     {
+        id: 'lesson05',
+        title: 'Leçon 05 — Sprites doux & palette hors écran',
+        group: 'lessons',
+        Component: Lesson05,
+        exerciseScenarioId: 'exercise05',
+    },
+    {
         id: 'reference/particle-anatomy',
         title: "Anatomie d'une particule",
         group: 'reference',
@@ -71,6 +80,12 @@ export const CLASSROOM_DOCUMENTS = [
         title: 'Couleur & mélange',
         group: 'reference',
         Component: ColorAndBlending,
+    },
+    {
+        id: 'reference/sprites-and-offscreen',
+        title: 'Sprites hors écran & enveloppes',
+        group: 'reference',
+        Component: SpritesAndOffscreen,
     },
 ] as const satisfies readonly ClassroomDocumentDefinition[];
 

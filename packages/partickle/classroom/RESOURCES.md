@@ -23,8 +23,13 @@
   Official reference for the clear/draw loop and `requestAnimationFrame`. Use for: Canvas 2D
   animation fundamentals.
 - [MDN: Optimizing canvas](https://developer.mozilla.org/en-US/docs/Web/API/Canvas_API/Tutorial/Optimizing_canvas)
-  Official performance guidance, including DPR scaling, `clearRect` vs `fillRect`, and avoiding
-  costly operations. Use for: Canvas 2D sizing and performance questions.
+  Official performance guidance, including DPR scaling, `clearRect` vs `fillRect`, pre-rendering
+  repeating objects onto an offscreen canvas (`drawImage`), and avoiding costly per-frame
+  operations. Use for: Canvas 2D sizing, offscreen sprite caches, and performance questions.
+- [MDN: OffscreenCanvas.transferToImageBitmap()](https://developer.mozilla.org/en-US/docs/Web/API/OffscreenCanvas/transferToImageBitmap)
+  Synchronous conversion of an `OffscreenCanvas` to a GPU-friendly `ImageBitmap`, plus the
+  requirement to call `ImageBitmap.close()` after non-consuming uses like `drawImage()`. Use for:
+  DOM-free sprite caches and explicit graphics resource cleanup.
 - [MDN: CanvasRenderingContext2D.globalCompositeOperation](https://developer.mozilla.org/en-US/docs/Web/API/CanvasRenderingContext2D/globalCompositeOperation)
   Official reference for Canvas 2D compositing modes, including `source-over` (default) and
   `lighter` (additive blending). Use for: luminous fire, sparks, and glow effects.
@@ -61,6 +66,7 @@
 
 - No French-language primary source found yet; lessons are written in French from the English
   sources above.
-- No dedicated high-trust resource yet on Canvas 2D particle performance at scale (object pools,
-  `ImageBitmap`, offscreen sprites); MDN Optimizing canvas and WebGL GPGPU cover the later path.
+- No dedicated high-trust resource yet on Canvas 2D object pools and `ImageBitmap` batching at
+  scale; MDN Optimizing canvas covers offscreen sprite pre-rendering, and WebGL GPGPU covers the
+  GPU path.
 - No verified local community or meetup recorded yet.
