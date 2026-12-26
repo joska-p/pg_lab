@@ -10,9 +10,11 @@ import { Lesson06 } from './lessons/Lesson06';
 import { Lesson07 } from './lessons/Lesson07';
 import { Lesson08 } from './lessons/Lesson08';
 import { Lesson09 } from './lessons/Lesson09';
+import { Lesson10 } from './lessons/Lesson10';
 import { ColorAndBlending } from './references/ColorAndBlending';
 import { EmitterAndPopulation } from './references/EmitterAndPopulation';
 import { EmittersAndPresets } from './references/EmittersAndPresets';
+import { ForceFields } from './references/ForceFields';
 import { ForcesAndDrag } from './references/ForcesAndDrag';
 import { GpuSimulation } from './references/GpuSimulation';
 import { ParticleAnatomy } from './references/ParticleAnatomy';
@@ -94,6 +96,13 @@ export const CLASSROOM_DOCUMENTS = [
         exerciseScenarioId: 'exercise09',
     },
     {
+        id: 'lesson10',
+        title: 'Leçon 10 — Des champs de forces interactifs',
+        group: 'lessons',
+        Component: Lesson10,
+        exerciseScenarioId: 'exercise10',
+    },
+    {
         id: 'reference/particle-anatomy',
         title: "Anatomie d'une particule",
         group: 'reference',
@@ -146,6 +155,12 @@ export const CLASSROOM_DOCUMENTS = [
         title: 'Simulation GPU & transform feedback',
         group: 'reference',
         Component: GpuSimulation,
+    },
+    {
+        id: 'reference/force-fields',
+        title: 'Champs de forces & interaction',
+        group: 'reference',
+        Component: ForceFields,
     },
 ] as const satisfies readonly ClassroomDocumentDefinition[];
 

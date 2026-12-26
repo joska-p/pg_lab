@@ -40,13 +40,23 @@
       preset work; review noted `exercise08/Scene.tsx` recreates the preset each render
       (`{ ...getEffectEntry(id), emitRate }`), resetting the system on every wind/emitRate move,
       and `BlendMode` still derived from DOM `GlobalCompositeOperation` (not exported).
-      Leçon 09 delivered (awaiting user practice): add a `ParticleEngine` contract
-      (`runtime/particleEngine.ts`, `runtime/cpuParticleEngine.ts`), implement
-      `render/gpuParticleEngine.ts` with transform feedback ping-pong state buffers + GPU
-      emission via hash and rendering from the same state buffer, and wire `engine?: 'cpu' | 'gpu'`
-      in `useParticleCanvas`/`exercise09`. `exercise09` ships with a working CPU WebGL scene,
-      a `Moteur` CPU/GPU toggle already in `Controls.tsx`, and high-count `Brasier` preset
-      (~48 000 emitted/s); `GpuDemo` compares CPU vs GPU fps/pool across effects.
+      Leçon 09 delivered and completed: `ParticleEngine` contract moved to `src/engine/`
+      (`particleEngine.ts`, `cpuParticleEngine.ts`, `gpuParticleEngine.ts` + `gpuUpdate.vert.glsl`,
+      `gpuRender.vert.glsl`, `gpuRender.frag.glsl`), engines own their preset and accept
+      `advance(dt, viewport, overrides)` with `resolveParticleFields`, and
+      `useParticleCanvas` takes `overrides` (wind slider no longer resets the system).
+      Transform-feedback ping-pong state buffers + GPU emission/rendering work; `exercise09`
+      toggles CPU/GPU on `Brasier`. Every exercise now imports its local `lib/` copy only.
+      Leçon 10 delivered (practice not started): `classroom/lessons/Lesson10.tsx` +
+      `references/ForceFields.tsx` teach additive force fields (`core/forceField.ts` target:
+      vortex around the viewport center, animated divergence-free sine flow, pointer
+      attract/repel), CPU integration via optional `FieldStep`, GPU parity in
+      `gpuUpdate.vert.glsl`, and pointer tracking through `useParticleCanvas` overrides.
+      `snapshots/lesson10.ts` and the interactive `ForceFieldDemo` (arrow grid + particles)
+      are classroom-only. `exercise10/` is a compiling placeholder: GPU `Nébuleuse` preset, wind
+      slider, and Tourbillon/Flux/Curseur sliders present in `Controls.tsx` but not yet wired;
+      `exercise10/lib/` mirrors the shared library at this lesson's start. Shared `src/` is
+      intentionally untouched until the user completes the exercise.
 - **Setup validated**: one selectable exercise scenario per lesson in
   `src/scenarios/exerciseNN/`, shared pure core in `src/core/`, teaching pages as React
   components in `src/scenarios/classroom/`. Lessons and references are in-app documents;

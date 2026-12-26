@@ -39,6 +39,15 @@
 - [WebGL Fundamentals: "Drawing Without Data"](https://webglfundamentals.org/webgl/lessons/webgl-drawing-without-data.html)
   Shows points, `gl_PointSize`, hash-based pseudo-randomness, and the caveats of `gl.POINTS`. Use
   for: moving particles to the GPU and vertex-shader-driven effects.
+- [Book chapter: _The Nature of Code_ — Chapter 5, Autonomous Agents (Flow Fields) by Daniel Shiffman](https://natureofcode.com/autonomous-agents/#flow-fields)
+  Explains how autonomous agents sample a vector field at their own position and follow it,
+  with an interactive p5.js example and a clear treatment of resolution, magnitude scaling,
+  and `lookup`. Use for: the intuition, visualization, and CPU structure of lesson 10's
+  additive force field.
+- [Paper: "Curl-Noise for Procedural Fluid Flow" by Robert Bridson, Jim Hourihan & Marcus Nordenstam (SIGGRAPH 2007)](https://www.cs.ubc.ca/~rbridson/docs/bridson-siggraph2007-curlnoise.pdf)
+  Shows how taking the curl of a potential built from Perlin noise yields a divergence-free
+  velocity field for fluid-like motion. Use for: why lesson 10's sine flow has zero
+  divergence and how to extend it toward organic curl noise without sources or sinks.
 - [WebGL2 Fundamentals: "Instanced Drawing"](https://webgl2fundamentals.org/webgl/lessons/webgl-instanced-drawing.html)
   Explains `vertexAttribDivisor`, per-instance attributes and `drawArraysInstanced` to collapse
   many copies into one draw call. Use for: the WebGL2 particle renderer (lesson 08) and instanced

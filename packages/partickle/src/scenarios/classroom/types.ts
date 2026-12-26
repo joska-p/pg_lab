@@ -16,6 +16,7 @@ export type ClassroomDocumentId =
     | 'lesson07'
     | 'lesson08'
     | 'lesson09'
+    | 'lesson10'
     | 'reference/particle-anatomy'
     | 'reference/emitter-and-population'
     | 'reference/forces-and-drag'
@@ -24,7 +25,8 @@ export type ClassroomDocumentId =
     | 'reference/emitters-and-presets'
     | 'reference/react-facade'
     | 'reference/webgl-renderer'
-    | 'reference/gpu-simulation';
+    | 'reference/gpu-simulation'
+    | 'reference/force-fields';
 
 export interface ClassroomDocument {
     readonly id: ClassroomDocumentId;
