@@ -67,6 +67,15 @@ const SCENARIO_ENTRIES = [
         ),
     },
     {
+        id: 'exercise07',
+        label: 'Exercice 07',
+        Scenario: lazy(() =>
+            import('./exercise07/Scenario').then((m) => ({
+                default: m.Scenario,
+            })),
+        ),
+    },
+    {
         id: 'classroom',
         label: 'Cours & références',
         Scenario: lazy(() =>

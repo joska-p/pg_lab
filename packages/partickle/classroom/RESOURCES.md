@@ -52,6 +52,19 @@
   Clear explanation of emitters, particle life, respawning from a pool, and additive blending. Use
   for: the emitter/particle-pool concepts and additive blending (OpenGL examples, concepts
   transfer to WebGL).
+- [React docs: "Separating Events from Effects"](https://react.dev/learn/separating-events-from-effects)
+  Official explanation of Effect Events and why reading latest props/state inside an effect without
+  making them reactive dependencies matters. Use for: the hook facade (`useEffectEvent` to read
+  `preset`/`wind` in the animation loop without restarting lifecycle).
+- [React docs: "Synchronizing with Effects"](https://react.dev/learn/synchronizing-with-effects)
+  Official guide to effect lifecycle, setup/cleanup symmetry and StrictMode double-invocation. Use
+  for: canvas mount/unmount cleanup (rAF cancel, ResizeObserver disconnect, renderer dispose).
+- [React docs: `useEffectEvent` reference](https://react.dev/reference/react/useEffectEvent)
+  API reference for non-reactive Effect Events. Use for: exact call rules inside effect-owned
+  callbacks (such as a requestAnimationFrame tick).
+- [React docs: `StrictMode` reference](https://react.dev/reference/react/StrictMode)
+  Explains development-only re-running of effects to surface missing cleanup. Use for: validating
+  resource disposal and why loops must be idempotent under double mount.
 
 ## Wisdom (Communities)
 

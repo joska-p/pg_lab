@@ -1,9 +1,13 @@
 import { useEffect, useRef, useEffectEvent } from 'react';
 
-import { lerp, paletteIndex } from '../../core/color';
-import { spawnFromEmitter } from '../../core/emitter';
-import { lifeFraction, stepParticles } from '../../core/particle';
-import type { Particle } from '../../core/particle';
+import {
+    lerp,
+    paletteIndex,
+    spawnFromEmitter,
+    lifeFraction,
+    stepParticles,
+} from '../classroom/snapshots/lesson06';
+import type { Particle } from '../classroom/snapshots/lesson06';
 import { getEffectEntry } from './effects';
 import type { EffectEntry } from './effects';
 import { createSpritePalette } from './sprite';

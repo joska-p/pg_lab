@@ -1,6 +1,4 @@
-import type { Rgb } from '../../core/color';
-import type { EmitterConfig } from '../../core/emitter';
-import type { ParticleForces } from '../../core/particle';
+import type { Rgb, EmitterConfig, ParticleForces } from '../classroom/snapshots/lesson06';
 
 export interface EffectEntryDefinition<TId extends string = string> {
     readonly id: TId;

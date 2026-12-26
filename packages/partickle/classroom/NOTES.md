@@ -24,11 +24,17 @@
       helper, and smooth fade-in/fade-out envelope in `exercise05/`. User subsequently fixed both
       `drawImage` width/height and single-mount palette creation via `useEffectEvent` (only the
       leftover `<h1>` above `<canvas>` remains in `exercise05/Scene.tsx`).
-      Leçon 06 delivered (awaiting user practice): polar cone emission (`EmitterConfig`,
+      Leçon 06 delivered and completed: polar cone emission (`EmitterConfig`,
       `spawnFromEmitter` with injected `rand`), backwards-compatible `wind?: number` in
       `ParticleForces`, and three declarative effect presets (`fire`, `smoke`, `sparks`) with unified
-      `lerp(startRadius, endRadius, t)` and `blendMode` (`lighter` vs `source-over`). Placeholder
-      scaffolded in `src/scenarios/exercise06/`.
+      `lerp(startRadius, endRadius, t)` and `blendMode` (`lighter` vs `source-over`) in `exercise06/`.
+      Leçon 07 delivered (awaiting user practice): extract a React **hook** facade (user already has
+      a key-in-hand facade for `glaze` and wants to test the hook form this time).
+      Target: `src/core/preset.ts` (`EffectPreset` + `originY`), `src/runtime/particleSystem.ts`,
+      `src/render/canvas2DRenderer.ts` behind `ParticleRenderer`, and
+      `src/react/useParticleCanvas.ts` (`useEffectEvent` for live config, lifecycle tied to canvas).
+      A working "before" copy lives in `src/scenarios/exercise07/`; `FacadeDemo` compares naive
+      reactive deps vs facade counters (loop starts, palettes, sprites closed).
 - **Setup validated**: one selectable exercise scenario per lesson in
   `src/scenarios/exerciseNN/`, shared pure core in `src/core/`, teaching pages as React
   components in `src/scenarios/classroom/`. Lessons and references are in-app documents;

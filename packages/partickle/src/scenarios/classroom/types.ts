@@ -13,12 +13,14 @@ export type ClassroomDocumentId =
     | 'lesson04'
     | 'lesson05'
     | 'lesson06'
+    | 'lesson07'
     | 'reference/particle-anatomy'
     | 'reference/emitter-and-population'
     | 'reference/forces-and-drag'
     | 'reference/color-and-blending'
     | 'reference/sprites-and-offscreen'
-    | 'reference/emitters-and-presets';
+    | 'reference/emitters-and-presets'
+    | 'reference/react-facade';
 
 export interface ClassroomDocument {
     readonly id: ClassroomDocumentId;

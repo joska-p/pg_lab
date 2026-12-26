@@ -7,11 +7,13 @@ import { Lesson03 } from './lessons/Lesson03';
 import { Lesson04 } from './lessons/Lesson04';
 import { Lesson05 } from './lessons/Lesson05';
 import { Lesson06 } from './lessons/Lesson06';
+import { Lesson07 } from './lessons/Lesson07';
 import { ColorAndBlending } from './references/ColorAndBlending';
 import { EmitterAndPopulation } from './references/EmitterAndPopulation';
 import { EmittersAndPresets } from './references/EmittersAndPresets';
 import { ForcesAndDrag } from './references/ForcesAndDrag';
 import { ParticleAnatomy } from './references/ParticleAnatomy';
+import { ReactFacade } from './references/ReactFacade';
 import { SpritesAndOffscreen } from './references/SpritesAndOffscreen';
 import type { ClassroomDocument, ClassroomDocumentId, ClassroomDocumentGroup } from './types';
 
@@ -67,6 +69,13 @@ export const CLASSROOM_DOCUMENTS = [
         exerciseScenarioId: 'exercise06',
     },
     {
+        id: 'lesson07',
+        title: 'Leçon 07 — Extraire une façade React',
+        group: 'lessons',
+        Component: Lesson07,
+        exerciseScenarioId: 'exercise07',
+    },
+    {
         id: 'reference/particle-anatomy',
         title: "Anatomie d'une particule",
         group: 'reference',
@@ -101,6 +110,12 @@ export const CLASSROOM_DOCUMENTS = [
         title: "Cône polaire & préréglages d'effets",
         group: 'reference',
         Component: EmittersAndPresets,
+    },
+    {
+        id: 'reference/react-facade',
+        title: 'Façade React & cycle de vie',
+        group: 'reference',
+        Component: ReactFacade,
     },
 ] as const satisfies readonly ClassroomDocumentDefinition[];
 
