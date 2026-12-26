@@ -1,13 +1,9 @@
 import { useEffect, useRef } from 'react';
 
-import type { Rgb, Particle } from '../classroom/snapshots/lesson04';
-import {
-    sampleGradient,
-    rgbToCss,
-    createParticle,
-    lifeFraction,
-    stepParticles,
-} from '../classroom/snapshots/lesson04';
+import type { Rgb } from './lib/core/color';
+import { sampleGradient, rgbToCss } from './lib/core/color';
+import type { Particle } from './lib/core/particle';
+import { createParticle, lifeFraction, stepParticles } from './lib/core/particle';
 import { useBackgroundColor, useDrag, useEmitRate, useGravity } from './store';
 
 const MAX_DT = 1 / 30;

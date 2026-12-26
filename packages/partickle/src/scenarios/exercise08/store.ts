@@ -1,8 +1,8 @@
 import { create } from 'zustand';
 
-import type { RendererKind } from '../../render/renderer';
 import type { EffectPresetId } from './effects';
 import { DEFAULT_EFFECT_PRESET, getEffectEntry } from './effects';
+import type { RendererKind } from './lib/render/renderer';
 
 export const rendererOptions = [
     { value: 'canvas2d', label: 'Canvas 2D' },

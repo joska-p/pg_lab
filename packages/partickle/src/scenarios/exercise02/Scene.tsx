@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 
-import { createParticle, lifeFraction, stepParticles } from '../classroom/snapshots/lesson02';
-import type { Particle } from '../classroom/snapshots/lesson02';
+import { createParticle, lifeFraction, stepParticles } from './lib/core/particle';
+import type { Particle } from './lib/core/particle';
 
 const MAX_DT = 1 / 30;
 const EMIT_RATE = 120;

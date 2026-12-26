@@ -1,4 +1,4 @@
-import type { EffectPreset as EffectPresetDefinition } from '../classroom/snapshots/lesson07';
+import type { PresetDefinition } from './lib/core/preset';
 
 export const DEFAULT_EFFECT_PRESET = {
     id: 'fire',
@@ -23,7 +23,7 @@ export const DEFAULT_EFFECT_PRESET = {
     peakAlpha: 0.45,
     blendMode: 'lighter',
     background: '#12100e',
-} as const satisfies EffectPresetDefinition;
+} as const satisfies PresetDefinition;
 
 const EFFECT_PRESETS = [
     DEFAULT_EFFECT_PRESET,
@@ -75,7 +75,7 @@ const EFFECT_PRESETS = [
         blendMode: 'lighter',
         background: '#100d0b',
     },
-] as const satisfies EffectPresetDefinition[];
+] as const satisfies PresetDefinition[];
 
 export type EffectPreset = (typeof EFFECT_PRESETS)[number];
 export type EffectPresetId = EffectPreset['id'];

@@ -1,8 +1,8 @@
 import { create } from 'zustand';
 
-import type { EngineKind } from '../../engine/particleEngine';
 import type { EffectPresetId } from './effects';
 import { DEFAULT_EFFECT_PRESET, getEffectEntry } from './effects';
+import type { EngineKind } from './lib/engine/particleEngine';
 
 export const engineOptions = [
     { value: 'cpu', label: 'CPU' },

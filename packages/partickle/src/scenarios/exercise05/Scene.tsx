@@ -1,12 +1,9 @@
 import { useEffect, useRef, useEffectEvent } from 'react';
 
-import type { Rgb, Particle } from '../classroom/snapshots/lesson05';
-import {
-    paletteIndex,
-    createParticle,
-    lifeFraction,
-    stepParticles,
-} from '../classroom/snapshots/lesson05';
+import type { Rgb } from './lib/core/color';
+import { paletteIndex } from './lib/core/color';
+import type { Particle } from './lib/core/particle';
+import { createParticle, lifeFraction, stepParticles } from './lib/core/particle';
 import { createSpritePalette } from './sprite';
 import { useBackgroundColor, useDrag, useEmitRate, useGravity } from './store';
 

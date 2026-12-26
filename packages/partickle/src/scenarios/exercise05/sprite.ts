@@ -1,5 +1,5 @@
-import type { Rgb } from '../../core/color';
-import { rgbToCss, sampleGradient } from '../../core/color';
+import type { Rgb } from './lib/core/color';
+import { rgbToCss, sampleGradient } from './lib/core/color';
 
 export function createRadialSprite(color: Rgb, size = 64): ImageBitmap {
     const offscreen = new OffscreenCanvas(size, size);

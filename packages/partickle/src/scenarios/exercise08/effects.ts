@@ -1,4 +1,4 @@
-import type { PresetDefinition } from '../../core/preset';
+import type { PresetDefinition } from './lib/core/preset';
 
 export const DEFAULT_EFFECT_PRESET = {
     id: 'fire',

@@ -1,5 +1,5 @@
-import { useParticleCanvas } from '../../react/useParticleCanvas';
 import { getEffectEntry } from './effects';
+import { useParticleCanvas } from './lib/react/useParticleCanvas';
 import { useEffectPreset, useEngine, useWind } from './store';
 
 export function Scene() {

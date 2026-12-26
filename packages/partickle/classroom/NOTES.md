@@ -53,6 +53,10 @@
   exercises are selectable scenarios interleaved with them. Completed lesson code stays archived
   in its exercise folder; new lessons add a scaffold placeholder and the user does the practice
   in `src/`.
+- **Exercise local copies**: each `exerciseNN/lib/` is a self-contained working copy of the
+  library at that lesson's stage. Exercises no longer import `classroom/snapshots/` or the shared
+  `src/{core,runtime,render,engine,react}/`; the shared library is updated only when a completed
+  lesson brings a change. Lesson snapshots remain classroom-only for now.
 - **Snapshots**: lessons never import `src/core`. Each lesson's demos read a frozen model snapshot
   in `src/scenarios/classroom/snapshots/lessonNN.ts` that mirrors the core state at the end of
   that lesson. When the core API evolves, leave old snapshots untouched and add a new snapshot

@@ -24,6 +24,12 @@ into a reusable package. Lessons and the future library share the same codebase.
   `Scene.tsx`, `Controls.tsx`). Register each exercise in `src/scenarios/registry.ts` using the
   existing `as const satisfies` pattern. `store.ts` keeps the selected scenario id; `Scenario.tsx`
   wires the selector and the active scenario.
+- `src/scenarios/exerciseNN/lib/` is that exercise's local working copy of the library at its
+  lesson stage (the subset of `core/`, `runtime/`, `render/`, `engine/`, `react/` that existed when
+  the lesson was completed). Exercises import their local copy only — never the shared library or
+  `classroom/snapshots/`. The shared library in `src/{core,runtime,render,engine,react}/` changes
+  only when a completed lesson brings a change; promote that change from the exercise's local copy
+  instead of retroactively updating archived exercises.
 - Lessons and references are documents in the `classroom` scenario; exercises are selectable
   scenarios interleaved with them. Lesson/reference links use `ClassroomLink` to navigate inside
   `classroom`; exercise links use `ExerciseLink` to switch to the matching `exerciseNN` scenario.
@@ -34,7 +40,8 @@ Lessons never import `src/core/`. Each lesson's demos read the frozen model snap
 `src/scenarios/classroom/snapshots/lessonNN.ts` that mirrors the core state at the end of that
 lesson (`lesson01`: gravity + `stepParticle`; `lesson02`: adds `stepParticles`; `lesson03`: adds
 `ParticleForces` / `DEFAULT_FORCES` with drag). When the core API evolves, leave old snapshots
-untouched and add a new snapshot for the next lesson.
+untouched and add a new snapshot for the next lesson. These snapshots are classroom-only: exercises
+use their own `lib/` working copy instead.
 
 ## Conventions
 

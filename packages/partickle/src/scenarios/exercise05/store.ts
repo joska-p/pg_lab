@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-import type { ParticleForces } from '../../core/particle';
+import type { ParticleForces } from './lib/core/particle';
 
 const EMIT_RATE = 130;
 const FLAME_FORCES: ParticleForces = { gravity: -115, drag: 1.8 };

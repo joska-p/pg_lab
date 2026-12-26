@@ -1,12 +1,7 @@
 import { useEffect, useRef } from 'react';
 
-import {
-    createParticle,
-    isDead,
-    lifeFraction,
-    stepParticle,
-} from '../classroom/snapshots/lesson01';
-import type { Particle } from '../classroom/snapshots/lesson01';
+import { createParticle, isDead, lifeFraction, stepParticle } from './lib/core/particle';
+import type { Particle } from './lib/core/particle';
 
 const MAX_DT = 1 / 30;
 
