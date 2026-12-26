@@ -34,15 +34,19 @@
       `src/react/useParticleCanvas.ts` (`useEffectEvent` for live config, lifecycle tied to canvas).
       Old exercises 01–06 now import their frozen `lessonNN` snapshots. Known follow-ups: `blendMode`
       is typed `GlobalCompositeOperation` (DOM leak) and `exercise07/sprite.ts` is unused.
-      Leçon 08 delivered (awaiting user practice): add a WebGL2 renderer behind the same
-      `ParticleRenderer` contract. Target: shared `src/render/renderer.ts` (`RendererKind` +
-      `ParticleRenderer`), closed `BlendMode` union in `core/preset.ts`, pure `hexToRgb` in
-      `core/color.ts`, `src/render/webglRenderer.ts` (instanced quad, GLSL 300 es, one
-      `drawArraysInstanced`, GPU disposal), and `renderer?: 'canvas2d' | 'webgl'` in
-      `useParticleCanvas` (effect dependency on `rendererKind`, canvas remounted with `key`).
-      `src/scenarios/exercise08/` starts as a working Canvas 2D scene with the Rendu toggle already
-      in `Controls.tsx` and a high-count `Brasier` preset (~2 000 particles); `WebGLDemo` compares
-      Canvas 2D vs WebGL2 fps/particles/draw calls across a density slider.
+      Leçon 08 delivered and completed: WebGL2 renderer behind `ParticleRenderer` with instanced
+      quads, GLSL 300 es extracted into `.glsl?raw` files, `hexToRgb`, `RendererKind` and
+      `renderer` option wired in `useParticleCanvas`/`exercise08`. Rendu toggle and `Brasier`
+      preset work; review noted `exercise08/Scene.tsx` recreates the preset each render
+      (`{ ...getEffectEntry(id), emitRate }`), resetting the system on every wind/emitRate move,
+      and `BlendMode` still derived from DOM `GlobalCompositeOperation` (not exported).
+      Leçon 09 delivered (awaiting user practice): add a `ParticleEngine` contract
+      (`runtime/particleEngine.ts`, `runtime/cpuParticleEngine.ts`), implement
+      `render/gpuParticleEngine.ts` with transform feedback ping-pong state buffers + GPU
+      emission via hash and rendering from the same state buffer, and wire `engine?: 'cpu' | 'gpu'`
+      in `useParticleCanvas`/`exercise09`. `exercise09` ships with a working CPU WebGL scene,
+      a `Moteur` CPU/GPU toggle already in `Controls.tsx`, and high-count `Brasier` preset
+      (~48 000 emitted/s); `GpuDemo` compares CPU vs GPU fps/pool across effects.
 - **Setup validated**: one selectable exercise scenario per lesson in
   `src/scenarios/exerciseNN/`, shared pure core in `src/core/`, teaching pages as React
   components in `src/scenarios/classroom/`. Lessons and references are in-app documents;

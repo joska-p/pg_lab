@@ -1,15 +1,20 @@
 import { useEffect, useEffectEvent, useRef } from 'react';
 import type { RefObject } from 'react';
 
-import type { EffectPresetDefinition } from '../core/preset';
-import { createCanvas2DRenderer } from '../render/canvas2DRenderer';
-import { createParticleSystem } from '../runtime/particleSystem';
+import type { ParticleOverrides, PresetDefinition } from '../core/preset';
+import { createCpuParticleEngine } from '../engine/cpuParticleEngine';
+import { createGpuParticleEngine } from '../engine/gpuParticleEngine';
+import type { EngineKind, ParticleEngine } from '../engine/particleEngine';
+import type { RendererKind } from '../render/renderer';
+import { createRenderer } from '../render/renderer';
 
 const MAX_DT = 1 / 30;
 
 export interface ParticleCanvasOptions {
-    readonly preset: EffectPresetDefinition;
-    readonly wind?: number;
+    readonly preset: PresetDefinition;
+    readonly overrides?: ParticleOverrides;
+    readonly renderer?: RendererKind;
+    readonly engine?: EngineKind;
 }
 
 export function useParticleCanvas(
@@ -17,6 +22,8 @@ export function useParticleCanvas(
 ): RefObject<HTMLCanvasElement | null> {
     const canvasRef = useRef<HTMLCanvasElement | null>(null);
     const readOptions = useEffectEvent(() => options);
+    const rendererKind = options.renderer ?? 'canvas2d';
+    const engineKind = options.engine ?? 'cpu';
 
     useEffect(() => {
         const canvas = canvasRef.current;
@@ -25,14 +32,16 @@ export function useParticleCanvas(
             return;
         }
 
-        const renderer = createCanvas2DRenderer(canvas);
-        const system = createParticleSystem(Math.random);
+        const engine: ParticleEngine =
+            engineKind === 'gpu'
+                ? createGpuParticleEngine(canvas)
+                : createCpuParticleEngine(createRenderer(rendererKind)(canvas), Math.random);
 
         let width = 0;
         let height = 0;
         let frameId = 0;
         let lastTime = 0;
-        let activePreset: EffectPresetDefinition | null = null;
+        let activePreset: PresetDefinition | null = null;
 
         const resize = () => {
             const rect = canvas.getBoundingClientRect();
@@ -45,7 +54,7 @@ export function useParticleCanvas(
 
             width = rect.width;
             height = rect.height;
-            renderer.resize(width, height, dpr);
+            engine.resize(width, height, dpr);
         };
 
         const tick = (now: number) => {
@@ -57,20 +66,19 @@ export function useParticleCanvas(
                 return;
             }
 
-            const { preset, wind } = readOptions();
+            const { preset, overrides } = readOptions();
 
             if (preset !== activePreset) {
                 activePreset = preset;
-                renderer.setPreset(preset);
-                system.reset();
+                engine.setPreset(preset);
             }
 
             const dt = lastTime === 0 ? 0 : Math.min((now - lastTime) / 1000, MAX_DT);
 
             lastTime = now;
 
-            system.advance(dt, preset, { width, height }, wind);
-            renderer.draw(system.particles);
+            engine.advance(dt, { width, height }, overrides);
+            engine.draw();
             frameId = requestAnimationFrame(tick);
         };
 
@@ -83,9 +91,9 @@ export function useParticleCanvas(
         return () => {
             cancelAnimationFrame(frameId);
             observer.disconnect();
-            renderer.dispose();
+            engine.dispose();
         };
-    }, []);
+    }, [engineKind, rendererKind]);
 
     return canvasRef;
 }

@@ -1,15 +1,23 @@
 import { useParticleCanvas } from '../../react/useParticleCanvas';
 import { getEffectEntry } from './effects';
-import { useEffectPreset, useWind } from './store';
+import { useEffectPreset, useEmitRate, useRenderer, useWind } from './store';
 
 export function Scene() {
     const effectPresetId = useEffectPreset();
+    const renderer = useRenderer();
     const wind = useWind();
-    // Starter scene: renders with Canvas 2D until the hook learns about the renderer.
+    const emitRate = useEmitRate();
     const canvasRef = useParticleCanvas({
         preset: getEffectEntry(effectPresetId),
-        wind,
+        overrides: { emitRate, forces: { wind } },
+        renderer,
     });
 
-    return <canvas ref={canvasRef} style={{ display: 'block', width: '100%', height: '100%' }} />;
+    return (
+        <canvas
+            key={renderer}
+            ref={canvasRef}
+            style={{ display: 'block', width: '100%', height: '100%' }}
+        />
+    );
 }

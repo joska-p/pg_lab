@@ -49,9 +49,19 @@
 - [MDN: `HTMLCanvasElement.getContext()`](https://developer.mozilla.org/en-US/docs/Web/API/HTMLCanvasElement/getContext)
   Reference for context creation and the rule that a canvas keeps a single context type. Use for:
   the renderer-switch caveat (remount the `<canvas>` with a React `key`).
+- [MDN: `WebGL2RenderingContext.transformFeedbackVaryings()`](https://developer.mozilla.org/en-US/docs/Web/API/WebGL2RenderingContext/transformFeedbackVaryings)
+  Official reference for capturing vertex-shader outputs into buffers, `INTERLEAVED_ATTRIBS` vs
+  `SEPARATE_ATTRIBS`, and the requirement to call it before linking the program. Use for: the GPU
+  particle update pass (`v_state`, `v_meta`).
+- [MDN: `WebGL2RenderingContext.beginTransformFeedback()`](https://developer.mozilla.org/en-US/docs/Web/API/WebGL2RenderingContext/beginTransformFeedback)
+  Official reference for `beginTransformFeedback`/`endTransformFeedback`, the primitives it
+  accepts, and the active-program requirement. Use for: the transform feedback draw call sequence
+  and `RASTERIZER_DISCARD`.
 - [WebGL2 Fundamentals: "GPGPU"](https://webgl2fundamentals.org/webgl/lessons/webgl-gpgpu.html)
-  Explains ping-pong buffers/textures and transform feedback, with a particle update example. Use
-  for: simulating particles on the GPU in WebGL2 (later phase).
+  Explains ping-pong buffers/textures and transform feedback, with a particle update example
+  (`in vec2 oldPosition; in vec2 velocity; out vec2 newPosition;`) and the rule that a buffer being
+  written cannot stay bound elsewhere. Use for: simulating particles on the GPU in WebGL2 — the
+  primary source for lesson 09's transform feedback ping-pong.
 - [GPU Gems 3, Chapter 23: "High-Speed, Off-Screen Particles"](https://developer.nvidia.com/gpugems/gpugems3/part-iv-image-effects/chapter-23-high-speed-screen-particles)
   Classic production technique for rendering large particle counts efficiently. Use for: advanced
   GPU particle rendering architecture (later).

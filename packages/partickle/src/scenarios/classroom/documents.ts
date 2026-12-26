@@ -9,10 +9,12 @@ import { Lesson05 } from './lessons/Lesson05';
 import { Lesson06 } from './lessons/Lesson06';
 import { Lesson07 } from './lessons/Lesson07';
 import { Lesson08 } from './lessons/Lesson08';
+import { Lesson09 } from './lessons/Lesson09';
 import { ColorAndBlending } from './references/ColorAndBlending';
 import { EmitterAndPopulation } from './references/EmitterAndPopulation';
 import { EmittersAndPresets } from './references/EmittersAndPresets';
 import { ForcesAndDrag } from './references/ForcesAndDrag';
+import { GpuSimulation } from './references/GpuSimulation';
 import { ParticleAnatomy } from './references/ParticleAnatomy';
 import { ReactFacade } from './references/ReactFacade';
 import { SpritesAndOffscreen } from './references/SpritesAndOffscreen';
@@ -85,6 +87,13 @@ export const CLASSROOM_DOCUMENTS = [
         exerciseScenarioId: 'exercise08',
     },
     {
+        id: 'lesson09',
+        title: 'Leçon 09 — Le GPU simule : transform feedback et ping-pong',
+        group: 'lessons',
+        Component: Lesson09,
+        exerciseScenarioId: 'exercise09',
+    },
+    {
         id: 'reference/particle-anatomy',
         title: "Anatomie d'une particule",
         group: 'reference',
@@ -131,6 +140,12 @@ export const CLASSROOM_DOCUMENTS = [
         title: 'Renderer WebGL2 & instancing',
         group: 'reference',
         Component: WebGlRenderer,
+    },
+    {
+        id: 'reference/gpu-simulation',
+        title: 'Simulation GPU & transform feedback',
+        group: 'reference',
+        Component: GpuSimulation,
     },
 ] as const satisfies readonly ClassroomDocumentDefinition[];
 

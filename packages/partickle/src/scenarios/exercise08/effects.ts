@@ -1,4 +1,4 @@
-import type { EffectPresetDefinition } from '../../core/preset';
+import type { PresetDefinition } from '../../core/preset';
 
 export const DEFAULT_EFFECT_PRESET = {
     id: 'fire',
@@ -23,7 +23,7 @@ export const DEFAULT_EFFECT_PRESET = {
     peakAlpha: 0.45,
     blendMode: 'lighter',
     background: '#12100e',
-} as const satisfies EffectPresetDefinition;
+} as const satisfies PresetDefinition;
 
 const EFFECT_PRESETS = [
     DEFAULT_EFFECT_PRESET,
@@ -89,6 +89,7 @@ const EFFECT_PRESETS = [
         },
         stops: [
             { r: 255, g: 244, b: 190 },
+            { r: 255, g: 144, b: 110 },
             { r: 255, g: 138, b: 28 },
             { r: 189, g: 40, b: 16 },
         ],
@@ -99,7 +100,7 @@ const EFFECT_PRESETS = [
         blendMode: 'lighter',
         background: '#12100e',
     },
-] as const satisfies EffectPresetDefinition[];
+] as const satisfies PresetDefinition[];
 
 export type EffectPreset = (typeof EFFECT_PRESETS)[number];
 export type EffectPresetId = EffectPreset['id'];

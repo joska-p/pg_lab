@@ -1,7 +1,8 @@
 import { spawnFromEmitter } from '../core/emitter';
 import type { Particle } from '../core/particle';
 import { stepParticles } from '../core/particle';
-import type { EffectPresetDefinition } from '../core/preset';
+import type { ParticleOverrides, PresetDefinition } from '../core/preset';
+import { resolveParticleFields } from '../core/preset';
 
 export interface Viewport {
     readonly width: number;
@@ -12,15 +13,15 @@ export interface ParticleSystem {
     readonly particles: readonly Particle[];
     advance: (
         dt: number,
-        preset: EffectPresetDefinition,
+        preset: PresetDefinition,
         viewport: Viewport,
-        wind?: number,
+        overrides?: ParticleOverrides,
     ) => void;
     reset: () => void;
 }
 
 function spawnPresetParticle(
-    preset: EffectPresetDefinition,
+    preset: PresetDefinition,
     viewport: Viewport,
     rand: () => number,
 ): Particle {
@@ -38,18 +39,17 @@ export function createParticleSystem(rand: () => number): ParticleSystem {
         get particles() {
             return particles;
         },
-        advance(dt, preset, viewport, wind) {
-            emitAccumulator += preset.emitRate * dt;
+        advance(dt, preset, viewport, overrides) {
+            const { emitRate, forces } = resolveParticleFields(preset, overrides);
+
+            emitAccumulator += emitRate * dt;
 
             while (emitAccumulator >= 1) {
                 particles.push(spawnPresetParticle(preset, viewport, rand));
                 emitAccumulator -= 1;
             }
 
-            particles = stepParticles(particles, dt, {
-                ...preset.forces,
-                wind: wind ?? preset.forces.wind,
-            });
+            particles = stepParticles(particles, dt, forces);
         },
         reset() {
             particles = [];

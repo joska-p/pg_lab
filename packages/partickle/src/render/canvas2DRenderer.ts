@@ -1,18 +1,11 @@
 import type { Rgb } from '../core/color';
 import { lerp, paletteIndex, rgbToCss, sampleGradient } from '../core/color';
-import type { Particle } from '../core/particle';
 import { lifeFraction } from '../core/particle';
-import type { EffectPresetDefinition } from '../core/preset';
+import type { PresetDefinition } from '../core/preset';
+import type { ParticleRenderer } from './renderer';
 
 const SPRITE_SIZE = 64;
 const SPRITE_STEPS = 16;
-
-export interface ParticleRenderer {
-    resize: (width: number, height: number, dpr: number) => void;
-    setPreset: (preset: EffectPresetDefinition) => void;
-    draw: (particles: readonly Particle[]) => void;
-    dispose: () => void;
-}
 
 function createRadialSprite(color: Rgb, size = SPRITE_SIZE): ImageBitmap {
     const offscreen = new OffscreenCanvas(size, size);
@@ -54,7 +47,7 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement): ParticleRende
     let width = 0;
     let height = 0;
     let palette: ImageBitmap[] = [];
-    let preset: EffectPresetDefinition | null = null;
+    let preset: PresetDefinition | null = null;
 
     const clearPalette = () => {
         for (const sprite of palette) {

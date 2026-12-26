@@ -7,7 +7,7 @@ export function Scene() {
     const wind = useWind();
     const canvasRef = useParticleCanvas({
         preset: getEffectEntry(effectPresetId),
-        wind,
+        overrides: { forces: { wind } },
     });
 
     return <canvas ref={canvasRef} style={{ display: 'block', width: '100%', height: '100%' }} />;

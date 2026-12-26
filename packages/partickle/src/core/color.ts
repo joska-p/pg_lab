@@ -62,6 +62,29 @@ export function cssToRgb(css: string): Rgb {
     return { r: Number(r), g: Number(g), b: Number(b) };
 }
 
+export function hexToRgb(hex: string): Rgb {
+    const normalized = hex.trim().replace(/^#/u, '');
+    const expanded =
+        normalized.length === 3
+            ? normalized
+                  .split('')
+                  .map((char) => char + char)
+                  .join('')
+            : normalized;
+
+    if (!/^[0-9a-f]{6}$/iu.test(expanded)) {
+        throw new Error(`Couleur hex invalide : ${hex}`);
+    }
+
+    const value = Number.parseInt(expanded, 16);
+
+    return {
+        r: (value >> 16) & 0xff,
+        g: (value >> 8) & 0xff,
+        b: value & 0xff,
+    };
+}
+
 export function paletteIndex(t: number, size: number): number {
     if (size <= 1) {
         return 0;
