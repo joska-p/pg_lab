@@ -10,6 +10,7 @@ export interface Particle {
 export interface ParticleForces {
     readonly gravity: number;
     readonly drag: number;
+    readonly wind?: number;
 }
 
 export const GRAVITY = 450;
@@ -31,23 +32,20 @@ export function stepParticle(
     dt: number,
     forces: ParticleForces = DEFAULT_FORCES,
 ): Particle {
-    let { x, y, vx, vy, age } = particle;
-    const { gravity, drag } = forces;
-
+    const { gravity, drag, wind = 0 } = forces;
     const damping = Math.exp(-drag * dt);
 
-    // 1. accélération → vitesse (on met la vitesse à jour d'abord)
-    vy = vy * damping + gravity * dt;
-    vx *= damping;
+    const vx = particle.vx * damping + wind * dt;
+    const vy = particle.vy * damping + gravity * dt;
 
-    // 2. vitesse → position (avec la nouvelle vitesse)
-    x += vx * dt;
-    y += vy * dt;
-
-    // 3. horloge de la particule
-    age += dt;
-
-    return { ...particle, x, y, vx, vy, age };
+    return {
+        ...particle,
+        x: particle.x + vx * dt,
+        y: particle.y + vy * dt,
+        vx,
+        vy,
+        age: particle.age + dt,
+    };
 }
 
 export function isDead(particle: Particle): boolean {

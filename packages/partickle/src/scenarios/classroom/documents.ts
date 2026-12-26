@@ -6,8 +6,10 @@ import { Lesson02 } from './lessons/Lesson02';
 import { Lesson03 } from './lessons/Lesson03';
 import { Lesson04 } from './lessons/Lesson04';
 import { Lesson05 } from './lessons/Lesson05';
+import { Lesson06 } from './lessons/Lesson06';
 import { ColorAndBlending } from './references/ColorAndBlending';
 import { EmitterAndPopulation } from './references/EmitterAndPopulation';
+import { EmittersAndPresets } from './references/EmittersAndPresets';
 import { ForcesAndDrag } from './references/ForcesAndDrag';
 import { ParticleAnatomy } from './references/ParticleAnatomy';
 import { SpritesAndOffscreen } from './references/SpritesAndOffscreen';
@@ -58,6 +60,13 @@ export const CLASSROOM_DOCUMENTS = [
         exerciseScenarioId: 'exercise05',
     },
     {
+        id: 'lesson06',
+        title: "Leçon 06 — Cône d'émission, vent & trois effets",
+        group: 'lessons',
+        Component: Lesson06,
+        exerciseScenarioId: 'exercise06',
+    },
+    {
         id: 'reference/particle-anatomy',
         title: "Anatomie d'une particule",
         group: 'reference',
@@ -86,6 +95,12 @@ export const CLASSROOM_DOCUMENTS = [
         title: 'Sprites hors écran & enveloppes',
         group: 'reference',
         Component: SpritesAndOffscreen,
+    },
+    {
+        id: 'reference/emitters-and-presets',
+        title: "Cône polaire & préréglages d'effets",
+        group: 'reference',
+        Component: EmittersAndPresets,
     },
 ] as const satisfies readonly ClassroomDocumentDefinition[];
 

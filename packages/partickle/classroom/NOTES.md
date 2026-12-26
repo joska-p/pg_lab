@@ -21,8 +21,14 @@
   controllable dark background in `exercise04/`.
   Leçon 05 delivered and completed: pre-rendered offscreen radial sprite palette (`OffscreenCanvas`
     - `transferToImageBitmap()` + `ImageBitmap.close()` chosen by the user), pure `paletteIndex`
-      helper, and smooth fade-in/fade-out envelope in `exercise05/`. Three minor review points noted
-      (`drawImage` width/height, recreating palette on control changes, leftover placeholder DOM).
+      helper, and smooth fade-in/fade-out envelope in `exercise05/`. User subsequently fixed both
+      `drawImage` width/height and single-mount palette creation via `useEffectEvent` (only the
+      leftover `<h1>` above `<canvas>` remains in `exercise05/Scene.tsx`).
+      Leçon 06 delivered (awaiting user practice): polar cone emission (`EmitterConfig`,
+      `spawnFromEmitter` with injected `rand`), backwards-compatible `wind?: number` in
+      `ParticleForces`, and three declarative effect presets (`fire`, `smoke`, `sparks`) with unified
+      `lerp(startRadius, endRadius, t)` and `blendMode` (`lighter` vs `source-over`). Placeholder
+      scaffolded in `src/scenarios/exercise06/`.
 - **Setup validated**: one selectable exercise scenario per lesson in
   `src/scenarios/exerciseNN/`, shared pure core in `src/core/`, teaching pages as React
   components in `src/scenarios/classroom/`. Lessons and references are in-app documents;

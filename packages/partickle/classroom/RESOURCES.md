@@ -9,6 +9,9 @@
   Accessible walkthrough of `F = m · a`, force accumulation, modeling forces and terminal
   velocity. Use for: forces, drag/buoyancy intuition and why acceleration is the integration
   input.
+- [Book chapter: _The Nature of Code_ — Chapter 3, Oscillation by Daniel Shiffman](https://natureofcode.com/oscillation/)
+  Covers polar vs Cartesian coordinates and converting `(r, θ)` to `(x, y)` with `cos`/`sin`. Use
+  for: polar emitter cones (`angle`, `spread`, `speed`) instead of rectangular velocity boxes.
 - [Book chapter: _The Nature of Code_ — Chapter 4, Particle Systems by Daniel Shiffman](https://natureofcode.com/particles/)
   Accessible walkthrough from one particle to emitter, lifespan and removal, forces, textures and
   additive blending. Use for: intuition and progression of concepts (examples are p5.js, concepts
