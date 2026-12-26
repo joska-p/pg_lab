@@ -1,4 +1,4 @@
-import type { EffectPresetDefinition } from '../../core/preset';
+import type { EffectPreset as EffectPresetDefinition } from '../classroom/snapshots/lesson07';
 
 export const DEFAULT_EFFECT_PRESET = {
     id: 'fire',

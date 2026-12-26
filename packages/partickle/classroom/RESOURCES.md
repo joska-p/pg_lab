@@ -39,6 +39,16 @@
 - [WebGL Fundamentals: "Drawing Without Data"](https://webglfundamentals.org/webgl/lessons/webgl-drawing-without-data.html)
   Shows points, `gl_PointSize`, hash-based pseudo-randomness, and the caveats of `gl.POINTS`. Use
   for: moving particles to the GPU and vertex-shader-driven effects.
+- [WebGL2 Fundamentals: "Instanced Drawing"](https://webgl2fundamentals.org/webgl/lessons/webgl-instanced-drawing.html)
+  Explains `vertexAttribDivisor`, per-instance attributes and `drawArraysInstanced` to collapse
+  many copies into one draw call. Use for: the WebGL2 particle renderer (lesson 08) and instanced
+  quad geometry.
+- [WebGL Fundamentals: "WebGL and Alpha"](https://webglfundamentals.org/webgl/lessons/webgl-and-alpha.html)
+  Explains premultiplied alpha, blending and the opaque canvas context. Use for: mapping
+  `lighter` / `source-over` presets to `blendFunc` and `clearColor` in WebGL2.
+- [MDN: `HTMLCanvasElement.getContext()`](https://developer.mozilla.org/en-US/docs/Web/API/HTMLCanvasElement/getContext)
+  Reference for context creation and the rule that a canvas keeps a single context type. Use for:
+  the renderer-switch caveat (remount the `<canvas>` with a React `key`).
 - [WebGL2 Fundamentals: "GPGPU"](https://webgl2fundamentals.org/webgl/lessons/webgl-gpgpu.html)
   Explains ping-pong buffers/textures and transform feedback, with a particle update example. Use
   for: simulating particles on the GPU in WebGL2 (later phase).

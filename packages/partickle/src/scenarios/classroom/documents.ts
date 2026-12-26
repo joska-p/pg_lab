@@ -8,6 +8,7 @@ import { Lesson04 } from './lessons/Lesson04';
 import { Lesson05 } from './lessons/Lesson05';
 import { Lesson06 } from './lessons/Lesson06';
 import { Lesson07 } from './lessons/Lesson07';
+import { Lesson08 } from './lessons/Lesson08';
 import { ColorAndBlending } from './references/ColorAndBlending';
 import { EmitterAndPopulation } from './references/EmitterAndPopulation';
 import { EmittersAndPresets } from './references/EmittersAndPresets';
@@ -15,6 +16,7 @@ import { ForcesAndDrag } from './references/ForcesAndDrag';
 import { ParticleAnatomy } from './references/ParticleAnatomy';
 import { ReactFacade } from './references/ReactFacade';
 import { SpritesAndOffscreen } from './references/SpritesAndOffscreen';
+import { WebGlRenderer } from './references/WebGlRenderer';
 import type { ClassroomDocument, ClassroomDocumentId, ClassroomDocumentGroup } from './types';
 
 interface ClassroomDocumentDefinition {
@@ -76,6 +78,13 @@ export const CLASSROOM_DOCUMENTS = [
         exerciseScenarioId: 'exercise07',
     },
     {
+        id: 'lesson08',
+        title: 'Leçon 08 — Un renderer WebGL derrière le même contrat',
+        group: 'lessons',
+        Component: Lesson08,
+        exerciseScenarioId: 'exercise08',
+    },
+    {
         id: 'reference/particle-anatomy',
         title: "Anatomie d'une particule",
         group: 'reference',
@@ -116,6 +125,12 @@ export const CLASSROOM_DOCUMENTS = [
         title: 'Façade React & cycle de vie',
         group: 'reference',
         Component: ReactFacade,
+    },
+    {
+        id: 'reference/webgl-renderer',
+        title: 'Renderer WebGL2 & instancing',
+        group: 'reference',
+        Component: WebGlRenderer,
     },
 ] as const satisfies readonly ClassroomDocumentDefinition[];
 

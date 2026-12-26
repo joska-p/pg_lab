@@ -28,13 +28,21 @@
       `spawnFromEmitter` with injected `rand`), backwards-compatible `wind?: number` in
       `ParticleForces`, and three declarative effect presets (`fire`, `smoke`, `sparks`) with unified
       `lerp(startRadius, endRadius, t)` and `blendMode` (`lighter` vs `source-over`) in `exercise06/`.
-      Leçon 07 delivered (awaiting user practice): extract a React **hook** facade (user already has
-      a key-in-hand facade for `glaze` and wants to test the hook form this time).
-      Target: `src/core/preset.ts` (`EffectPreset` + `originY`), `src/runtime/particleSystem.ts`,
+      Leçon 07 delivered and completed: `src/core/preset.ts` (`EffectPresetDefinition<TId>` with
+      `originY`, generic IDs derived via `satisfies`), `src/runtime/particleSystem.ts`,
       `src/render/canvas2DRenderer.ts` behind `ParticleRenderer`, and
       `src/react/useParticleCanvas.ts` (`useEffectEvent` for live config, lifecycle tied to canvas).
-      A working "before" copy lives in `src/scenarios/exercise07/`; `FacadeDemo` compares naive
-      reactive deps vs facade counters (loop starts, palettes, sprites closed).
+      Old exercises 01–06 now import their frozen `lessonNN` snapshots. Known follow-ups: `blendMode`
+      is typed `GlobalCompositeOperation` (DOM leak) and `exercise07/sprite.ts` is unused.
+      Leçon 08 delivered (awaiting user practice): add a WebGL2 renderer behind the same
+      `ParticleRenderer` contract. Target: shared `src/render/renderer.ts` (`RendererKind` +
+      `ParticleRenderer`), closed `BlendMode` union in `core/preset.ts`, pure `hexToRgb` in
+      `core/color.ts`, `src/render/webglRenderer.ts` (instanced quad, GLSL 300 es, one
+      `drawArraysInstanced`, GPU disposal), and `renderer?: 'canvas2d' | 'webgl'` in
+      `useParticleCanvas` (effect dependency on `rendererKind`, canvas remounted with `key`).
+      `src/scenarios/exercise08/` starts as a working Canvas 2D scene with the Rendu toggle already
+      in `Controls.tsx` and a high-count `Brasier` preset (~2 000 particles); `WebGLDemo` compares
+      Canvas 2D vs WebGL2 fps/particles/draw calls across a density slider.
 - **Setup validated**: one selectable exercise scenario per lesson in
   `src/scenarios/exerciseNN/`, shared pure core in `src/core/`, teaching pages as React
   components in `src/scenarios/classroom/`. Lessons and references are in-app documents;
