@@ -4,7 +4,7 @@ import type { PresetId } from './presets';
 import { DEFAULT_PRESET, getPreset } from './presets';
 
 interface StoreState {
-    preset: PresetId;
+    presetId: PresetId;
     wind: number;
     vortex: number;
     flow: number;
@@ -12,19 +12,19 @@ interface StoreState {
 }
 
 const store = create<StoreState>(() => ({
-    preset: DEFAULT_PRESET.id,
+    presetId: DEFAULT_PRESET.id,
     wind: DEFAULT_PRESET.forces.wind,
     vortex: 520,
     flow: 160,
     pointer: 760,
 }));
 
-export function usePreset() {
-    return store((state) => state.preset);
+export function usePresetId() {
+    return store((state) => state.presetId);
 }
 
-export function setPreset(preset: PresetId) {
-    store.setState({ preset, wind: getPreset(preset).forces.wind });
+export function setPresetId(presetId: PresetId) {
+    store.setState({ presetId, wind: getPreset(presetId).forces.wind });
 }
 
 export function useWind() {

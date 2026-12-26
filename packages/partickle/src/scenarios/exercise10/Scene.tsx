@@ -1,9 +1,9 @@
 import { useParticleCanvas } from './lib/react/useParticleCanvas';
 import { getPreset } from './presets';
-import { usePreset, useFlow, usePointer, useVortex, useWind } from './store';
+import { usePresetId, useFlow, usePointer, useVortex, useWind } from './store';
 
 export function Scene() {
-    const presetId = usePreset();
+    const presetId = usePresetId();
     const wind = useWind();
     const vortex = useVortex();
     const flow = useFlow();

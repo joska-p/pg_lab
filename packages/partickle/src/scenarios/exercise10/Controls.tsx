@@ -3,7 +3,7 @@ import { Slider } from '@repo/ui/components/Slider';
 
 import { presetOptions } from './presets';
 import {
-    setPreset,
+    setPresetId,
     setFlow,
     setPointer,
     setVortex,
@@ -22,7 +22,7 @@ export function Controls() {
 
     return (
         <>
-            <Segmented label="Preset" options={presetOptions} onValueChange={setPreset} />
+            <Segmented label="Preset" options={presetOptions} onValueChange={setPresetId} />
             <Slider
                 label="Vent"
                 value={wind}
