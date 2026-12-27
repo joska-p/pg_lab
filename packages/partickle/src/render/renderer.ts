@@ -8,7 +8,7 @@ export type RendererKind = 'canvas2d' | 'webgl';
 export interface ParticleRenderer {
     resize: (width: number, height: number, dpr: number) => void;
     setPreset: (preset: PresetDefinition) => void;
-    draw: (particles: readonly Particle[]) => void;
+    draw: (particles: readonly Particle[], dt: number, trail: number) => void;
     dispose: () => void;
 }
 

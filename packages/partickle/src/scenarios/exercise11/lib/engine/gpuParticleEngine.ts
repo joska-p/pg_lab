@@ -2,6 +2,7 @@ import type { Rgb } from '../core/color';
 import { hexToRgb, sampleGradient } from '../core/color';
 import type { PresetDefinition } from '../core/preset';
 import { resolveParticleFields } from '../core/preset';
+import { createTrailTarget, trailFade } from '../render/webgl/trailTarget';
 import FRAGMENT_SHADER_SOURCE from './gpuRender.frag.glsl?raw';
 import VERTEX_SHADER_SOURCE from './gpuRender.vert.glsl?raw';
 import UPDATE_VERTEX_SHADER_SOURCE from './gpuUpdate.vert.glsl?raw';
@@ -173,6 +174,8 @@ export function createGpuParticleEngine(
         throw new Error("Can't load WebGL2 context");
     }
 
+    const trailTarget = createTrailTarget(gl);
+
     const updateProgram = createProgram(
         gl,
         UPDATE_VERTEX_SHADER_SOURCE,
@@ -261,6 +264,9 @@ export function createGpuParticleEngine(
     let initialized = false;
     let disposed = false;
     let elapsed = 0;
+    let lastDt = 0;
+    let lastTrail = 0;
+    let activeEstimate = 0;
     let readBuffer = stateBufferA;
     let writeBuffer = stateBufferB;
     let readUpdateVao = updateVaoA;
@@ -333,7 +339,15 @@ export function createGpuParticleEngine(
                 return;
             }
 
-            const { emitRate, forces, field } = resolveParticleFields(preset, overrides);
+            const resolved = resolveParticleFields(preset, overrides);
+            const { emitRate, forces, field } = resolved;
+
+            lastDt = dt;
+            lastTrail = resolved.trail;
+            const averageLifetime = (preset.emitter.lifetime.min + preset.emitter.lifetime.max) / 2;
+
+            activeEstimate = Math.round(emitRate * averageLifetime);
+
             const pointer = overrides?.pointer ?? null;
 
             elapsed += dt;
@@ -398,9 +412,9 @@ export function createGpuParticleEngine(
 
             const background = hexToRgb(preset.background);
 
-            gl.viewport(0, 0, canvas.width, canvas.height);
-            gl.clearColor(background.r / 255, background.g / 255, background.b / 255, 1);
-            gl.clear(gl.COLOR_BUFFER_BIT);
+            trailTarget.resize(canvas.width, canvas.height);
+            trailTarget.begin(trailFade(lastDt, lastTrail), background);
+
             gl.useProgram(renderProgram);
             gl.uniform2f(renderUniforms.resolution, width, height);
             gl.uniform1f(renderUniforms.startRadius, preset.startRadius);
@@ -417,6 +431,8 @@ export function createGpuParticleEngine(
             gl.bindVertexArray(readRenderVao);
             gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, capacity);
             gl.bindVertexArray(null);
+
+            trailTarget.present();
         },
         dispose() {
             if (disposed) {
@@ -424,6 +440,7 @@ export function createGpuParticleEngine(
             }
 
             disposed = true;
+            trailTarget.dispose();
             gl.deleteTransformFeedback(transformFeedback);
             gl.deleteTexture(gradientTexture);
             gl.deleteBuffer(quadBuffer);
@@ -435,6 +452,9 @@ export function createGpuParticleEngine(
             gl.deleteVertexArray(renderVaoB);
             gl.deleteProgram(updateProgram);
             gl.deleteProgram(renderProgram);
+        },
+        getStats() {
+            return { particles: activeEstimate, capacity: initialized ? capacity : null };
         },
     };
 }

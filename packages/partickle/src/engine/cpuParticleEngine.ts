@@ -1,4 +1,4 @@
-import type { PresetDefinition } from '../core/preset';
+import type { PresetDefinition, ResolvedParticleFields } from '../core/preset';
 import type { ParticleRenderer } from '../render/renderer';
 import { createParticleSystem } from '../runtime/particleSystem';
 import type { ParticleEngine } from './particleEngine';
@@ -9,6 +9,8 @@ export function createCpuParticleEngine(
 ): ParticleEngine {
     const system = createParticleSystem(rand);
     let preset: PresetDefinition | null = null;
+    let dt = 0;
+    let resolved: ResolvedParticleFields | null = null;
 
     return {
         resize(width, height, dpr) {
@@ -19,18 +21,23 @@ export function createCpuParticleEngine(
             renderer.setPreset(nextPreset);
             system.reset();
         },
-        advance(dt, viewport, overrides) {
+        advance(nextDt, viewport, overrides) {
             if (preset === null) {
                 return;
             }
 
-            system.advance(dt, preset, viewport, overrides);
+            dt = nextDt;
+
+            resolved = system.advance(nextDt, preset, viewport, overrides);
         },
         draw() {
-            renderer.draw(system.particles);
+            renderer.draw(system.particles, dt, resolved?.trail ?? 0);
         },
         dispose() {
             renderer.dispose();
+        },
+        getStats() {
+            return { particles: system.particles.length, capacity: null };
         },
     };
 }

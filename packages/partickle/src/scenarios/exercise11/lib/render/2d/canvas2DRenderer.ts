@@ -1,8 +1,9 @@
-import type { Rgb } from '../core/color';
-import { lerp, paletteIndex, rgbToCss, sampleGradient } from '../core/color';
-import { lifeFraction } from '../core/particle';
-import type { PresetDefinition } from '../core/preset';
-import type { ParticleRenderer } from './renderer';
+import type { Rgb } from '../../core/color';
+import { hexToRgb, lerp, paletteIndex, rgbToCss, sampleGradient } from '../../core/color';
+import { lifeFraction } from '../../core/particle';
+import type { PresetDefinition } from '../../core/preset';
+import type { ParticleRenderer } from '../renderer';
+import { trailFade } from '../webgl/trailTarget';
 
 const SPRITE_SIZE = 64;
 const SPRITE_STEPS = 16;
@@ -70,14 +71,17 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement): ParticleRende
             preset = nextPreset;
             palette = createSpritePalette(nextPreset.stops);
         },
-        draw(particles) {
+        draw(particles, dt, trail) {
             if (preset === null) {
                 return;
             }
 
+            const fade = trailFade(dt, trail);
+            const background = hexToRgb(preset.background);
+
             context.globalCompositeOperation = 'source-over';
             context.globalAlpha = 1;
-            context.fillStyle = preset.background;
+            context.fillStyle = rgbToCss(background, 1 - fade);
             context.fillRect(0, 0, width, height);
             context.globalCompositeOperation = preset.blendMode;
 

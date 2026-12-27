@@ -1,14 +1,14 @@
 import type { Particle } from '../core/particle';
 import type { PresetDefinition } from '../core/preset';
-import { createCanvas2DRenderer } from './canvas2DRenderer';
-import { createWebGLRenderer } from './webglRenderer';
+import { createCanvas2DRenderer } from './2d/canvas2DRenderer';
+import { createWebGLRenderer } from './webgl/webglRenderer';
 
 export type RendererKind = 'canvas2d' | 'webgl';
 
 export interface ParticleRenderer {
     resize: (width: number, height: number, dpr: number) => void;
     setPreset: (preset: PresetDefinition) => void;
-    draw: (particles: readonly Particle[]) => void;
+    draw: (particles: readonly Particle[], dt: number, trail: number) => void;
     dispose: () => void;
 }
 

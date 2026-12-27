@@ -23,6 +23,7 @@ export const DEFAULT_PRESET = {
     peakAlpha: 0.32,
     blendMode: 'lighter',
     background: '#0a0d16',
+    trail: 0.42,
 } as const satisfies PresetDefinition;
 
 const PRESETS = [
@@ -50,6 +51,7 @@ const PRESETS = [
         peakAlpha: 0.45,
         blendMode: 'lighter',
         background: '#12100e',
+        trail: 0.28,
     },
     {
         id: 'smoke',
@@ -74,6 +76,7 @@ const PRESETS = [
         peakAlpha: 0.24,
         blendMode: 'source-over',
         background: '#17191d',
+        trail: 0.45,
     },
     {
         id: 'sparks',
@@ -98,6 +101,7 @@ const PRESETS = [
         peakAlpha: 0.9,
         blendMode: 'lighter',
         background: '#100d0b',
+        trail: 0.55,
     },
     {
         id: 'inferno',
@@ -123,6 +127,7 @@ const PRESETS = [
         peakAlpha: 0.4,
         blendMode: 'lighter',
         background: '#12100e',
+        trail: 0.35,
     },
 ] as const satisfies PresetDefinition[];
 

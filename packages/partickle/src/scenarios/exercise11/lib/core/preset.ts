@@ -20,12 +20,14 @@ export interface PresetDefinition<TId extends string = string> {
     readonly blendMode: BlendMode;
     readonly background: string;
     readonly field?: ForceField;
+    readonly trail?: number;
 }
 
 export interface ParticleOverrides {
     readonly emitRate?: number;
     readonly forces?: Partial<ParticleForces>;
     readonly field?: Partial<ForceField>;
+    readonly trail?: number;
     readonly pointer?: Point | null;
 }
 
@@ -33,6 +35,7 @@ export interface ResolvedParticleFields {
     readonly emitRate: number;
     readonly forces: Required<ParticleForces>;
     readonly field: ForceField;
+    readonly trail: number;
 }
 
 export function resolveParticleFields(
@@ -51,5 +54,6 @@ export function resolveParticleFields(
             ...preset.field,
             ...overrides.field,
         },
+        trail: overrides.trail ?? preset.trail ?? 0,
     };
 }

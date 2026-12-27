@@ -4,6 +4,7 @@ import { lifeFraction } from '../core/particle';
 import type { PresetDefinition } from '../core/preset';
 import FRAGMENT_SHADER_SOURCE from './fragment.glsl?raw';
 import type { ParticleRenderer } from './renderer';
+import { createTrailTarget, trailFade } from './trailTarget';
 import VERTEX_SHADER_SOURCE from './vertex.glsl?raw';
 
 const FLOATS_PER_PARTICLE = 8;
@@ -104,6 +105,8 @@ export function createWebGLRenderer(canvas: HTMLCanvasElement): ParticleRenderer
     let instanceData = new Float32Array(0);
     let disposed = false;
 
+    const trailTarget = createTrailTarget(gl);
+
     return {
         resize(cssWidth, cssHeight, dpr) {
             width = cssWidth;
@@ -111,74 +114,74 @@ export function createWebGLRenderer(canvas: HTMLCanvasElement): ParticleRenderer
             canvas.width = Math.round(cssWidth * dpr);
             canvas.height = Math.round(cssHeight * dpr);
             gl.viewport(0, 0, canvas.width, canvas.height);
+            trailTarget.resize(canvas.width, canvas.height);
         },
         setPreset(nextPreset) {
             preset = nextPreset;
         },
-        draw(particles) {
+        draw(particles, dt, trail) {
             if (preset === null || disposed) {
                 return;
             }
 
             const background = hexToRgb(preset.background);
 
-            gl.viewport(0, 0, canvas.width, canvas.height);
-            gl.clearColor(background.r / 255, background.g / 255, background.b / 255, 1);
-            gl.clear(gl.COLOR_BUFFER_BIT);
+            trailTarget.resize(canvas.width, canvas.height);
+            trailTarget.begin(trailFade(dt, trail), background);
 
             const count = particles.length;
 
-            if (count === 0) {
-                return;
-            }
+            if (count > 0) {
+                const needed = count * FLOATS_PER_PARTICLE;
 
-            const needed = count * FLOATS_PER_PARTICLE;
-
-            if (instanceData.length < needed) {
-                instanceData = new Float32Array(needed);
-            }
-
-            for (let i = 0; i < count; i++) {
-                const particle = particles[i];
-
-                if (particle === undefined) {
-                    continue;
+                if (instanceData.length < needed) {
+                    instanceData = new Float32Array(needed);
                 }
 
-                const t = lifeFraction(particle);
-                const alpha = Math.sin(t * Math.PI) * preset.peakAlpha;
-                const radius = lerp(preset.startRadius, preset.endRadius, t);
-                const color: Rgb = sampleGradient(preset.stops, t);
-                const offset = i * FLOATS_PER_PARTICLE;
+                for (let i = 0; i < count; i++) {
+                    const particle = particles[i];
 
-                instanceData[offset] = particle.x;
-                instanceData[offset + 1] = particle.y;
-                instanceData[offset + 2] = radius;
-                instanceData[offset + 3] = 0;
-                instanceData[offset + 4] = color.r / 255;
-                instanceData[offset + 5] = color.g / 255;
-                instanceData[offset + 6] = color.b / 255;
-                instanceData[offset + 7] = alpha;
+                    if (particle === undefined) {
+                        continue;
+                    }
+
+                    const t = lifeFraction(particle);
+                    const alpha = Math.sin(t * Math.PI) * preset.peakAlpha;
+                    const radius = lerp(preset.startRadius, preset.endRadius, t);
+                    const color: Rgb = sampleGradient(preset.stops, t);
+                    const offset = i * FLOATS_PER_PARTICLE;
+
+                    instanceData[offset] = particle.x;
+                    instanceData[offset + 1] = particle.y;
+                    instanceData[offset + 2] = radius;
+                    instanceData[offset + 3] = 0;
+                    instanceData[offset + 4] = color.r / 255;
+                    instanceData[offset + 5] = color.g / 255;
+                    instanceData[offset + 6] = color.b / 255;
+                    instanceData[offset + 7] = alpha;
+                }
+
+                gl.useProgram(program);
+                gl.bindVertexArray(vao);
+                gl.uniform2f(resolutionLocation, width, height);
+                gl.enable(gl.BLEND);
+                gl.blendFunc(
+                    gl.SRC_ALPHA,
+                    preset.blendMode === 'lighter' ? gl.ONE : gl.ONE_MINUS_SRC_ALPHA,
+                );
+                gl.bindBuffer(gl.ARRAY_BUFFER, instanceBuffer);
+
+                if (count > capacity) {
+                    capacity = Math.max(count, capacity * 2);
+                    gl.bufferData(gl.ARRAY_BUFFER, capacity * BYTES_PER_PARTICLE, gl.DYNAMIC_DRAW);
+                }
+
+                gl.bufferSubData(gl.ARRAY_BUFFER, 0, instanceData.subarray(0, needed));
+                gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, count);
+                gl.bindVertexArray(null);
             }
 
-            gl.useProgram(program);
-            gl.bindVertexArray(vao);
-            gl.uniform2f(resolutionLocation, width, height);
-            gl.enable(gl.BLEND);
-            gl.blendFunc(
-                gl.SRC_ALPHA,
-                preset.blendMode === 'lighter' ? gl.ONE : gl.ONE_MINUS_SRC_ALPHA,
-            );
-            gl.bindBuffer(gl.ARRAY_BUFFER, instanceBuffer);
-
-            if (count > capacity) {
-                capacity = Math.max(count, capacity * 2);
-                gl.bufferData(gl.ARRAY_BUFFER, capacity * BYTES_PER_PARTICLE, gl.DYNAMIC_DRAW);
-            }
-
-            gl.bufferSubData(gl.ARRAY_BUFFER, 0, instanceData.subarray(0, needed));
-            gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, count);
-            gl.bindVertexArray(null);
+            trailTarget.present();
         },
         dispose() {
             if (disposed) {
@@ -186,6 +189,7 @@ export function createWebGLRenderer(canvas: HTMLCanvasElement): ParticleRenderer
             }
 
             disposed = true;
+            trailTarget.dispose();
             gl.deleteBuffer(quadBuffer);
             gl.deleteBuffer(instanceBuffer);
             gl.deleteVertexArray(vao);

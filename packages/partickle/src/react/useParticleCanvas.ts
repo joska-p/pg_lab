@@ -3,6 +3,7 @@ import type { RefObject } from 'react';
 
 import type { Point } from '../core/forceField';
 import type { ParticleOverrides, PresetDefinition } from '../core/preset';
+import { resolveParticleFields } from '../core/preset';
 import { createCpuParticleEngine } from '../engine/cpuParticleEngine';
 import { createGpuParticleEngine } from '../engine/gpuParticleEngine';
 import type { EngineKind, ParticleEngine } from '../engine/particleEngine';
@@ -10,12 +11,31 @@ import type { RendererKind } from '../render/renderer';
 import { createRenderer } from '../render/renderer';
 
 const MAX_DT = 1 / 30;
+const STATS_INTERVAL_MS = 250;
+
+export interface ParticleStats {
+    readonly fps: number;
+    readonly frameMs: number;
+    readonly width: number;
+    readonly height: number;
+    readonly dpr: number;
+    readonly pixelWidth: number;
+    readonly pixelHeight: number;
+    readonly engine: EngineKind;
+    readonly renderer: RendererKind;
+    readonly presetId: string;
+    readonly trail: number;
+    readonly particles: number;
+    readonly capacity: number | null;
+    readonly pointer: Point | null;
+}
 
 export interface ParticleCanvasOptions {
     readonly preset: PresetDefinition;
     readonly overrides?: ParticleOverrides;
     readonly renderer?: RendererKind;
     readonly engine?: EngineKind;
+    readonly onStats?: (stats: ParticleStats) => void;
 }
 
 export function useParticleCanvas(
@@ -23,6 +43,9 @@ export function useParticleCanvas(
 ): RefObject<HTMLCanvasElement | null> {
     const canvasRef = useRef<HTMLCanvasElement | null>(null);
     const readOptions = useEffectEvent(() => options);
+    const emitStats = useEffectEvent((stats: ParticleStats) => {
+        options.onStats?.(stats);
+    });
     const rendererKind = options.renderer ?? 'canvas2d';
     const engineKind = options.engine ?? 'cpu';
 
@@ -44,6 +67,9 @@ export function useParticleCanvas(
         let lastTime = 0;
         let activePreset: PresetDefinition | null = null;
         let pointer: Point | null = null;
+        let currentDpr = 1;
+        let statsSince = 0;
+        let statsFrames = 0;
 
         const handlePointerMove = (event: PointerEvent) => {
             const rect = canvas.getBoundingClientRect();
@@ -69,6 +95,7 @@ export function useParticleCanvas(
 
             width = rect.width;
             height = rect.height;
+            currentDpr = dpr;
             engine.resize(width, height, dpr);
         };
 
@@ -94,6 +121,39 @@ export function useParticleCanvas(
 
             engine.advance(dt, { width, height }, { ...overrides, pointer });
             engine.draw();
+
+            if (statsSince === 0) {
+                statsSince = now;
+            }
+
+            statsFrames += 1;
+
+            const statsElapsed = now - statsSince;
+
+            if (statsElapsed >= STATS_INTERVAL_MS) {
+                const engineStats = engine.getStats();
+                const resolved = resolveParticleFields(preset, overrides);
+
+                emitStats({
+                    fps: (statsFrames * 1000) / statsElapsed,
+                    frameMs: statsElapsed / statsFrames,
+                    width,
+                    height,
+                    dpr: currentDpr,
+                    pixelWidth: canvas.width,
+                    pixelHeight: canvas.height,
+                    engine: engineKind,
+                    renderer: engineKind === 'gpu' ? 'webgl' : rendererKind,
+                    presetId: preset.id,
+                    trail: resolved.trail,
+                    particles: engineStats.particles,
+                    capacity: engineStats.capacity,
+                    pointer: pointer === null ? null : { x: pointer.x, y: pointer.y },
+                });
+                statsSince = now;
+                statsFrames = 0;
+            }
+
             frameId = requestAnimationFrame(tick);
         };
 

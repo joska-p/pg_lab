@@ -75,6 +75,15 @@
       contrôles Traînée / Moteur / Rendu présents mais non branchés ; `exercise11/lib/` copie la
       bibliothèque partagée à la fin de la leçon 10. `src/` partagé reste intact jusqu'à ce que
       l'utilisateur termine l'exercice.
+      Leçon 11 terminée : `trail` résolu dans `core/preset.ts`, `ParticleSystem.advance` renvoie
+      les champs résolus, `ParticleRenderer.draw(particles, dt, trail)` et fondu `exp(-dt / τ)` en
+      Canvas 2D, `TrailTarget` WebGL en ping-pong (`render/trailTarget.ts`) branché dans
+      `webglRenderer.ts` et `gpuParticleEngine.ts`, `EngineStats`/`getStats` (vivantes exactes
+      CPU, estimation + pool GPU), `ParticleStats` émis à 4 Hz par `useParticleCanvas`,
+      `DebugOverlay.tsx`, `Scene.tsx` câblé (trail, moteur, renderer, `key`, overlay) et valeurs
+      `trail` dans `presets.ts`. Validé visuellement (CPU Canvas 2D, CPU WebGL, GPU, HUD,
+      redimensionnement) puis promu de `exercise11/lib/` vers `src/` (layout `render/` plat
+      conservé côté partagé, avec `fragment.glsl`/`vertex.glsl`).
 - **Setup validated**: one selectable exercise scenario per lesson in
   `src/scenarios/exerciseNN/`, shared pure core in `src/core/`, teaching pages as React
   components in `src/scenarios/classroom/`. Lessons and references are in-app documents;
