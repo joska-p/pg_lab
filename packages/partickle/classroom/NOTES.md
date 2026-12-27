@@ -57,6 +57,24 @@
       slider, and Tourbillon/Flux/Curseur sliders present in `Controls.tsx` but not yet wired;
       `exercise10/lib/` mirrors the shared library at this lesson's start. Shared `src/` is
       intentionally untouched until the user completes the exercise.
+      Leçon 10 terminée : champ dans `exercise10/lib/core/forceField.ts` (miroir promu dans
+      `src/core/forceField.ts`), parité CPU/GPU vérifiée (uniformes `u_time`, `u_pointer`,
+      `u_pointerActive`, `u_field*`), curseurs Tourbillon/Flux/Curseur branchés dans
+      `exercise10/Scene.tsx`. Réorganisation de l'exercice : `presets.ts` expose
+      `DEFAULT_PRESET` / `PresetId` / `getPreset` / `presetOptions`, et le store nomme
+      uniformément `usePresetId` / `setPresetId` (plus clair que `getEffectEntry` /
+      `useEffectPreset` dans l'extrait de la leçon 10). Le pointeur est suivi par le hook
+      (`pointermove` / `pointerleave`) et fusionné dans les overrides sans relancer l'effet.
+      Leçon 11 livrée (pratique pas commencée) : `classroom/lessons/Lesson11.tsx`,
+      `references/TrailsAndDebug.tsx`, `components/TrailDemo.tsx` et
+      `snapshots/lesson11.ts` enseignent la persistance `trail` (fondu exponentiel
+      `exp(-dt / τ)` partagé CPU/GPU), la cible de rendu WebGL en ping-pong
+      (`render/trailTarget.ts`), l'élargissement de `ParticleRenderer.draw(particles, dt, trail)`
+      et un HUD de debug (`ParticleStats` émis à 4 Hz par `useParticleCanvas`, composant
+      `DebugOverlay`). `exercise11/` est un squelette compilable repris de `exercise10` avec
+      contrôles Traînée / Moteur / Rendu présents mais non branchés ; `exercise11/lib/` copie la
+      bibliothèque partagée à la fin de la leçon 10. `src/` partagé reste intact jusqu'à ce que
+      l'utilisateur termine l'exercice.
 - **Setup validated**: one selectable exercise scenario per lesson in
   `src/scenarios/exerciseNN/`, shared pure core in `src/core/`, teaching pages as React
   components in `src/scenarios/classroom/`. Lessons and references are in-app documents;

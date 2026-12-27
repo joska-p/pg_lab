@@ -196,6 +196,15 @@ export function createGpuParticleEngine(
         speed: gl.getUniformLocation(updateProgram, 'u_speed'),
         lifetime: gl.getUniformLocation(updateProgram, 'u_lifetime'),
         originSpreadX: gl.getUniformLocation(updateProgram, 'u_originSpreadX'),
+        time: gl.getUniformLocation(updateProgram, 'u_time'),
+        pointer: gl.getUniformLocation(updateProgram, 'u_pointer'),
+        pointerActive: gl.getUniformLocation(updateProgram, 'u_pointerActive'),
+        fieldVortex: gl.getUniformLocation(updateProgram, 'u_fieldVortex'),
+        fieldFlow: gl.getUniformLocation(updateProgram, 'u_fieldFlow'),
+        fieldPointer: gl.getUniformLocation(updateProgram, 'u_fieldPointer'),
+        fieldRadius: gl.getUniformLocation(updateProgram, 'u_fieldRadius'),
+        fieldScale: gl.getUniformLocation(updateProgram, 'u_fieldScale'),
+        fieldSpeed: gl.getUniformLocation(updateProgram, 'u_fieldSpeed'),
     };
     const renderStateLocation = gl.getAttribLocation(renderProgram, 'a_state');
     const renderMetaLocation = gl.getAttribLocation(renderProgram, 'a_meta');
@@ -251,6 +260,7 @@ export function createGpuParticleEngine(
     let needsReset = false;
     let initialized = false;
     let disposed = false;
+    let elapsed = 0;
     let readBuffer = stateBufferA;
     let writeBuffer = stateBufferB;
     let readUpdateVao = updateVaoA;
@@ -265,6 +275,7 @@ export function createGpuParticleEngine(
 
         capacity = computeCapacity(preset);
         cycleDuration = capacity / Math.max(preset.emitRate, 0.001);
+        elapsed = 0;
         const initial = createInitialState(capacity, cycleDuration, preset, width, height, rand);
 
         gl.bindBuffer(gl.ARRAY_BUFFER, stateBufferA);
@@ -322,10 +333,22 @@ export function createGpuParticleEngine(
                 return;
             }
 
-            const { emitRate, forces } = resolveParticleFields(preset, overrides);
+            const { emitRate, forces, field } = resolveParticleFields(preset, overrides);
+            const pointer = overrides?.pointer ?? null;
+
+            elapsed += dt;
 
             gl.useProgram(updateProgram);
             gl.uniform1f(updateUniforms.dt, dt);
+            gl.uniform1f(updateUniforms.time, elapsed);
+            gl.uniform2f(updateUniforms.pointer, pointer?.x ?? 0, pointer?.y ?? 0);
+            gl.uniform1f(updateUniforms.pointerActive, pointer === null ? 0 : 1);
+            gl.uniform1f(updateUniforms.fieldVortex, field.vortex);
+            gl.uniform1f(updateUniforms.fieldFlow, field.flow);
+            gl.uniform1f(updateUniforms.fieldPointer, field.pointer);
+            gl.uniform1f(updateUniforms.fieldRadius, field.radius);
+            gl.uniform1f(updateUniforms.fieldScale, field.scale);
+            gl.uniform1f(updateUniforms.fieldSpeed, field.speed);
             gl.uniform2f(updateUniforms.resolution, width, height);
             gl.uniform1f(updateUniforms.originY, preset.originY);
             gl.uniform1f(updateUniforms.cycle, capacity / Math.max(emitRate, 0.001));

@@ -1,5 +1,7 @@
 import type { Rgb } from './color';
 import type { EmitterConfig } from './emitter';
+import type { ForceField, Point } from './forceField';
+import { NO_FORCE_FIELD } from './forceField';
 import type { ParticleForces } from './particle';
 
 type BlendMode = 'lighter' | 'source-over';
@@ -17,16 +19,20 @@ export interface PresetDefinition<TId extends string = string> {
     readonly peakAlpha: number;
     readonly blendMode: BlendMode;
     readonly background: string;
+    readonly field?: ForceField;
 }
 
 export interface ParticleOverrides {
     readonly emitRate?: number;
     readonly forces?: Partial<ParticleForces>;
+    readonly field?: Partial<ForceField>;
+    readonly pointer?: Point | null;
 }
 
 export interface ResolvedParticleFields {
     readonly emitRate: number;
     readonly forces: Required<ParticleForces>;
+    readonly field: ForceField;
 }
 
 export function resolveParticleFields(
@@ -39,6 +45,11 @@ export function resolveParticleFields(
             gravity: overrides.forces?.gravity ?? preset.forces.gravity,
             drag: overrides.forces?.drag ?? preset.forces.drag,
             wind: overrides.forces?.wind ?? preset.forces.wind,
+        },
+        field: {
+            ...NO_FORCE_FIELD,
+            ...preset.field,
+            ...overrides.field,
         },
     };
 }

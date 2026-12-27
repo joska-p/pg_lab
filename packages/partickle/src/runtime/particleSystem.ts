@@ -34,13 +34,25 @@ function spawnPresetParticle(
 export function createParticleSystem(rand: () => number): ParticleSystem {
     let particles: Particle[] = [];
     let emitAccumulator = 0;
+    let elapsed = 0;
 
     return {
         get particles() {
             return particles;
         },
         advance(dt, preset, viewport, overrides) {
-            const { emitRate, forces } = resolveParticleFields(preset, overrides);
+            const { emitRate, forces, field } = resolveParticleFields(preset, overrides);
+
+            elapsed += dt;
+
+            const fieldStep = {
+                field,
+                context: {
+                    time: elapsed,
+                    pointer: overrides?.pointer ?? null,
+                    center: { x: viewport.width * 0.5, y: viewport.height * 0.5 },
+                },
+            };
 
             emitAccumulator += emitRate * dt;
 
@@ -49,11 +61,12 @@ export function createParticleSystem(rand: () => number): ParticleSystem {
                 emitAccumulator -= 1;
             }
 
-            particles = stepParticles(particles, dt, forces);
+            particles = stepParticles(particles, dt, forces, fieldStep);
         },
         reset() {
             particles = [];
             emitAccumulator = 0;
+            elapsed = 0;
         },
     };
 }

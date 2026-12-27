@@ -11,6 +11,7 @@ import { Lesson07 } from './lessons/Lesson07';
 import { Lesson08 } from './lessons/Lesson08';
 import { Lesson09 } from './lessons/Lesson09';
 import { Lesson10 } from './lessons/Lesson10';
+import { Lesson11 } from './lessons/Lesson11';
 import { ColorAndBlending } from './references/ColorAndBlending';
 import { EmitterAndPopulation } from './references/EmitterAndPopulation';
 import { EmittersAndPresets } from './references/EmittersAndPresets';
@@ -20,6 +21,7 @@ import { GpuSimulation } from './references/GpuSimulation';
 import { ParticleAnatomy } from './references/ParticleAnatomy';
 import { ReactFacade } from './references/ReactFacade';
 import { SpritesAndOffscreen } from './references/SpritesAndOffscreen';
+import { TrailsAndDebug } from './references/TrailsAndDebug';
 import { WebGlRenderer } from './references/WebGlRenderer';
 import type { ClassroomDocument, ClassroomDocumentId, ClassroomDocumentGroup } from './types';
 
@@ -103,6 +105,13 @@ export const CLASSROOM_DOCUMENTS = [
         exerciseScenarioId: 'exercise10',
     },
     {
+        id: 'lesson11',
+        title: 'Leçon 11 — Traînées lumineuses & HUD de debug',
+        group: 'lessons',
+        Component: Lesson11,
+        exerciseScenarioId: 'exercise11',
+    },
+    {
         id: 'reference/particle-anatomy',
         title: "Anatomie d'une particule",
         group: 'reference',
@@ -161,6 +170,12 @@ export const CLASSROOM_DOCUMENTS = [
         title: 'Champs de forces & interaction',
         group: 'reference',
         Component: ForceFields,
+    },
+    {
+        id: 'reference/trails-and-debug',
+        title: 'Traînées & HUD de debug',
+        group: 'reference',
+        Component: TrailsAndDebug,
     },
 ] as const satisfies readonly ClassroomDocumentDefinition[];
 

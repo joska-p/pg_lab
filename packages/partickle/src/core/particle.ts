@@ -1,3 +1,6 @@
+import type { ForceField, ForceFieldContext } from './forceField';
+import { sampleForceField } from './forceField';
+
 export interface Particle {
     x: number;
     y: number;
@@ -11,6 +14,11 @@ export interface ParticleForces {
     readonly gravity: number;
     readonly drag: number;
     readonly wind?: number;
+}
+
+export interface FieldStep {
+    readonly field: ForceField;
+    readonly context: ForceFieldContext;
 }
 
 export const GRAVITY = 450;
@@ -31,12 +39,22 @@ export function stepParticle(
     particle: Particle,
     dt: number,
     forces: ParticleForces = DEFAULT_FORCES,
+    fieldStep?: FieldStep,
 ): Particle {
     const { gravity, drag, wind = 0 } = forces;
     const damping = Math.exp(-drag * dt);
+    let ax = wind;
+    let ay = gravity;
 
-    const vx = particle.vx * damping + wind * dt;
-    const vy = particle.vy * damping + gravity * dt;
+    if (fieldStep !== undefined) {
+        const force = sampleForceField(fieldStep.field, particle.x, particle.y, fieldStep.context);
+
+        ax += force.x;
+        ay += force.y;
+    }
+
+    const vx = particle.vx * damping + ax * dt;
+    const vy = particle.vy * damping + ay * dt;
 
     return {
         ...particle,
@@ -60,11 +78,12 @@ export function stepParticles(
     particles: readonly Particle[],
     dt: number,
     forces: ParticleForces = DEFAULT_FORCES,
+    fieldStep?: FieldStep,
 ): Particle[] {
     const alive: Particle[] = [];
 
     for (const particle of particles) {
-        const next = stepParticle(particle, dt, forces);
+        const next = stepParticle(particle, dt, forces, fieldStep);
 
         if (!isDead(next)) {
             alive.push(next);

@@ -39,6 +39,17 @@
 - [WebGL Fundamentals: "Drawing Without Data"](https://webglfundamentals.org/webgl/lessons/webgl-drawing-without-data.html)
   Shows points, `gl_PointSize`, hash-based pseudo-randomness, and the caveats of `gl.POINTS`. Use
   for: moving particles to the GPU and vertex-shader-driven effects.
+- [WebGL Fundamentals: "WebGL Rendering to a Texture"](https://webglfundamentals.org/webgl/lessons/webgl-render-to-texture.html)
+  Explains creating a target texture, attaching it to a framebuffer, setting `gl.viewport` for
+  each target, and checking framebuffer completeness. Use for: lesson 11's offscreen trail target
+  and any later post-processing pass (bloom, blur).
+- [WebGL Fundamentals: "WebGL Tips"](https://webglfundamentals.org/webgl/lessons/webgl-tips.html)
+  Covers `preserveDrawingBuffer`, why it is costly, and why rendering to a texture is the proper
+  way to keep pixels across frames. Use for: explaining why trails use a framebuffer instead of
+  preserving the default drawing buffer.
+- [Chrome DevTools: Performance panel overview](https://developer.chrome.com/docs/devtools/performance/overview)
+  Official guide to recording runtime profiles, reading frame timing, and locating main-thread
+  bottlenecks. Use for: going beyond the in-app debug HUD when fps/frame time reveal a problem.
 - [Book chapter: _The Nature of Code_ — Chapter 5, Autonomous Agents (Flow Fields) by Daniel Shiffman](https://natureofcode.com/autonomous-agents/#flow-fields)
   Explains how autonomous agents sample a vector field at their own position and follow it,
   with an interactive p5.js example and a clear treatment of resolution, magnitude scaling,

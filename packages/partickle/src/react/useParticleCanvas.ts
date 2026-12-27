@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useRef } from 'react';
 import type { RefObject } from 'react';
 
+import type { Point } from '../core/forceField';
 import type { ParticleOverrides, PresetDefinition } from '../core/preset';
 import { createCpuParticleEngine } from '../engine/cpuParticleEngine';
 import { createGpuParticleEngine } from '../engine/gpuParticleEngine';
@@ -42,6 +43,20 @@ export function useParticleCanvas(
         let frameId = 0;
         let lastTime = 0;
         let activePreset: PresetDefinition | null = null;
+        let pointer: Point | null = null;
+
+        const handlePointerMove = (event: PointerEvent) => {
+            const rect = canvas.getBoundingClientRect();
+
+            pointer = { x: event.clientX - rect.left, y: event.clientY - rect.top };
+        };
+
+        const handlePointerLeave = () => {
+            pointer = null;
+        };
+
+        canvas.addEventListener('pointermove', handlePointerMove);
+        canvas.addEventListener('pointerleave', handlePointerLeave);
 
         const resize = () => {
             const rect = canvas.getBoundingClientRect();
@@ -77,7 +92,7 @@ export function useParticleCanvas(
 
             lastTime = now;
 
-            engine.advance(dt, { width, height }, overrides);
+            engine.advance(dt, { width, height }, { ...overrides, pointer });
             engine.draw();
             frameId = requestAnimationFrame(tick);
         };
@@ -92,6 +107,8 @@ export function useParticleCanvas(
             cancelAnimationFrame(frameId);
             observer.disconnect();
             engine.dispose();
+            canvas.removeEventListener('pointermove', handlePointerMove);
+            canvas.removeEventListener('pointerleave', handlePointerLeave);
         };
     }, [engineKind, rendererKind]);
 

@@ -17,6 +17,16 @@ uniform vec2 u_speed;
 uniform vec2 u_lifetime;
 uniform float u_originSpreadX;
 
+uniform float u_time;
+uniform vec2 u_pointer;
+uniform float u_pointerActive;
+uniform float u_fieldVortex;
+uniform float u_fieldFlow;
+uniform float u_fieldPointer;
+uniform float u_fieldRadius;
+uniform float u_fieldScale;
+uniform float u_fieldSpeed;
+
 out vec4 v_state;
 out vec4 v_meta;
 
@@ -38,6 +48,29 @@ void spawn(inout vec4 state, inout vec4 meta, float seed) {
     meta = vec4(0.0, lifetime, seed, 0.0);
 }
 
+vec2 fieldForce(vec2 p) {
+    vec2 force = vec2(0.0);
+    vec2 center = u_resolution * 0.5;
+
+    vec2 d = p - center;
+    float dist = length(d);
+    float falloff = max(0.0, 1.0 - dist / max(u_fieldRadius, 1.0));
+    force += vec2(-d.y, d.x) * (u_fieldVortex * falloff * falloff / max(dist, 1.0));
+
+    float a = p.x * u_fieldScale + u_time * u_fieldSpeed;
+    float b = p.y * u_fieldScale + u_time * u_fieldSpeed * 0.7;
+    force += -u_fieldFlow * vec2(sin(a) * sin(b), cos(a) * cos(b));
+
+    if (u_pointerActive > 0.5) {
+        vec2 pd = u_pointer - p;
+        float pdist = length(pd);
+        float pfalloff = max(0.0, 1.0 - pdist / max(u_fieldRadius, 1.0));
+        force += pd * (u_fieldPointer * pfalloff * pfalloff / max(pdist, 1.0));
+    }
+
+    return force;
+}
+
 void main() {
     vec4 state = a_state;
     vec4 meta = a_meta;
@@ -52,9 +85,10 @@ void main() {
     meta.x = age;
 
     if (age >= 0.0 && age < meta.y) {
+        vec2 field = fieldForce(state.xy);
         float damping = exp(-u_drag * u_dt);
-        state.z = state.z * damping + u_wind * u_dt;
-        state.w = state.w * damping + u_gravity * u_dt;
+        state.z = state.z * damping + (u_wind + field.x) * u_dt;
+        state.w = state.w * damping + (u_gravity + field.y) * u_dt;
         state.x += state.z * u_dt;
         state.y += state.w * u_dt;
     }
