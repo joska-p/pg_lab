@@ -8,10 +8,10 @@ interface ScenarioEntryDefinition<TId extends string = string> {
 }
 
 export const DEFAULT_SCENARIO_ENTRY = {
-    id: 'partickle',
-    label: 'Partickle',
+    id: 'lesson01',
+    label: 'Du point au système de particules',
     Scenario: lazy(() =>
-        import('./showcase/Scenario').then((m) => ({
+        import('./lesson01/Scenario').then((m) => ({
             default: m.Scenario,
         })),
     ),
