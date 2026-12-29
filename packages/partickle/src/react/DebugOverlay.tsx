@@ -40,7 +40,7 @@ export function DebugOverlay({ stats }: { readonly stats: ParticleStats | null }
             <span>
                 {stats.pixelWidth}×{stats.pixelHeight} px (dpr {stats.dpr.toFixed(1)})
             </span>
-            <span>moteur</span>
+            <span>moteur · rendu</span>
             <span>
                 {stats.engine} · {stats.renderer}
             </span>

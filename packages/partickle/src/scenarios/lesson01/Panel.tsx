@@ -1,11 +1,9 @@
 import { Button } from '@repo/ui/components/Button';
-import { ControlPanel } from '@repo/ui/components/ControlPanel';
 import { Segmented } from '@repo/ui/components/Segmented';
 import { heading } from '@repo/ui/recipes/typography';
 import { space, typography } from '@repo/ui/tokens/const.stylex';
 import * as stylex from '@stylexjs/stylex';
 
-import { SelectScenario } from '../components/SelectScenario';
 import { Controls } from './Controls';
 import { LESSON_CHAPTERS, getLessonsForChapter } from './lessons';
 
@@ -93,9 +91,7 @@ interface ShowcasePanelProps {
 
 export function ShowcasePanel({ view, onViewChange, onSelectLesson }: ShowcasePanelProps) {
     return (
-        <ControlPanel>
-            <SelectScenario />
-
+        <>
             <Segmented
                 label="Vue"
                 color="amber"
@@ -104,6 +100,6 @@ export function ShowcasePanel({ view, onViewChange, onSelectLesson }: ShowcasePa
                 onValueChange={onViewChange}
             />
             {view === 'lessons' ? <LessonNav onSelectLesson={onSelectLesson} /> : <Controls />}
-        </ControlPanel>
+        </>
     );
 }
