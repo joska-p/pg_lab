@@ -1,12 +1,9 @@
-import { SelectScenario } from './components/SelectScenario';
-import { getScenarioEntry } from './registry';
-import { useScenarioId } from './store';
+import { DEFAULT_SCENARIO_ENTRY } from './registry';
 
 export function Scenario() {
-    const scenarioId = useScenarioId();
-    const { Scenario: ActiveScenario } = getScenarioEntry(scenarioId);
+    const { Scenario: ActiveScenario } = DEFAULT_SCENARIO_ENTRY;
 
-    return <ActiveScenario selector={<SelectScenario />} />;
+    return <ActiveScenario />;
 }
 
 export { Scenario as Experiment };
