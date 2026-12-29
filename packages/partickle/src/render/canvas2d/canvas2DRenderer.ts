@@ -1,9 +1,9 @@
-import type { Rgb } from '../core/color';
-import { hexToRgb, lerp, paletteIndex, rgbToCss, sampleGradient } from '../core/color';
-import { lifeFraction } from '../core/particle';
-import type { PresetDefinition } from '../core/preset';
-import type { ParticleRenderer } from './renderer';
-import { trailFade } from './trailTarget';
+import type { Rgb } from '../../core/color';
+import { hexToRgb, lerp, paletteIndex, rgbToCss, sampleGradient } from '../../core/color';
+import { lifeFraction } from '../../core/particle';
+import type { PresetDefinition } from '../../core/preset';
+import { trailFade } from '../trailFade';
+import type { ParticleRenderer } from '../types';
 
 const SPRITE_SIZE = 64;
 const SPRITE_STEPS = 16;
@@ -49,6 +49,7 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement): ParticleRende
     let height = 0;
     let palette: ImageBitmap[] = [];
     let preset: PresetDefinition | null = null;
+    let firstFrame = true;
 
     const clearPalette = () => {
         for (const sprite of palette) {
@@ -65,6 +66,7 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement): ParticleRende
             canvas.width = Math.round(cssWidth * dpr);
             canvas.height = Math.round(cssHeight * dpr);
             context.setTransform(dpr, 0, 0, dpr, 0, 0);
+            firstFrame = true;
         },
         setPreset(nextPreset) {
             clearPalette();
@@ -81,8 +83,9 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement): ParticleRende
 
             context.globalCompositeOperation = 'source-over';
             context.globalAlpha = 1;
-            context.fillStyle = rgbToCss(background, 1 - fade);
+            context.fillStyle = rgbToCss(background, firstFrame ? 1 : 1 - fade);
             context.fillRect(0, 0, width, height);
+            firstFrame = false;
             context.globalCompositeOperation = preset.blendMode;
 
             for (const particle of particles) {

@@ -1,7 +1,7 @@
-import type { PresetDefinition, ResolvedParticleFields } from '../core/preset';
-import type { ParticleRenderer } from '../render/renderer';
-import { createParticleSystem } from '../runtime/particleSystem';
-import type { ParticleEngine } from './particleEngine';
+import type { PresetDefinition, ResolvedParticleFields } from '../../core/preset';
+import type { ParticleRenderer } from '../../render/types';
+import { createParticleSystem } from '../../runtime/particleSystem';
+import type { ParticleEngine } from '../types';
 
 export function createCpuParticleEngine(
     renderer: ParticleRenderer,

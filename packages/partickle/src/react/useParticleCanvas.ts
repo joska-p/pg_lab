@@ -1,14 +1,14 @@
 import { useEffect, useEffectEvent, useRef } from 'react';
 import type { RefObject } from 'react';
 
-import type { Point } from '../core/forceField';
 import type { ParticleOverrides, PresetDefinition } from '../core/preset';
 import { resolveParticleFields } from '../core/preset';
-import { createCpuParticleEngine } from '../engine/cpuParticleEngine';
-import { createGpuParticleEngine } from '../engine/gpuParticleEngine';
-import type { EngineKind, ParticleEngine } from '../engine/particleEngine';
-import type { RendererKind } from '../render/renderer';
+import type { Point } from '../core/types';
+import { createCpuParticleEngine } from '../engine/cpu/cpuParticleEngine';
+import { createGpuParticleEngine } from '../engine/gpu/gpuParticleEngine';
+import type { EngineKind, ParticleEngine } from '../engine/types';
 import { createRenderer } from '../render/renderer';
+import type { RendererKind } from '../render/types';
 
 const MAX_DT = 1 / 30;
 const STATS_INTERVAL_MS = 250;

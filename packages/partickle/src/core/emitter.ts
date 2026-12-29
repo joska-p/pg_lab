@@ -1,11 +1,7 @@
 import { lerp, clamp01 } from './color';
 import type { Particle } from './particle';
 import { createParticle } from './particle';
-
-export interface Range {
-    readonly min: number;
-    readonly max: number;
-}
+import type { Range } from './types';
 
 export interface EmitterConfig {
     readonly angle: number; // radians (-Math.PI / 2 = straight up)

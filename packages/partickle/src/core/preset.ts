@@ -1,8 +1,9 @@
 import type { Rgb } from './color';
 import type { EmitterConfig } from './emitter';
-import type { ForceField, Point } from './forceField';
+import type { ForceField } from './forceField';
 import { NO_FORCE_FIELD } from './forceField';
 import type { ParticleForces } from './particle';
+import type { Point } from './types';
 
 type BlendMode = 'lighter' | 'source-over';
 

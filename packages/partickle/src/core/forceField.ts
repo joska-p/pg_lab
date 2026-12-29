@@ -1,7 +1,4 @@
-export interface Point {
-    readonly x: number;
-    readonly y: number;
-}
+import type { Point } from './types';
 
 export interface ForceField {
     readonly vortex: number;

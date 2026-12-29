@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 
-import type { EngineKind } from './lib/engine/particleEngine';
-import type { RendererKind } from './lib/render/renderer';
+import type { EngineKind } from '../../engine/types';
+import type { RendererKind } from '../../render/types';
 import type { PresetId } from './presets';
 import { DEFAULT_PRESET, getPreset } from './presets';
 

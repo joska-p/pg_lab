@@ -1,13 +1,13 @@
-import type { Rgb } from '../core/color';
-import { hexToRgb, sampleGradient } from '../core/color';
-import type { PresetDefinition } from '../core/preset';
-import { resolveParticleFields } from '../core/preset';
-import { trailFade } from '../render/trail';
-import { createTrailTarget } from '../render/webgl/trailTarget';
+import type { Rgb } from '../../core/color';
+import { hexToRgb, sampleGradient } from '../../core/color';
+import type { PresetDefinition } from '../../core/preset';
+import { resolveParticleFields } from '../../core/preset';
+import { trailFade } from '../../render/trailFade';
+import { createTrailTarget } from '../../render/webgl/trailTarget';
+import type { ParticleEngine } from '../types';
 import FRAGMENT_SHADER_SOURCE from './gpuRender.frag.glsl?raw';
 import VERTEX_SHADER_SOURCE from './gpuRender.vert.glsl?raw';
 import UPDATE_VERTEX_SHADER_SOURCE from './gpuUpdate.vert.glsl?raw';
-import type { ParticleEngine } from './particleEngine';
 
 const FLOATS_PER_PARTICLE = 8;
 const STRIDE = FLOATS_PER_PARTICLE * 4;

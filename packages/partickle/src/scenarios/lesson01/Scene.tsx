@@ -1,8 +1,8 @@
 import { useState } from 'react';
 
-import { DebugOverlay } from './lib/react/DebugOverlay';
-import type { ParticleStats } from './lib/react/useParticleCanvas';
-import { useParticleCanvas } from './lib/react/useParticleCanvas';
+import { DebugOverlay } from '../../react/DebugOverlay';
+import type { ParticleStats } from '../../react/useParticleCanvas';
+import { useParticleCanvas } from '../../react/useParticleCanvas';
 import { getPreset } from './presets';
 import {
     useEngine,
