@@ -3,7 +3,8 @@ import { hexToRgb, lerp, sampleGradient } from '../../core/color';
 import { lifeFraction } from '../../core/particle';
 import type { PresetDefinition } from '../../core/preset';
 import type { ParticleRenderer } from '../renderer';
-import { createTrailTarget, trailFade } from './trailTarget';
+import { trailFade } from '../trail';
+import { createTrailTarget } from './trailTarget';
 
 const FLOATS_PER_PARTICLE = 8;
 const BYTES_PER_PARTICLE = FLOATS_PER_PARTICLE * 4;

@@ -3,7 +3,7 @@ import { hexToRgb, lerp, paletteIndex, rgbToCss, sampleGradient } from '../../co
 import { lifeFraction } from '../../core/particle';
 import type { PresetDefinition } from '../../core/preset';
 import type { ParticleRenderer } from '../renderer';
-import { trailFade } from '../webgl/trailTarget';
+import { trailFade } from '../trail';
 
 const SPRITE_SIZE = 64;
 const SPRITE_STEPS = 16;
