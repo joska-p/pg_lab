@@ -10,14 +10,14 @@ void main() {
 }`;
 
 const FRAGMENT = `#version 300 es
-precision mediump float;
+precision highp float;
 uniform sampler2D u_texture;
 uniform vec3 u_background;
 uniform float u_fade;
 in vec2 v_uv;
 out vec4 fragColor;
 void main() {
-    vec3 previous = texture(u_texture, v_uv).rgb;
+    vec3 previous = clamp(texture(u_texture, v_uv).rgb, 0.0, 1.0);
     fragColor = vec4(mix(u_background, previous, u_fade), 1.0);
 }`;
 
@@ -72,6 +72,12 @@ export function createTrailTarget(gl: WebGL2RenderingContext): TrailTarget {
     gl.enableVertexAttribArray(position);
     gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
     gl.bindVertexArray(null);
+
+    const supportsHalfFloat =
+        gl.getExtension('EXT_color_buffer_float') !== null ||
+        gl.getExtension('EXT_color_buffer_half_float') !== null;
+    const internalFormat = supportsHalfFloat ? gl.RGBA16F : gl.RGBA8;
+    const textureType = supportsHalfFloat ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE;
 
     const makeTarget = () => {
         const texture = gl.createTexture();
@@ -132,12 +138,12 @@ export function createTrailTarget(gl: WebGL2RenderingContext): TrailTarget {
                 gl.texImage2D(
                     gl.TEXTURE_2D,
                     0,
-                    gl.RGBA8,
+                    internalFormat,
                     width,
                     height,
                     0,
                     gl.RGBA,
-                    gl.UNSIGNED_BYTE,
+                    textureType,
                     null,
                 );
                 gl.bindFramebuffer(gl.FRAMEBUFFER, target.framebuffer);

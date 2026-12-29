@@ -32,7 +32,7 @@ const store = create<StoreState>(() => ({
     vortex: 520,
     flow: 160,
     pointer: 760,
-    trail: 0.45,
+    trail: DEFAULT_PRESET.trail,
     engine: 'gpu',
     renderer: 'webgl',
 }));
@@ -42,7 +42,9 @@ export function usePresetId() {
 }
 
 export function setPresetId(presetId: PresetId) {
-    store.setState({ presetId, wind: getPreset(presetId).forces.wind });
+    const preset = getPreset(presetId);
+
+    store.setState({ presetId, wind: preset.forces.wind, trail: preset.trail });
 }
 
 export function useWind() {
