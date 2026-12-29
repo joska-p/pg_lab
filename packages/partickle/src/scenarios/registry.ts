@@ -30,6 +30,15 @@ export const SCENARIO_ENTRIES = [
             })),
         ),
     },
+    {
+        id: 'noise-field',
+        label: 'Champ de bruit',
+        Scenario: lazy(() =>
+            import('./noiseField/Scenario').then((m) => ({
+                default: m.Scenario,
+            })),
+        ),
+    },
 ] as const;
 
 export type ScenarioEntry = (typeof SCENARIO_ENTRIES)[number];
