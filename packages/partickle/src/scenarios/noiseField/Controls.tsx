@@ -31,6 +31,7 @@ export function Controls() {
                 Cliquez dans la scène pour injecter des particules sous le pointeur.
             </Text>
             <Slider
+                direction="vertical"
                 label="Échelle du bruit"
                 value={noiseScale}
                 onValueChange={setNoiseScale}
@@ -39,6 +40,7 @@ export function Controls() {
                 step={0.0005}
             />
             <Slider
+                direction="vertical"
                 label="Vitesse du bruit"
                 value={noiseSpeed}
                 onValueChange={setNoiseSpeed}
@@ -47,6 +49,7 @@ export function Controls() {
                 step={0.02}
             />
             <Slider
+                direction="vertical"
                 label="Force du champ"
                 value={strength}
                 onValueChange={setStrength}
@@ -55,6 +58,7 @@ export function Controls() {
                 step={20}
             />
             <Slider
+                direction="vertical"
                 label="Frottement"
                 value={drag}
                 onValueChange={setDrag}
@@ -63,6 +67,7 @@ export function Controls() {
                 step={0.05}
             />
             <Slider
+                direction="vertical"
                 label="Particules par clic"
                 value={burstSize}
                 onValueChange={setBurstSize}

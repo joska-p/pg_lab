@@ -16,7 +16,7 @@ How a task moves from idea to merged change in PG_LAB.
 - `vp build`: builds the workspace.
 - `pnpm ready`: runs all three, in that order.
 
-`vp -C <package> <task>` scopes any task to one package, e.g. `vp -C playground dev`.
+`vp -C <path>/<package> <task>` scopes any task to one package, e.g. `vp -C playground dev`.
 
 ## Updating shared docs
 
