@@ -1,8 +1,12 @@
+import type { NoiseForceConfig } from './noise';
+import { sampleNoiseForce } from './noise';
 import type { Point, Viewport } from './types';
 
 export const DEFAULT_FORCE_RADIUS = 220;
 export const DEFAULT_FLOW_SCALE = 0.008;
 export const DEFAULT_FLOW_SPEED = 1.4;
+export const DEFAULT_NOISE_SCALE = 0.0032;
+export const DEFAULT_NOISE_SPEED = 0.22;
 
 export type ForceSource =
     | {
@@ -16,6 +20,9 @@ export type ForceSource =
           readonly scale: number;
           readonly speed: number;
       }
+    | ({
+          readonly kind: 'noise';
+      } & NoiseForceConfig)
     | {
           readonly kind: 'pointer';
           readonly strength: number;
@@ -66,6 +73,15 @@ export function sampleForceField(
 
             fx += -source.strength * Math.sin(a) * Math.sin(b);
             fy += -source.strength * Math.cos(a) * Math.cos(b);
+        } else if (source.kind === 'noise') {
+            if (source.strength === 0) {
+                continue;
+            }
+
+            const force = sampleNoiseForce(x, y, context.time, source);
+
+            fx += force.x;
+            fy += force.y;
         } else if (source.strength !== 0 && context.pointer !== null) {
             const dx = context.pointer.x - x;
             const dy = context.pointer.y - y;

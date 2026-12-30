@@ -1,7 +1,7 @@
-import { lerp } from '../../core/color';
-import type { Point } from '../../core/types';
+import { lerp } from './color';
+import type { Point } from './types';
 
-export interface NoiseFieldConfig {
+export interface NoiseForceConfig {
     readonly scale: number;
     readonly speed: number;
     readonly strength: number;
@@ -104,7 +104,7 @@ export function sampleNoiseForce(
     x: number,
     y: number,
     time: number,
-    config: NoiseFieldConfig,
+    config: NoiseForceConfig,
 ): Point {
     const nx = x * config.scale;
     const ny = y * config.scale;

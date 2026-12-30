@@ -1,8 +1,7 @@
+import type { ForceField, ForceFieldContext } from '../../core/forceField';
 import type { Particle } from '../../core/particle';
-import { createParticle, isDead } from '../../core/particle';
+import { createParticle, stepParticles } from '../../core/particle';
 import type { Point } from '../../core/types';
-import type { NoiseFieldConfig } from './noise';
-import { sampleNoiseForce } from './noise';
 
 const MAX_PARTICLES = 6000;
 const SPAWN_RADIUS = 16;
@@ -10,10 +9,6 @@ const SPAWN_SPEED_MIN = 25;
 const SPAWN_SPEED_MAX = 150;
 const LIFETIME_MIN = 1.6;
 const LIFETIME_MAX = 3.8;
-
-export interface ParticleSimulationConfig extends NoiseFieldConfig {
-    readonly drag: number;
-}
 
 export function spawnBurst(
     particles: readonly Particle[],
@@ -45,34 +40,12 @@ export function spawnBurst(
     return next;
 }
 
-// The core force field has no noise source yet; this local step probes that missing
-// source as a pure function.
 export function stepNoiseParticles(
     particles: readonly Particle[],
     dt: number,
-    time: number,
-    config: ParticleSimulationConfig,
+    drag: number,
+    field: ForceField,
+    context: ForceFieldContext,
 ): Particle[] {
-    const damping = Math.exp(-config.drag * dt);
-    const alive: Particle[] = [];
-
-    for (const particle of particles) {
-        const force = sampleNoiseForce(particle.x, particle.y, time, config);
-        const vx = particle.vx * damping + force.x * dt;
-        const vy = particle.vy * damping + force.y * dt;
-        const next: Particle = {
-            ...particle,
-            x: particle.x + vx * dt,
-            y: particle.y + vy * dt,
-            vx,
-            vy,
-            age: particle.age + dt,
-        };
-
-        if (!isDead(next)) {
-            alive.push(next);
-        }
-    }
-
-    return alive;
+    return stepParticles(particles, dt, { gravity: 0, drag, wind: 0 }, { field, context });
 }

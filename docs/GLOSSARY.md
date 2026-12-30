@@ -130,7 +130,7 @@ A composition of additive **Force sources** sampled at a particle position in a 
 _Avoid_: force record, field coefficients
 
 **Force source**:
-A serializable descriptor of one additive force contribution (vortex, flow, or pointer) interpreted by both the CPU and GPU paths.
+A serializable descriptor of one additive force contribution (vortex, flow, pointer, or noise) interpreted by both the CPU and GPU paths.
 _Avoid_: force brick, force effect
 
 **Field context**:

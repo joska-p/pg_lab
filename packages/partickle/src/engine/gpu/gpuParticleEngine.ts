@@ -19,6 +19,7 @@ const FORCE_SOURCE_KIND = {
     vortex: 1,
     flow: 2,
     pointer: 3,
+    noise: 4,
 } as const satisfies Record<ForceField[number]['kind'], number>;
 const UPDATE_FRAGMENT_SHADER_SOURCE = `#version 300 es
 precision mediump float;
@@ -92,7 +93,7 @@ function packForceSources(field: ForceField): Float32Array {
         data[offset] = FORCE_SOURCE_KIND[source.kind];
         data[offset + 1] = source.strength;
 
-        if (source.kind === 'flow') {
+        if (source.kind === 'flow' || source.kind === 'noise') {
             data[offset + 2] = source.scale;
             data[offset + 3] = source.speed;
         } else {

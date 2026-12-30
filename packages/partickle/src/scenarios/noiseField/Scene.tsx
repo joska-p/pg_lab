@@ -164,12 +164,25 @@ export function Scene() {
 
             lastTime = now;
             elapsed += dt;
-            particles = stepNoiseParticles(particles, dt, elapsed, {
-                scale: settings.noiseScale,
-                speed: settings.noiseSpeed,
-                strength: settings.strength,
-                drag: settings.drag,
-            });
+            particles = stepNoiseParticles(
+                particles,
+                dt,
+                settings.drag,
+                [
+                    {
+                        kind: 'noise',
+                        strength: settings.strength,
+                        scale: settings.noiseScale,
+                        speed: settings.noiseSpeed,
+                    },
+                ],
+                {
+                    time: elapsed,
+                    pointer,
+                    center: { x: width / 2, y: height / 2 },
+                    viewport: { width, height },
+                },
+            );
             renderer.draw(particles, dt, TRAIL);
             drawOverlay(settings, now);
 

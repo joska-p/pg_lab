@@ -1,5 +1,5 @@
-import type { NoiseFieldConfig } from './noise';
-import { sampleNoiseForce } from './noise';
+import type { NoiseForceConfig } from '../../core/noise';
+import { sampleNoiseForce } from '../../core/noise';
 
 const GRID_SPACING = 56;
 
@@ -9,7 +9,7 @@ export function drawFieldOverlay(
     height: number,
     dpr: number,
     time: number,
-    config: NoiseFieldConfig,
+    config: NoiseForceConfig,
 ): void {
     context.setTransform(dpr, 0, 0, dpr, 0, 0);
     context.clearRect(0, 0, width, height);
