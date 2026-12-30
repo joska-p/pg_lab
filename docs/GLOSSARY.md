@@ -125,6 +125,17 @@ The number of rendered **Frames** divided by real elapsed time over a measuremen
 **Reset time**:
 A **Clock** reset composed with an explicit **Invalidate**, so a paused canvas redraws; pause, speed, and tick interval are preserved.
 
+**Force field**:
+A composition of additive **Force sources** sampled at a particle position in a **Field context**.
+_Avoid_: force record, field coefficients
+
+**Force source**:
+A serializable descriptor of one additive force contribution (vortex, flow, or pointer) interpreted by both the CPU and GPU paths.
+_Avoid_: force brick, force effect
+
+**Field context**:
+The inputs available while sampling a **Force field**: time, pointer, center, and viewport dimensions.
+
 ### Rendering
 
 **Anchor**:

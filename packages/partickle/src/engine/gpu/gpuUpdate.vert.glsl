@@ -20,12 +20,9 @@ uniform float u_originSpreadX;
 uniform float u_time;
 uniform vec2 u_pointer;
 uniform float u_pointerActive;
-uniform float u_fieldVortex;
-uniform float u_fieldFlow;
-uniform float u_fieldPointer;
-uniform float u_fieldRadius;
-uniform float u_fieldScale;
-uniform float u_fieldSpeed;
+const int MAX_FORCE_SOURCES = 8;
+uniform int u_forceCount;
+uniform vec4 u_forceSources[MAX_FORCE_SOURCES];
 
 out vec4 v_state;
 out vec4 v_meta;
@@ -52,20 +49,30 @@ vec2 fieldForce(vec2 p) {
     vec2 force = vec2(0.0);
     vec2 center = u_resolution * 0.5;
 
-    vec2 d = p - center;
-    float dist = length(d);
-    float falloff = max(0.0, 1.0 - dist / max(u_fieldRadius, 1.0));
-    force += vec2(-d.y, d.x) * (u_fieldVortex * falloff * falloff / max(dist, 1.0));
+    for (int i = 0; i < MAX_FORCE_SOURCES; i++) {
+        if (i >= u_forceCount) {
+            break;
+        }
 
-    float a = p.x * u_fieldScale + u_time * u_fieldSpeed;
-    float b = p.y * u_fieldScale + u_time * u_fieldSpeed * 0.7;
-    force += -u_fieldFlow * vec2(sin(a) * sin(b), cos(a) * cos(b));
+        vec4 source = u_forceSources[i];
+        int kind = int(source.x + 0.5);
+        float strength = source.y;
 
-    if (u_pointerActive > 0.5) {
-        vec2 pd = u_pointer - p;
-        float pdist = length(pd);
-        float pfalloff = max(0.0, 1.0 - pdist / max(u_fieldRadius, 1.0));
-        force += pd * (u_fieldPointer * pfalloff * pfalloff / max(pdist, 1.0));
+        if (kind == 1) {
+            vec2 d = p - center;
+            float dist = length(d);
+            float falloff = max(0.0, 1.0 - dist / max(source.z, 1.0));
+            force += vec2(-d.y, d.x) * (strength * falloff * falloff / max(dist, 1.0));
+        } else if (kind == 2) {
+            float a = p.x * source.z + u_time * source.w;
+            float b = p.y * source.z + u_time * source.w * 0.7;
+            force += -strength * vec2(sin(a) * sin(b), cos(a) * cos(b));
+        } else if (kind == 3 && u_pointerActive > 0.5) {
+            vec2 pd = u_pointer - p;
+            float pdist = length(pd);
+            float pfalloff = max(0.0, 1.0 - pdist / max(source.z, 1.0));
+            force += pd * (strength * pfalloff * pfalloff / max(pdist, 1.0));
+        }
     }
 
     return force;

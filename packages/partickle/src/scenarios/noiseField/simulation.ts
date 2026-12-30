@@ -45,8 +45,8 @@ export function spawnBurst(
     return next;
 }
 
-// The core field sampler is a fixed parameter record and stepParticles only accepts
-// it; this local step probes the missing custom-field seam as a pure function.
+// The core force field has no noise source yet; this local step probes that missing
+// source as a pure function.
 export function stepNoiseParticles(
     particles: readonly Particle[],
     dt: number,

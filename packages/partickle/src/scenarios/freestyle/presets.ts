@@ -5,7 +5,7 @@ export const DEFAULT_PRESET = {
     label: 'Nébuleuse',
     emitRate: 900,
     forces: { gravity: 0, drag: 0.7, wind: 0 },
-    field: { vortex: 0, flow: 0, pointer: 500, radius: 0, scale: 0, speed: 0 },
+    field: [{ kind: 'pointer', strength: 500, radius: 0 }],
     emitter: {
         angle: 0,
         spread: Math.PI * 2,

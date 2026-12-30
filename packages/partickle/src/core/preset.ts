@@ -27,7 +27,7 @@ export interface PresetDefinition<TId extends string = string> {
 export interface ParticleOverrides {
     readonly emitRate?: number;
     readonly forces?: Partial<ParticleForces>;
-    readonly field?: Partial<ForceField>;
+    readonly field?: ForceField;
     readonly trail?: number;
     readonly pointer?: Point | null;
 }
@@ -50,11 +50,7 @@ export function resolveParticleFields(
             drag: overrides.forces?.drag ?? preset.forces.drag,
             wind: overrides.forces?.wind ?? preset.forces.wind,
         },
-        field: {
-            ...NO_FORCE_FIELD,
-            ...preset.field,
-            ...overrides.field,
-        },
+        field: overrides.field ?? preset.field ?? NO_FORCE_FIELD,
         trail: overrides.trail ?? preset.trail ?? 0,
     };
 }

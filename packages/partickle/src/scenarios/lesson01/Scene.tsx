@@ -1,5 +1,10 @@
 import { useState } from 'react';
 
+import {
+    DEFAULT_FLOW_SCALE,
+    DEFAULT_FLOW_SPEED,
+    DEFAULT_FORCE_RADIUS,
+} from '../../core/forceField';
 import { DebugOverlay } from '../../react/DebugOverlay';
 import type { ParticleStats } from '../../react/useParticleCanvas';
 import { useParticleCanvas } from '../../react/useParticleCanvas';
@@ -30,7 +35,16 @@ export function Scene() {
         preset: getPreset(presetId),
         overrides: {
             forces: { wind },
-            field: { vortex, flow, pointer },
+            field: [
+                { kind: 'vortex', strength: vortex, radius: DEFAULT_FORCE_RADIUS },
+                {
+                    kind: 'flow',
+                    strength: flow,
+                    scale: DEFAULT_FLOW_SCALE,
+                    speed: DEFAULT_FLOW_SPEED,
+                },
+                { kind: 'pointer', strength: pointer, radius: DEFAULT_FORCE_RADIUS },
+            ],
             trail,
         },
         renderer,

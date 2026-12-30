@@ -1,5 +1,5 @@
 import type { ParticleOverrides, PresetDefinition } from '../core/preset';
-import type { Viewport } from '../runtime/particleSystem';
+import type { Viewport } from '../core/types';
 
 export type EngineKind = 'cpu' | 'gpu';
 

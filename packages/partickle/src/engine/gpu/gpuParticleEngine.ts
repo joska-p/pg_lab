@@ -1,5 +1,6 @@
 import type { Rgb } from '../../core/color';
 import { hexToRgb, sampleGradient } from '../../core/color';
+import type { ForceField } from '../../core/forceField';
 import type { PresetDefinition } from '../../core/preset';
 import { resolveParticleFields } from '../../core/preset';
 import { trailFade } from '../../render/trailFade';
@@ -13,6 +14,12 @@ const FLOATS_PER_PARTICLE = 8;
 const STRIDE = FLOATS_PER_PARTICLE * 4;
 const GRADIENT_STEPS = 64;
 const POOL_MARGIN = 1.15;
+const MAX_FORCE_SOURCES = 8;
+const FORCE_SOURCE_KIND = {
+    vortex: 1,
+    flow: 2,
+    pointer: 3,
+} as const satisfies Record<ForceField[number]['kind'], number>;
 const UPDATE_FRAGMENT_SHADER_SOURCE = `#version 300 es
 precision mediump float;
 void main() {}`;
@@ -70,6 +77,30 @@ function createProgram(
     }
 
     return program;
+}
+
+function packForceSources(field: ForceField): Float32Array {
+    if (field.length > MAX_FORCE_SOURCES) {
+        throw new Error(`At most ${MAX_FORCE_SOURCES} force sources are supported`);
+    }
+
+    const data = new Float32Array(MAX_FORCE_SOURCES * 4);
+
+    for (const [index, source] of field.entries()) {
+        const offset = index * 4;
+
+        data[offset] = FORCE_SOURCE_KIND[source.kind];
+        data[offset + 1] = source.strength;
+
+        if (source.kind === 'flow') {
+            data[offset + 2] = source.scale;
+            data[offset + 3] = source.speed;
+        } else {
+            data[offset + 2] = source.radius;
+        }
+    }
+
+    return data;
 }
 
 function requireBuffer(buffer: WebGLBuffer | null): WebGLBuffer {
@@ -203,12 +234,8 @@ export function createGpuParticleEngine(
         time: gl.getUniformLocation(updateProgram, 'u_time'),
         pointer: gl.getUniformLocation(updateProgram, 'u_pointer'),
         pointerActive: gl.getUniformLocation(updateProgram, 'u_pointerActive'),
-        fieldVortex: gl.getUniformLocation(updateProgram, 'u_fieldVortex'),
-        fieldFlow: gl.getUniformLocation(updateProgram, 'u_fieldFlow'),
-        fieldPointer: gl.getUniformLocation(updateProgram, 'u_fieldPointer'),
-        fieldRadius: gl.getUniformLocation(updateProgram, 'u_fieldRadius'),
-        fieldScale: gl.getUniformLocation(updateProgram, 'u_fieldScale'),
-        fieldSpeed: gl.getUniformLocation(updateProgram, 'u_fieldSpeed'),
+        forceCount: gl.getUniformLocation(updateProgram, 'u_forceCount'),
+        forceSources: gl.getUniformLocation(updateProgram, 'u_forceSources[0]'),
     };
     const renderStateLocation = gl.getAttribLocation(renderProgram, 'a_state');
     const renderMetaLocation = gl.getAttribLocation(renderProgram, 'a_meta');
@@ -327,7 +354,7 @@ export function createGpuParticleEngine(
             );
             gl.bindTexture(gl.TEXTURE_2D, null);
         },
-        advance(dt, _viewport, overrides) {
+        advance(dt, viewport, overrides) {
             if (disposed || preset === null) {
                 return;
             }
@@ -358,13 +385,9 @@ export function createGpuParticleEngine(
             gl.uniform1f(updateUniforms.time, elapsed);
             gl.uniform2f(updateUniforms.pointer, pointer?.x ?? 0, pointer?.y ?? 0);
             gl.uniform1f(updateUniforms.pointerActive, pointer === null ? 0 : 1);
-            gl.uniform1f(updateUniforms.fieldVortex, field.vortex);
-            gl.uniform1f(updateUniforms.fieldFlow, field.flow);
-            gl.uniform1f(updateUniforms.fieldPointer, field.pointer);
-            gl.uniform1f(updateUniforms.fieldRadius, field.radius);
-            gl.uniform1f(updateUniforms.fieldScale, field.scale);
-            gl.uniform1f(updateUniforms.fieldSpeed, field.speed);
-            gl.uniform2f(updateUniforms.resolution, width, height);
+            gl.uniform1i(updateUniforms.forceCount, field.length);
+            gl.uniform4fv(updateUniforms.forceSources, packForceSources(field));
+            gl.uniform2f(updateUniforms.resolution, viewport.width, viewport.height);
             gl.uniform1f(updateUniforms.originY, preset.originY);
             gl.uniform1f(updateUniforms.cycle, capacity / Math.max(emitRate, 0.001));
             gl.uniform1f(updateUniforms.gravity, forces.gravity);

@@ -282,7 +282,7 @@ gl.endTransformFeedback();
             'Gravité et vent sont uniformes : chaque particule reçoit la même accélération. Un champ de forces évalue un vecteur à la position de chaque particule, avec le temps et le pointeur dans son contexte.',
         points: [
             'Trois briques additives : tourbillon autour du centre, flux sinusoïdal sans divergence, aimant sous le pointeur.',
-            'Le même calcul traverse CPU (`stepParticle` + `FieldStep`) et GLSL (`u_time`, `u_pointer`, `u_field*`).',
+            'Le même calcul traverse CPU (`stepParticle` + `FieldStep`) et GLSL (`u_time`, `u_pointer`, `u_forceSources`).',
             'Le pointeur est écouté par le hook et fusionné dans `overrides.field` sans relancer le moteur.',
         ],
         snippet: `// tourbillon : tangentiel, s’éteint avec la distance au centre

@@ -3,11 +3,7 @@ import type { Particle } from '../core/particle';
 import { stepParticles } from '../core/particle';
 import type { ParticleOverrides, PresetDefinition, ResolvedParticleFields } from '../core/preset';
 import { resolveParticleFields } from '../core/preset';
-
-export interface Viewport {
-    readonly width: number;
-    readonly height: number;
-}
+import type { Viewport } from '../core/types';
 
 export interface ParticleSystem {
     readonly particles: readonly Particle[];
@@ -51,6 +47,7 @@ export function createParticleSystem(rand: () => number): ParticleSystem {
                     time: elapsed,
                     pointer: overrides?.pointer ?? null,
                     center: { x: viewport.width * 0.5, y: viewport.height * 0.5 },
+                    viewport,
                 },
             };
 
