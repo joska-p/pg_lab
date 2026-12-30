@@ -1,6 +1,5 @@
-import type { ForceField, ForceFieldContext } from '../../core/forceField';
 import type { Particle } from '../../core/particle';
-import { createParticle, stepParticles } from '../../core/particle';
+import { createParticle } from '../../core/particle';
 import type { Point } from '../../core/types';
 
 const MAX_PARTICLES = 6000;
@@ -38,14 +37,4 @@ export function spawnBurst(
     }
 
     return next;
-}
-
-export function stepNoiseParticles(
-    particles: readonly Particle[],
-    dt: number,
-    drag: number,
-    field: ForceField,
-    context: ForceFieldContext,
-): Particle[] {
-    return stepParticles(particles, dt, { gravity: 0, drag, wind: 0 }, { field, context });
 }

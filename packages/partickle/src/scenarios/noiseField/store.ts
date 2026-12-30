@@ -1,5 +1,7 @@
 import { create } from 'zustand';
 
+import { DEFAULT_NOISE_SCALE, DEFAULT_NOISE_SPEED } from '../../core/forceField';
+
 interface NoiseFieldState {
     noiseScale: number;
     noiseSpeed: number;
@@ -10,8 +12,8 @@ interface NoiseFieldState {
 }
 
 const store = create<NoiseFieldState>(() => ({
-    noiseScale: 0.0032,
-    noiseSpeed: 0.22,
+    noiseScale: DEFAULT_NOISE_SCALE,
+    noiseSpeed: DEFAULT_NOISE_SPEED,
     strength: 720,
     drag: 0.85,
     burstSize: 80,

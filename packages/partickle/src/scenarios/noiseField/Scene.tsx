@@ -1,13 +1,14 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 
 import type { Particle } from '../../core/particle';
+import { stepParticles } from '../../core/particle';
 import type { Point } from '../../core/types';
 import { DebugOverlay } from '../../react/DebugOverlay';
 import type { ParticleStats } from '../../react/useParticleCanvas';
 import { createCanvas2DRenderer } from '../../render/canvas2d/canvas2DRenderer';
 import { drawFieldOverlay } from './fieldOverlay';
 import { NOISE_FIELD_PRESET } from './preset';
-import { spawnBurst, stepNoiseParticles } from './simulation';
+import { spawnBurst } from './simulation';
 import {
     useBurstSize,
     useDrag,
@@ -164,23 +165,25 @@ export function Scene() {
 
             lastTime = now;
             elapsed += dt;
-            particles = stepNoiseParticles(
+            particles = stepParticles(
                 particles,
                 dt,
-                settings.drag,
-                [
-                    {
-                        kind: 'noise',
-                        strength: settings.strength,
-                        scale: settings.noiseScale,
-                        speed: settings.noiseSpeed,
-                    },
-                ],
+                { gravity: 0, drag: settings.drag, wind: 0 },
                 {
-                    time: elapsed,
-                    pointer,
-                    center: { x: width / 2, y: height / 2 },
-                    viewport: { width, height },
+                    field: [
+                        {
+                            kind: 'noise',
+                            strength: settings.strength,
+                            scale: settings.noiseScale,
+                            speed: settings.noiseSpeed,
+                        },
+                    ],
+                    context: {
+                        time: elapsed,
+                        pointer,
+                        center: { x: width / 2, y: height / 2 },
+                        viewport: { width, height },
+                    },
                 },
             );
             renderer.draw(particles, dt, TRAIL);

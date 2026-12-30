@@ -7,7 +7,7 @@ export interface NoiseForceConfig {
     readonly strength: number;
 }
 
-function createPermutation(seed: number): Uint8Array {
+export function createPermutation(seed: number): Uint8Array {
     const values = Array.from({ length: 256 }, (_, index) => index);
     let state = seed >>> 0;
 

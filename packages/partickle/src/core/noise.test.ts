@@ -1,8 +1,28 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { perlinNoise3D, sampleNoiseForce } from './noise';
+import updateVertexShaderSource from '../engine/gpu/gpuUpdate.vert.glsl?raw';
+import { createPermutation, perlinNoise3D, sampleNoiseForce } from './noise';
 
 const config = { scale: 0.0032, speed: 0.22, strength: 720 };
+
+describe('cpu/gpu permutation parity', () => {
+    it('matches the GLSL permutation table byte for byte', () => {
+        const match = /const float PERMUTATION\[256\] = float\[256\]\((?<table>[^;]+)\);/u.exec(
+            updateVertexShaderSource,
+        );
+        const table = match?.groups?.['table'];
+
+        if (table === undefined) {
+            throw new Error('GLSL permutation table not found in shader source');
+        }
+
+        const expected = createPermutation(0x51f15e);
+
+        table.split(',').forEach((entry, index) => {
+            expect(Number.parseFloat(entry)).toBe(expected[index]);
+        });
+    });
+});
 
 describe('perlin noise', () => {
     it('is deterministic for a given coordinate', () => {
