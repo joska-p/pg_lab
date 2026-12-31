@@ -33,6 +33,7 @@ export interface ParticleStats {
 export interface ParticleCanvasOptions {
     readonly preset: PresetDefinition;
     readonly overrides?: ParticleOverrides;
+    readonly burstCount?: number;
     readonly renderer?: RendererKind;
     readonly engine?: EngineKind;
     readonly onStats?: (stats: ParticleStats) => void;
@@ -81,8 +82,27 @@ export function useParticleCanvas(
             pointer = null;
         };
 
+        const handlePointerDown = (event: PointerEvent) => {
+            if (event.button !== 0) {
+                return;
+            }
+
+            const rect = canvas.getBoundingClientRect();
+            const point = { x: event.clientX - rect.left, y: event.clientY - rect.top };
+            const { burstCount = 0, overrides } = readOptions();
+
+            pointer = point;
+
+            if (burstCount <= 0) {
+                return;
+            }
+
+            engine.burst(point, burstCount, overrides);
+        };
+
         canvas.addEventListener('pointermove', handlePointerMove);
         canvas.addEventListener('pointerleave', handlePointerLeave);
+        canvas.addEventListener('pointerdown', handlePointerDown);
 
         const resize = () => {
             const rect = canvas.getBoundingClientRect();
@@ -169,6 +189,7 @@ export function useParticleCanvas(
             engine.dispose();
             canvas.removeEventListener('pointermove', handlePointerMove);
             canvas.removeEventListener('pointerleave', handlePointerLeave);
+            canvas.removeEventListener('pointerdown', handlePointerDown);
         };
     }, [engineKind, rendererKind]);
 

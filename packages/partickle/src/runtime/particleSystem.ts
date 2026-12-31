@@ -1,9 +1,9 @@
-import { spawnFromEmitter } from '../core/emitter';
+import { spawnBurst, spawnFromEmitter } from '../core/emitter';
 import type { Particle } from '../core/particle';
 import { cullForLifecycle, stepParticles } from '../core/particle';
 import type { ParticleOverrides, PresetDefinition, ResolvedParticleFields } from '../core/preset';
 import { resolveLifecycle, resolveParticleFields } from '../core/preset';
-import type { Viewport } from '../core/types';
+import type { Point, Viewport } from '../core/types';
 
 export interface ParticleSystem {
     readonly particles: readonly Particle[];
@@ -14,7 +14,21 @@ export interface ParticleSystem {
         viewport: Viewport,
         overrides?: ParticleOverrides,
     ) => ResolvedParticleFields;
+    burst: (
+        origin: Point,
+        preset: PresetDefinition,
+        count: number,
+        overrides?: ParticleOverrides,
+    ) => void;
     reset: () => void;
+}
+
+function withLifecycle(preset: PresetDefinition, particle: Particle): Particle {
+    if (resolveLifecycle(preset) === 'persistent') {
+        return { ...particle, lifetime: Number.POSITIVE_INFINITY };
+    }
+
+    return particle;
 }
 
 function spawnPresetParticle(
@@ -26,11 +40,7 @@ function spawnPresetParticle(
     const originY = viewport.height * preset.originY;
     const particle = spawnFromEmitter(originX, originY, preset.emitter, rand);
 
-    if (resolveLifecycle(preset) === 'persistent') {
-        return { ...particle, lifetime: Number.POSITIVE_INFINITY };
-    }
-
-    return particle;
+    return withLifecycle(preset, particle);
 }
 
 export function createParticleSystem(rand: () => number): ParticleSystem {
@@ -84,6 +94,21 @@ export function createParticleSystem(rand: () => number): ParticleSystem {
             );
 
             return resolved;
+        },
+        burst(origin, preset, count, overrides) {
+            const resolved = resolveParticleFields(preset, overrides);
+
+            capacity = resolved.capacity;
+
+            const room =
+                capacity === null
+                    ? Number.POSITIVE_INFINITY
+                    : Math.max(0, capacity - particles.length);
+            const spawned = spawnBurst(origin, preset.emitter, Math.min(count, room), rand);
+
+            for (const particle of spawned) {
+                particles.push(withLifecycle(preset, particle));
+            }
         },
         reset() {
             particles = [];

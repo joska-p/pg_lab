@@ -1,7 +1,7 @@
 import { lerp, clamp01 } from './color';
 import type { Particle } from './particle';
 import { createParticle } from './particle';
-import type { Range } from './types';
+import type { Point, Range } from './types';
 
 export interface EmitterConfig {
     readonly angle: number; // radians (-Math.PI / 2 = straight up)
@@ -27,4 +27,20 @@ export function spawnFromEmitter(
     const lifetime = randomInRange(emitter.lifetime, rand());
 
     return createParticle(x, originY, Math.cos(angle) * speed, Math.sin(angle) * speed, lifetime);
+}
+
+export function spawnBurst(
+    origin: Point,
+    emitter: EmitterConfig,
+    count: number,
+    rand: () => number,
+): Particle[] {
+    const spawnCount = Math.max(0, Math.floor(count));
+    const particles: Particle[] = [];
+
+    for (let index = 0; index < spawnCount; index += 1) {
+        particles.push(spawnFromEmitter(origin.x, origin.y, emitter, rand));
+    }
+
+    return particles;
 }

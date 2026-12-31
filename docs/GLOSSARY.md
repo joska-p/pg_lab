@@ -144,6 +144,10 @@ _Avoid_: particle mode, particle type
 The maximum number of live particles a particle system retains. When capacity is reached, new spawns are refused rather than evicting live particles.
 _Avoid_: pool size limit, max particles
 
+**Burst**:
+A one-shot emission of a count of particles from an arbitrary origin using a preset's emitter configuration, subject to **Particle capacity**.
+_Avoid_: impulse, click spawn
+
 ### Rendering
 
 **Anchor**:

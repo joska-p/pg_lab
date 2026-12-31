@@ -85,3 +85,57 @@ describe('particle system lifecycle', () => {
         expect(system.particles.map((particle) => particle.age)).toEqual([2, 2]);
     });
 });
+
+describe('particle system bursts', () => {
+    const burstPreset: PresetDefinition = {
+        ...BASE_PRESET,
+        emitRate: 0,
+        capacity: 10,
+        emitter: {
+            angle: 0,
+            spread: 0,
+            speed: { min: 30, max: 30 },
+            lifetime: { min: 2, max: 2 },
+            originSpreadX: 0,
+        },
+    };
+
+    it('emits one-shot particles at an arbitrary origin without continuous emission', () => {
+        const system = createParticleSystem(() => 0.5);
+
+        system.burst({ x: 30, y: 70 }, burstPreset, 3);
+
+        expect(system.particles).toHaveLength(3);
+        expect(system.particles).toMatchObject([
+            { x: 30, y: 70, vx: 30, vy: 0, lifetime: 2 },
+            { x: 30, y: 70, vx: 30, vy: 0, lifetime: 2 },
+            { x: 30, y: 70, vx: 30, vy: 0, lifetime: 2 },
+        ]);
+
+        system.advance(0.5, burstPreset, viewport);
+
+        expect(system.particles).toHaveLength(3);
+        expect(system.particles[0]?.age).toBe(0.5);
+    });
+
+    it('refuses burst spawns beyond capacity without evicting live particles', () => {
+        const preset: PresetDefinition = { ...burstPreset, capacity: 2 };
+        const system = createParticleSystem(() => 0.5);
+
+        system.burst({ x: 10, y: 10 }, preset, 2);
+        system.burst({ x: 90, y: 90 }, preset, 5);
+
+        expect(system.capacity).toBe(2);
+        expect(system.particles).toHaveLength(2);
+        expect(system.particles.map((particle) => particle.x)).toEqual([10, 10]);
+    });
+
+    it('applies the lifecycle policy to burst particles', () => {
+        const preset: PresetDefinition = { ...burstPreset, lifecycle: 'persistent' };
+        const system = createParticleSystem(() => 0.5);
+
+        system.burst({ x: 30, y: 70 }, preset, 1);
+
+        expect(system.particles[0]?.lifetime).toBe(Number.POSITIVE_INFINITY);
+    });
+});

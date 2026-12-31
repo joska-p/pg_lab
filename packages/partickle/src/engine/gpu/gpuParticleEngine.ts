@@ -423,6 +423,9 @@ export function createGpuParticleEngine(
             readRenderVao = writeRenderVao;
             writeRenderVao = previousRender;
         },
+        burst() {
+            // GPU burst emission lands with the GPU parity work; the CPU path owns bursts for now.
+        },
         draw() {
             if (disposed || preset === null || !initialized) {
                 return;

@@ -43,4 +43,20 @@ describe('cpu particle engine', () => {
 
         expect(engine.getStats()).toEqual({ particles: 3, capacity: 3 });
     });
+
+    it('emits a burst once the preset is set and leaves continuous emission unchanged', () => {
+        const engine = createCpuParticleEngine(renderer, () => 0.5);
+
+        engine.burst({ x: 10, y: 10 }, 2);
+        expect(engine.getStats()).toEqual({ particles: 0, capacity: null });
+
+        engine.setPreset({ ...preset, emitRate: 0, capacity: 4 });
+        engine.burst({ x: 10, y: 10 }, 2);
+
+        expect(engine.getStats()).toEqual({ particles: 2, capacity: 4 });
+
+        engine.advance(1, { width: 200, height: 100 });
+
+        expect(engine.getStats()).toEqual({ particles: 2, capacity: 4 });
+    });
 });

@@ -30,6 +30,13 @@ export function createCpuParticleEngine(
 
             resolved = system.advance(nextDt, preset, viewport, overrides);
         },
+        burst(origin, count, overrides) {
+            if (preset === null) {
+                return;
+            }
+
+            system.burst(origin, preset, count, overrides);
+        },
         draw() {
             renderer.draw(system.particles, dt, resolved?.trail ?? 0);
         },
