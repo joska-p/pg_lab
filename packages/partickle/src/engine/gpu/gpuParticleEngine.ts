@@ -350,7 +350,7 @@ export function createGpuParticleEngine(
         },
         advance(dt, viewport, overrides) {
             if (disposed || preset === null) {
-                return;
+                return elapsed;
             }
 
             if (needsReset || !initialized) {
@@ -358,7 +358,7 @@ export function createGpuParticleEngine(
             }
 
             if (!initialized) {
-                return;
+                return elapsed;
             }
 
             const resolved = resolveParticleFields(preset, overrides);
@@ -422,6 +422,8 @@ export function createGpuParticleEngine(
 
             readRenderVao = writeRenderVao;
             writeRenderVao = previousRender;
+
+            return elapsed;
         },
         burst() {
             // GPU burst emission lands with the GPU parity work; the CPU path owns bursts for now.

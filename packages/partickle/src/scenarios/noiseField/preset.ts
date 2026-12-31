@@ -9,7 +9,7 @@ export const NOISE_FIELD_PRESET = {
         angle: 0,
         spread: Math.PI * 2,
         speed: { min: 25, max: 150 },
-        lifetime: { min: 1.6, max: 3.8 },
+        lifetime: { min: 1, max: 1 },
         originSpreadX: 0,
     },
     originY: 0.5,

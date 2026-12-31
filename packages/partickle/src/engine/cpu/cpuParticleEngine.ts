@@ -23,12 +23,14 @@ export function createCpuParticleEngine(
         },
         advance(nextDt, viewport, overrides) {
             if (preset === null) {
-                return;
+                return 0;
             }
 
             dt = nextDt;
 
             resolved = system.advance(nextDt, preset, viewport, overrides);
+
+            return system.elapsedSeconds;
         },
         burst(origin, count, overrides) {
             if (preset === null) {

@@ -31,8 +31,8 @@ export interface ParticleStats {
 }
 
 export interface ParticleFrame {
-    readonly time: number;
-    readonly dt: number;
+    readonly elapsedSeconds: number;
+    readonly deltaSeconds: number;
     readonly viewport: Viewport;
     readonly dpr: number;
 }
@@ -81,7 +81,6 @@ export function useParticleCanvas(options: ParticleCanvasOptions): ParticleCanva
         let height = 0;
         let frameId = 0;
         let lastTime = 0;
-        let elapsed = 0;
         let activePreset: PresetDefinition | null = null;
         let pointer: Point | null = null;
         let currentDpr = 1;
@@ -91,7 +90,6 @@ export function useParticleCanvas(options: ParticleCanvasOptions): ParticleCanva
         const ensurePreset = (preset: PresetDefinition) => {
             if (preset !== activePreset) {
                 activePreset = preset;
-                elapsed = 0;
                 engine.setPreset(preset);
             }
         };
@@ -161,23 +159,27 @@ export function useParticleCanvas(options: ParticleCanvasOptions): ParticleCanva
                 return;
             }
 
-            const { preset, overrides } = readOptions();
+            const { preset, overrides, onFrame } = readOptions();
 
             ensurePreset(preset);
 
             const dt = lastTime === 0 ? 0 : Math.min((now - lastTime) / 1000, MAX_DT);
+            const viewport = { width, height };
 
             lastTime = now;
-            elapsed += dt;
 
-            engine.advance(dt, { width, height }, { ...overrides, pointer });
+            const elapsedSeconds = engine.advance(dt, viewport, { ...overrides, pointer });
+
             engine.draw();
-            emitFrame({
-                time: elapsed,
-                dt,
-                viewport: { width, height },
-                dpr: currentDpr,
-            });
+
+            if (onFrame !== undefined) {
+                emitFrame({
+                    elapsedSeconds,
+                    deltaSeconds: dt,
+                    viewport,
+                    dpr: currentDpr,
+                });
+            }
 
             if (statsSince === 0) {
                 statsSince = now;

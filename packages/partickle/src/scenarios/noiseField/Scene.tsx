@@ -4,7 +4,8 @@ import type { ForceField } from '../../core/forceField';
 import { DebugOverlay } from '../../react/DebugOverlay';
 import type { ParticleFrame, ParticleStats } from '../../react/useParticleCanvas';
 import { useParticleCanvas } from '../../react/useParticleCanvas';
-import { drawFieldOverlay } from './fieldOverlay';
+import type { FieldOverlay } from './fieldOverlay';
+import { createFieldOverlay } from './fieldOverlay';
 import { NOISE_FIELD_PRESET } from './preset';
 import {
     useBurstSize,
@@ -15,11 +16,9 @@ import {
     useStrength,
 } from './store';
 
-const OVERLAY_INTERVAL = 0.08;
-
 export function Scene() {
     const overlayRef = useRef<HTMLCanvasElement | null>(null);
-    const overlayTimingRef = useRef({ drawnAt: 0, wasVisible: false });
+    const fieldOverlayRef = useRef<FieldOverlay | null>(null);
     const [stats, setStats] = useState<ParticleStats | null>(null);
     const noiseScale = useNoiseScale();
     const noiseSpeed = useNoiseSpeed();
@@ -32,57 +31,20 @@ export function Scene() {
     const field: ForceField = [{ kind: 'noise', ...noise }];
 
     const drawOverlay = (frame: ParticleFrame) => {
-        const overlay = overlayRef.current;
+        const canvas = overlayRef.current;
+
+        if (canvas === null) {
+            return;
+        }
+
+        let overlay = fieldOverlayRef.current;
 
         if (overlay === null) {
-            return;
+            overlay = createFieldOverlay(canvas);
+            fieldOverlayRef.current = overlay;
         }
 
-        const context = overlay.getContext('2d');
-
-        if (context === null) {
-            throw new Error("Can't load overlay 2d context");
-        }
-
-        const timing = overlayTimingRef.current;
-        const pixelWidth = Math.round(frame.viewport.width * frame.dpr);
-        const pixelHeight = Math.round(frame.viewport.height * frame.dpr);
-
-        if (overlay.width !== pixelWidth || overlay.height !== pixelHeight) {
-            overlay.width = pixelWidth;
-            overlay.height = pixelHeight;
-            timing.drawnAt = 0;
-            timing.wasVisible = false;
-        }
-
-        if (!showField) {
-            if (timing.wasVisible) {
-                context.setTransform(frame.dpr, 0, 0, frame.dpr, 0, 0);
-                context.clearRect(0, 0, frame.viewport.width, frame.viewport.height);
-                timing.wasVisible = false;
-            }
-
-            return;
-        }
-
-        if (
-            timing.wasVisible &&
-            frame.time >= timing.drawnAt &&
-            frame.time - timing.drawnAt < OVERLAY_INTERVAL
-        ) {
-            return;
-        }
-
-        drawFieldOverlay(
-            context,
-            frame.viewport.width,
-            frame.viewport.height,
-            frame.dpr,
-            frame.time,
-            noise,
-        );
-        timing.drawnAt = frame.time;
-        timing.wasVisible = true;
+        overlay.draw(frame.elapsedSeconds, frame.viewport, frame.dpr, noise, showField);
     };
 
     const { canvasRef } = useParticleCanvas({

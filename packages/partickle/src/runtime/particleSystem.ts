@@ -8,6 +8,7 @@ import type { Point, Viewport } from '../core/types';
 export interface ParticleSystem {
     readonly particles: readonly Particle[];
     readonly capacity: number | null;
+    readonly elapsedSeconds: number;
     advance: (
         dt: number,
         preset: PresetDefinition,
@@ -55,6 +56,9 @@ export function createParticleSystem(rand: () => number): ParticleSystem {
         },
         get capacity() {
             return capacity;
+        },
+        get elapsedSeconds() {
+            return elapsed;
         },
         advance(dt, preset, viewport, overrides) {
             const resolved = resolveParticleFields(preset, overrides);
