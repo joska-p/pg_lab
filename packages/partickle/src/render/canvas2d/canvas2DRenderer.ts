@@ -1,6 +1,7 @@
 import type { Rgb } from '../../core/color';
 import { hexToRgb, lerp, paletteIndex, rgbToCss, sampleGradient } from '../../core/color';
-import { lifeFraction } from '../../core/particle';
+import type { ParticleLifecycle } from '../../core/particle';
+import { appearanceFraction } from '../../core/particle';
 import type { PresetDefinition } from '../../core/preset';
 import { trailFade } from '../trailFade';
 import type { ParticleRenderer } from '../types';
@@ -49,6 +50,7 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement): ParticleRende
     let height = 0;
     let palette: ImageBitmap[] = [];
     let preset: PresetDefinition | null = null;
+    let lifecycle: ParticleLifecycle = 'timed';
     let firstFrame = true;
 
     const clearPalette = () => {
@@ -71,6 +73,7 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement): ParticleRende
         setPreset(nextPreset) {
             clearPalette();
             preset = nextPreset;
+            lifecycle = nextPreset.lifecycle ?? 'timed';
             palette = createSpritePalette(nextPreset.stops);
         },
         draw(particles, dt, trail) {
@@ -89,7 +92,7 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement): ParticleRende
             context.globalCompositeOperation = preset.blendMode;
 
             for (const particle of particles) {
-                const t = lifeFraction(particle);
+                const t = appearanceFraction(particle, lifecycle);
                 const alpha = Math.sin(t * Math.PI) * preset.peakAlpha;
                 const radius = lerp(preset.startRadius, preset.endRadius, t);
                 const sprite = palette[paletteIndex(t, palette.length)];

@@ -2,10 +2,14 @@ import type { Rgb } from './color';
 import type { EmitterConfig } from './emitter';
 import type { ForceField } from './forceField';
 import { NO_FORCE_FIELD } from './forceField';
-import type { ParticleForces } from './particle';
+import type { ParticleForces, ParticleLifecycle } from './particle';
 import type { Point } from './types';
 
 type BlendMode = 'lighter' | 'source-over';
+
+const POOL_MARGIN = 1.15;
+// Persistent particles have no lifetime from which to derive a bounded pool.
+const DEFAULT_PERSISTENT_CAPACITY = 4096;
 
 export interface PresetDefinition<TId extends string = string> {
     readonly id: TId;
@@ -22,6 +26,8 @@ export interface PresetDefinition<TId extends string = string> {
     readonly background: string;
     readonly field?: ForceField;
     readonly trail?: number;
+    readonly lifecycle?: ParticleLifecycle;
+    readonly capacity?: number;
 }
 
 export interface ParticleOverrides {
@@ -37,6 +43,22 @@ export interface ResolvedParticleFields {
     readonly forces: Required<ParticleForces>;
     readonly field: ForceField;
     readonly trail: number;
+    readonly lifecycle: ParticleLifecycle;
+    readonly capacity: number;
+}
+
+export function computeCapacity(preset: PresetDefinition): number {
+    if (preset.capacity !== undefined) {
+        return Math.max(1, Math.floor(preset.capacity));
+    }
+
+    if (preset.lifecycle === 'persistent') {
+        return DEFAULT_PERSISTENT_CAPACITY;
+    }
+
+    const rate = Math.max(preset.emitRate, 0.001);
+
+    return Math.max(1, Math.ceil(rate * preset.emitter.lifetime.max * POOL_MARGIN));
 }
 
 export function resolveParticleFields(
@@ -52,5 +74,7 @@ export function resolveParticleFields(
         },
         field: overrides.field ?? preset.field ?? NO_FORCE_FIELD,
         trail: overrides.trail ?? preset.trail ?? 0,
+        lifecycle: preset.lifecycle ?? 'timed',
+        capacity: computeCapacity(preset),
     };
 }

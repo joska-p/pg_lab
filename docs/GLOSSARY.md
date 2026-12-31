@@ -136,6 +136,14 @@ _Avoid_: force brick, force effect
 **Field context**:
 The inputs available while sampling a **Force field**: time, pointer, center, and viewport dimensions.
 
+**Particle lifecycle**:
+The removal policy of a particle: a timed particle is culled at the end of its lifetime, while a persistent particle stays visible until it leaves the viewport.
+_Avoid_: particle mode, particle type
+
+**Particle capacity**:
+The maximum number of live particles a particle system retains. When capacity is reached, new spawns are refused rather than evicting live particles.
+_Avoid_: pool size limit, max particles
+
 ### Rendering
 
 **Anchor**:

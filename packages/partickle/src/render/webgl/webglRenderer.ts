@@ -1,6 +1,7 @@
 import type { Rgb } from '../../core/color';
 import { hexToRgb, lerp, sampleGradient } from '../../core/color';
-import { lifeFraction } from '../../core/particle';
+import type { ParticleLifecycle } from '../../core/particle';
+import { appearanceFraction } from '../../core/particle';
 import type { PresetDefinition } from '../../core/preset';
 import { trailFade } from '../trailFade';
 import type { ParticleRenderer } from '../types';
@@ -133,6 +134,7 @@ export function createWebGLRenderer(canvas: HTMLCanvasElement): ParticleRenderer
     let width = 0;
     let height = 0;
     let preset: PresetDefinition | null = null;
+    let lifecycle: ParticleLifecycle = 'timed';
     let instanceData = new Float32Array(0);
     let disposed = false;
 
@@ -149,6 +151,7 @@ export function createWebGLRenderer(canvas: HTMLCanvasElement): ParticleRenderer
         },
         setPreset(nextPreset) {
             preset = nextPreset;
+            lifecycle = nextPreset.lifecycle ?? 'timed';
         },
         draw(particles, dt, trail) {
             if (preset === null || disposed) {
@@ -176,7 +179,7 @@ export function createWebGLRenderer(canvas: HTMLCanvasElement): ParticleRenderer
                         continue;
                     }
 
-                    const t = lifeFraction(particle);
+                    const t = appearanceFraction(particle, lifecycle);
                     const alpha = Math.sin(t * Math.PI) * preset.peakAlpha;
                     const radius = lerp(preset.startRadius, preset.endRadius, t);
                     const color: Rgb = sampleGradient(preset.stops, t);

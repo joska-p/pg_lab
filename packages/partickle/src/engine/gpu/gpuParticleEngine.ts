@@ -2,7 +2,7 @@ import type { Rgb } from '../../core/color';
 import { hexToRgb, sampleGradient } from '../../core/color';
 import type { ForceField } from '../../core/forceField';
 import type { PresetDefinition } from '../../core/preset';
-import { resolveParticleFields } from '../../core/preset';
+import { computeCapacity, resolveParticleFields } from '../../core/preset';
 import { trailFade } from '../../render/trailFade';
 import { createTrailTarget } from '../../render/webgl/trailTarget';
 import type { ParticleEngine } from '../types';
@@ -13,7 +13,6 @@ import UPDATE_VERTEX_SHADER_SOURCE from './gpuUpdate.vert.glsl?raw';
 const FLOATS_PER_PARTICLE = 8;
 const STRIDE = FLOATS_PER_PARTICLE * 4;
 const GRADIENT_STEPS = 64;
-const POOL_MARGIN = 1.15;
 const MAX_FORCE_SOURCES = 8;
 const FORCE_SOURCE_KIND = {
     vortex: 1,
@@ -157,12 +156,6 @@ function buildGradient(stops: readonly Rgb[]): Uint8Array {
     }
 
     return data;
-}
-
-function computeCapacity(preset: PresetDefinition): number {
-    const rate = Math.max(preset.emitRate, 0.001);
-
-    return Math.max(1, Math.ceil(rate * preset.emitter.lifetime.max * POOL_MARGIN));
 }
 
 function createInitialState(
