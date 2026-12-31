@@ -8,8 +8,8 @@ import type { Point } from './types';
 type BlendMode = 'lighter' | 'source-over';
 
 const POOL_MARGIN = 1.15;
-// Persistent particles have no lifetime from which to derive a bounded pool.
-const DEFAULT_PERSISTENT_CAPACITY = 4096;
+// Persistent and burst-only presets have no continuous emission rate to derive a bounded pool from.
+const DEFAULT_CAPACITY = 4096;
 
 export interface PresetDefinition<TId extends string = string> {
     readonly id: TId;
@@ -59,13 +59,11 @@ export function computeCapacity(
         return Math.max(1, Math.floor(preset.capacity));
     }
 
-    if (preset.lifecycle === 'persistent') {
-        return DEFAULT_PERSISTENT_CAPACITY;
+    if (preset.lifecycle === 'persistent' || emitRate <= 0) {
+        return DEFAULT_CAPACITY;
     }
 
-    const rate = Math.max(emitRate, 0.001);
-
-    return Math.max(1, Math.ceil(rate * preset.emitter.lifetime.max * POOL_MARGIN));
+    return Math.max(1, Math.ceil(emitRate * preset.emitter.lifetime.max * POOL_MARGIN));
 }
 
 export function resolveParticleFields(

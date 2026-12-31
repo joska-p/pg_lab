@@ -39,10 +39,14 @@ export interface ParticleCanvasOptions {
     readonly onStats?: (stats: ParticleStats) => void;
 }
 
-export function useParticleCanvas(
-    options: ParticleCanvasOptions,
-): RefObject<HTMLCanvasElement | null> {
+export interface ParticleCanvasApi {
+    readonly canvasRef: RefObject<HTMLCanvasElement | null>;
+    readonly burst: (origin: Point, count?: number) => void;
+}
+
+export function useParticleCanvas(options: ParticleCanvasOptions): ParticleCanvasApi {
     const canvasRef = useRef<HTMLCanvasElement | null>(null);
+    const burstRef = useRef<(origin: Point, count?: number) => void>(() => {});
     const readOptions = useEffectEvent(() => options);
     const emitStats = useEffectEvent((stats: ParticleStats) => {
         options.onStats?.(stats);
@@ -72,6 +76,27 @@ export function useParticleCanvas(
         let statsSince = 0;
         let statsFrames = 0;
 
+        const ensurePreset = (preset: PresetDefinition) => {
+            if (preset !== activePreset) {
+                activePreset = preset;
+                engine.setPreset(preset);
+            }
+        };
+
+        const emitBurst = (origin: Point, requestedCount?: number) => {
+            const { preset, overrides, burstCount = 0 } = readOptions();
+            const count = requestedCount ?? burstCount;
+
+            if (count <= 0) {
+                return;
+            }
+
+            ensurePreset(preset);
+            engine.burst(origin, count, overrides);
+        };
+
+        burstRef.current = emitBurst;
+
         const pointFromEvent = (event: PointerEvent): Point => {
             const rect = canvas.getBoundingClientRect();
 
@@ -91,16 +116,8 @@ export function useParticleCanvas(
                 return;
             }
 
-            const point = pointFromEvent(event);
-            const { burstCount = 0, overrides } = readOptions();
-
-            pointer = point;
-
-            if (burstCount <= 0) {
-                return;
-            }
-
-            engine.burst(point, burstCount, overrides);
+            pointer = pointFromEvent(event);
+            emitBurst(pointer);
         };
 
         canvas.addEventListener('pointermove', handlePointerMove);
@@ -133,10 +150,7 @@ export function useParticleCanvas(
 
             const { preset, overrides } = readOptions();
 
-            if (preset !== activePreset) {
-                activePreset = preset;
-                engine.setPreset(preset);
-            }
+            ensurePreset(preset);
 
             const dt = lastTime === 0 ? 0 : Math.min((now - lastTime) / 1000, MAX_DT);
 
@@ -187,6 +201,7 @@ export function useParticleCanvas(
         frameId = requestAnimationFrame(tick);
 
         return () => {
+            burstRef.current = () => {};
             cancelAnimationFrame(frameId);
             observer.disconnect();
             engine.dispose();
@@ -196,5 +211,8 @@ export function useParticleCanvas(
         };
     }, [engineKind, rendererKind]);
 
-    return canvasRef;
+    return {
+        canvasRef,
+        burst: (origin, count) => burstRef.current(origin, count),
+    };
 }

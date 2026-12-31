@@ -31,7 +31,7 @@ export function Scene() {
     const trail = useTrail();
     const [stats, setStats] = useState<ParticleStats | null>(null);
 
-    const canvasRef = useParticleCanvas({
+    const { canvasRef } = useParticleCanvas({
         preset: getPreset(presetId),
         overrides: {
             forces: { wind },

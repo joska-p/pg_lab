@@ -10,7 +10,7 @@ export function Scene() {
     const presetId = usePresetId();
     const [stats, setStats] = useState<ParticleStats | null>(null);
 
-    const canvasRef = useParticleCanvas({
+    const { canvasRef } = useParticleCanvas({
         preset: getPreset(presetId),
         onStats: setStats,
         engine: 'gpu',

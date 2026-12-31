@@ -90,7 +90,6 @@ describe('particle system bursts', () => {
     const burstPreset: PresetDefinition = {
         ...BASE_PRESET,
         emitRate: 0,
-        capacity: 10,
         emitter: {
             angle: 0,
             spread: 0,
