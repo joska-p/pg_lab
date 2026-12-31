@@ -137,7 +137,7 @@ _Avoid_: force brick, force effect
 The inputs available while sampling a **Force field**: time, pointer, center, and viewport dimensions.
 
 **Particle lifecycle**:
-The removal policy of a particle: a timed particle is culled at the end of its lifetime, while a persistent particle stays visible until it leaves the viewport.
+The policy governing how a particle is removed and how its appearance evolves: a timed particle follows its lifetime-driven fade and culling, while a persistent particle keeps a steady appearance until it leaves the viewport.
 _Avoid_: particle mode, particle type
 
 **Particle capacity**:

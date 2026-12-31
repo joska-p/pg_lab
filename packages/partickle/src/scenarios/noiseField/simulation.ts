@@ -2,7 +2,7 @@ import type { Particle } from '../../core/particle';
 import { createParticle } from '../../core/particle';
 import type { Point } from '../../core/types';
 
-export const MAX_PARTICLES = 6000;
+export const PARTICLE_CAPACITY = 6000;
 
 const SPAWN_RADIUS = 16;
 const SPAWN_SPEED_MIN = 25;
@@ -16,7 +16,7 @@ export function spawnBurst(
     count: number,
     rand: () => number = Math.random,
 ): Particle[] {
-    const room = Math.max(0, MAX_PARTICLES - particles.length);
+    const room = Math.max(0, PARTICLE_CAPACITY - particles.length);
     const spawnCount = Math.max(0, Math.min(count, room));
     const next = [...particles];
 

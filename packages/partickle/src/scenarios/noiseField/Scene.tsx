@@ -8,7 +8,7 @@ import type { ParticleStats } from '../../react/useParticleCanvas';
 import { createCanvas2DRenderer } from '../../render/canvas2d/canvas2DRenderer';
 import { drawFieldOverlay } from './fieldOverlay';
 import { NOISE_FIELD_PRESET } from './preset';
-import { MAX_PARTICLES, spawnBurst } from './simulation';
+import { PARTICLE_CAPACITY, spawnBurst } from './simulation';
 import {
     useBurstSize,
     useDrag,
@@ -211,7 +211,7 @@ export function Scene() {
                     presetId: NOISE_FIELD_PRESET.id,
                     trail: TRAIL,
                     particles: particles.length,
-                    capacity: MAX_PARTICLES,
+                    capacity: PARTICLE_CAPACITY,
                     pointer: pointer === null ? null : { x: pointer.x, y: pointer.y },
                 });
                 statsSince = now;

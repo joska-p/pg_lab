@@ -3,6 +3,7 @@ import { hexToRgb, lerp, paletteIndex, rgbToCss, sampleGradient } from '../../co
 import type { ParticleLifecycle } from '../../core/particle';
 import { appearanceFraction } from '../../core/particle';
 import type { PresetDefinition } from '../../core/preset';
+import { resolveLifecycle } from '../../core/preset';
 import { trailFade } from '../trailFade';
 import type { ParticleRenderer } from '../types';
 
@@ -73,7 +74,7 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement): ParticleRende
         setPreset(nextPreset) {
             clearPalette();
             preset = nextPreset;
-            lifecycle = nextPreset.lifecycle ?? 'timed';
+            lifecycle = resolveLifecycle(nextPreset);
             palette = createSpritePalette(nextPreset.stops);
         },
         draw(particles, dt, trail) {

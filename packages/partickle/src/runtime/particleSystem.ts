@@ -2,12 +2,12 @@ import { spawnFromEmitter } from '../core/emitter';
 import type { Particle } from '../core/particle';
 import { cullForLifecycle, stepParticles } from '../core/particle';
 import type { ParticleOverrides, PresetDefinition, ResolvedParticleFields } from '../core/preset';
-import { resolveParticleFields } from '../core/preset';
+import { resolveLifecycle, resolveParticleFields } from '../core/preset';
 import type { Viewport } from '../core/types';
 
 export interface ParticleSystem {
     readonly particles: readonly Particle[];
-    readonly capacity: number;
+    readonly capacity: number | null;
     advance: (
         dt: number,
         preset: PresetDefinition,
@@ -26,7 +26,7 @@ function spawnPresetParticle(
     const originY = viewport.height * preset.originY;
     const particle = spawnFromEmitter(originX, originY, preset.emitter, rand);
 
-    if (preset.lifecycle === 'persistent') {
+    if (resolveLifecycle(preset) === 'persistent') {
         return { ...particle, lifetime: Number.POSITIVE_INFINITY };
     }
 
@@ -35,7 +35,7 @@ function spawnPresetParticle(
 
 export function createParticleSystem(rand: () => number): ParticleSystem {
     let particles: Particle[] = [];
-    let capacity = 0;
+    let capacity: number | null = null;
     let emitAccumulator = 0;
     let elapsed = 0;
 
@@ -67,7 +67,7 @@ export function createParticleSystem(rand: () => number): ParticleSystem {
             while (emitAccumulator >= 1) {
                 emitAccumulator -= 1;
 
-                if (particles.length >= capacity) {
+                if (capacity !== null && particles.length >= capacity) {
                     continue;
                 }
 
@@ -87,7 +87,7 @@ export function createParticleSystem(rand: () => number): ParticleSystem {
         },
         reset() {
             particles = [];
-            capacity = 0;
+            capacity = null;
             emitAccumulator = 0;
             elapsed = 0;
         },

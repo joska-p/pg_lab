@@ -47,7 +47,14 @@ export interface ResolvedParticleFields {
     readonly capacity: number;
 }
 
-export function computeCapacity(preset: PresetDefinition): number {
+export function resolveLifecycle(preset: PresetDefinition): ParticleLifecycle {
+    return preset.lifecycle ?? 'timed';
+}
+
+export function computeCapacity(
+    preset: PresetDefinition,
+    emitRate: number = preset.emitRate,
+): number {
     if (preset.capacity !== undefined) {
         return Math.max(1, Math.floor(preset.capacity));
     }
@@ -56,7 +63,7 @@ export function computeCapacity(preset: PresetDefinition): number {
         return DEFAULT_PERSISTENT_CAPACITY;
     }
 
-    const rate = Math.max(preset.emitRate, 0.001);
+    const rate = Math.max(emitRate, 0.001);
 
     return Math.max(1, Math.ceil(rate * preset.emitter.lifetime.max * POOL_MARGIN));
 }
@@ -65,8 +72,10 @@ export function resolveParticleFields(
     preset: PresetDefinition,
     overrides: ParticleOverrides = {},
 ): ResolvedParticleFields {
+    const emitRate = overrides.emitRate ?? preset.emitRate;
+
     return {
-        emitRate: overrides.emitRate ?? preset.emitRate,
+        emitRate,
         forces: {
             gravity: overrides.forces?.gravity ?? preset.forces.gravity,
             drag: overrides.forces?.drag ?? preset.forces.drag,
@@ -74,7 +83,7 @@ export function resolveParticleFields(
         },
         field: overrides.field ?? preset.field ?? NO_FORCE_FIELD,
         trail: overrides.trail ?? preset.trail ?? 0,
-        lifecycle: preset.lifecycle ?? 'timed',
-        capacity: computeCapacity(preset),
+        lifecycle: resolveLifecycle(preset),
+        capacity: computeCapacity(preset, emitRate),
     };
 }

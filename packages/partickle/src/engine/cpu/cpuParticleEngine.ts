@@ -37,10 +37,7 @@ export function createCpuParticleEngine(
             renderer.dispose();
         },
         getStats() {
-            return {
-                particles: system.particles.length,
-                capacity: system.capacity > 0 ? system.capacity : null,
-            };
+            return { particles: system.particles.length, capacity: system.capacity };
         },
     };
 }

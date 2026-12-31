@@ -55,6 +55,15 @@ describe('particle system lifecycle', () => {
         expect(system.particles).toHaveLength(0);
     });
 
+    it('derives timed capacity from the overridden emit rate', () => {
+        const system = createParticleSystem(() => 0.5);
+
+        system.advance(1, BASE_PRESET, viewport, { emitRate: 10 });
+
+        expect(system.capacity).toBe(23);
+        expect(system.particles).toHaveLength(10);
+    });
+
     it('refuses new spawns at capacity without evicting live particles', () => {
         const preset: PresetDefinition = {
             ...BASE_PRESET,

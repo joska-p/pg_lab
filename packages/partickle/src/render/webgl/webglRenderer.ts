@@ -3,6 +3,7 @@ import { hexToRgb, lerp, sampleGradient } from '../../core/color';
 import type { ParticleLifecycle } from '../../core/particle';
 import { appearanceFraction } from '../../core/particle';
 import type { PresetDefinition } from '../../core/preset';
+import { resolveLifecycle } from '../../core/preset';
 import { trailFade } from '../trailFade';
 import type { ParticleRenderer } from '../types';
 import { createTrailTarget } from './trailTarget';
@@ -151,7 +152,7 @@ export function createWebGLRenderer(canvas: HTMLCanvasElement): ParticleRenderer
         },
         setPreset(nextPreset) {
             preset = nextPreset;
-            lifecycle = nextPreset.lifecycle ?? 'timed';
+            lifecycle = resolveLifecycle(nextPreset);
         },
         draw(particles, dt, trail) {
             if (preset === null || disposed) {

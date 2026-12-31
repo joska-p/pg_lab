@@ -104,10 +104,6 @@ export function appearanceFraction(
     return lifeFraction(particle);
 }
 
-export function isTimedDead(particle: Particle, _viewport: Viewport): boolean {
-    return isDead(particle);
-}
-
 export function isParticleOutside(particle: Particle, viewport: Viewport): boolean {
     return (
         particle.x < 0 ||
@@ -118,7 +114,7 @@ export function isParticleOutside(particle: Particle, viewport: Viewport): boole
 }
 
 export function cullForLifecycle(lifecycle: ParticleLifecycle): ParticleCull {
-    return lifecycle === 'persistent' ? isParticleOutside : isTimedDead;
+    return lifecycle === 'persistent' ? isParticleOutside : isDead;
 }
 
 export function stepParticles(
@@ -126,7 +122,7 @@ export function stepParticles(
     dt: number,
     forces: ParticleForces = DEFAULT_FORCES,
     fieldStep?: FieldStep,
-    cull: ParticleCull = isTimedDead,
+    cull: ParticleCull = isDead,
     viewport: Viewport = UNBOUNDED_VIEWPORT,
 ): Particle[] {
     const alive: Particle[] = [];
