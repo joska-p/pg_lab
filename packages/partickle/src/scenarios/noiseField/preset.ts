@@ -7,12 +7,14 @@ export const NOISE_FIELD_PRESET = {
     forces: { gravity: 0, drag: 0, wind: 0 },
     emitter: {
         angle: 0,
-        spread: 0,
-        speed: { min: 0, max: 0 },
-        lifetime: { min: 1000000, max: 2000000 },
+        spread: Math.PI * 2,
+        speed: { min: 25, max: 150 },
+        lifetime: { min: 1.6, max: 3.8 },
         originSpreadX: 0,
     },
     originY: 0.5,
+    lifecycle: 'persistent',
+    capacity: 6000,
     stops: [
         { r: 240, g: 250, b: 255 },
         { r: 140, g: 220, b: 255 },

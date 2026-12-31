@@ -1,14 +1,11 @@
-import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 
-import type { Particle } from '../../core/particle';
-import { stepParticles } from '../../core/particle';
-import type { Point } from '../../core/types';
+import type { ForceField } from '../../core/forceField';
 import { DebugOverlay } from '../../react/DebugOverlay';
-import type { ParticleStats } from '../../react/useParticleCanvas';
-import { createCanvas2DRenderer } from '../../render/canvas2d/canvas2DRenderer';
+import type { ParticleFrame, ParticleStats } from '../../react/useParticleCanvas';
+import { useParticleCanvas } from '../../react/useParticleCanvas';
 import { drawFieldOverlay } from './fieldOverlay';
 import { NOISE_FIELD_PRESET } from './preset';
-import { PARTICLE_CAPACITY, spawnBurst } from './simulation';
 import {
     useBurstSize,
     useDrag,
@@ -18,14 +15,11 @@ import {
     useStrength,
 } from './store';
 
-const MAX_DT = 1 / 30;
-const STATS_INTERVAL_MS = 250;
-const OVERLAY_INTERVAL_MS = 80;
-const TRAIL = NOISE_FIELD_PRESET.trail;
+const OVERLAY_INTERVAL = 0.08;
 
 export function Scene() {
-    const canvasRef = useRef<HTMLCanvasElement | null>(null);
     const overlayRef = useRef<HTMLCanvasElement | null>(null);
+    const overlayTimingRef = useRef({ drawnAt: 0, wasVisible: false });
     const [stats, setStats] = useState<ParticleStats | null>(null);
     const noiseScale = useNoiseScale();
     const noiseSpeed = useNoiseSpeed();
@@ -34,23 +28,13 @@ export function Scene() {
     const burstSize = useBurstSize();
     const showField = useShowField();
 
-    const readSettings = useEffectEvent(() => ({
-        noiseScale,
-        noiseSpeed,
-        strength,
-        drag,
-        burstSize,
-        showField,
-    }));
-    const emitStats = useEffectEvent((nextStats: ParticleStats) => {
-        setStats(nextStats);
-    });
+    const noise = { scale: noiseScale, speed: noiseSpeed, strength };
+    const field: ForceField = [{ kind: 'noise', ...noise }];
 
-    useEffect(() => {
-        const canvas = canvasRef.current;
+    const drawOverlay = (frame: ParticleFrame) => {
         const overlay = overlayRef.current;
 
-        if (canvas === null || overlay === null) {
+        if (overlay === null) {
             return;
         }
 
@@ -60,182 +44,57 @@ export function Scene() {
             throw new Error("Can't load overlay 2d context");
         }
 
-        const renderer = createCanvas2DRenderer(canvas);
+        const timing = overlayTimingRef.current;
+        const pixelWidth = Math.round(frame.viewport.width * frame.dpr);
+        const pixelHeight = Math.round(frame.viewport.height * frame.dpr);
 
-        renderer.setPreset(NOISE_FIELD_PRESET);
+        if (overlay.width !== pixelWidth || overlay.height !== pixelHeight) {
+            overlay.width = pixelWidth;
+            overlay.height = pixelHeight;
+            timing.drawnAt = 0;
+            timing.wasVisible = false;
+        }
 
-        let particles: Particle[] = [];
-        let width = 0;
-        let height = 0;
-        let dpr = 1;
-        let frameId = 0;
-        let lastTime = 0;
-        let elapsed = 0;
-        let statsSince = 0;
-        let statsFrames = 0;
-        let overlayDrawnAt = 0;
-        let overlayWasVisible = false;
-        let pointer: Point | null = null;
-
-        const pointerFromEvent = (event: PointerEvent): Point => {
-            const rect = canvas.getBoundingClientRect();
-
-            return {
-                x: event.clientX - rect.left,
-                y: event.clientY - rect.top,
-            };
-        };
-
-        const handlePointerMove = (event: PointerEvent) => {
-            pointer = pointerFromEvent(event);
-        };
-
-        const handlePointerLeave = () => {
-            pointer = null;
-        };
-
-        const handlePointerDown = (event: PointerEvent) => {
-            if (event.button !== 0) {
-                return;
+        if (!showField) {
+            if (timing.wasVisible) {
+                context.setTransform(frame.dpr, 0, 0, frame.dpr, 0, 0);
+                context.clearRect(0, 0, frame.viewport.width, frame.viewport.height);
+                timing.wasVisible = false;
             }
 
-            const point = pointerFromEvent(event);
-            const settings = readSettings();
+            return;
+        }
 
-            pointer = point;
-            particles = spawnBurst(particles, point, settings.burstSize);
-        };
+        if (
+            timing.wasVisible &&
+            frame.time >= timing.drawnAt &&
+            frame.time - timing.drawnAt < OVERLAY_INTERVAL
+        ) {
+            return;
+        }
 
-        canvas.addEventListener('pointermove', handlePointerMove);
-        canvas.addEventListener('pointerleave', handlePointerLeave);
-        canvas.addEventListener('pointerdown', handlePointerDown);
+        drawFieldOverlay(
+            context,
+            frame.viewport.width,
+            frame.viewport.height,
+            frame.dpr,
+            frame.time,
+            noise,
+        );
+        timing.drawnAt = frame.time;
+        timing.wasVisible = true;
+    };
 
-        const resize = () => {
-            const rect = canvas.getBoundingClientRect();
-
-            if (rect.width === 0 || rect.height === 0) {
-                return;
-            }
-
-            width = rect.width;
-            height = rect.height;
-            dpr = Math.min(window.devicePixelRatio, 2);
-            renderer.resize(width, height, dpr);
-            overlay.width = Math.round(width * dpr);
-            overlay.height = Math.round(height * dpr);
-            overlayDrawnAt = 0;
-            overlayWasVisible = false;
-        };
-
-        const drawOverlay = (settings: ReturnType<typeof readSettings>, now: number) => {
-            if (!settings.showField) {
-                if (overlayWasVisible) {
-                    context.setTransform(dpr, 0, 0, dpr, 0, 0);
-                    context.clearRect(0, 0, width, height);
-                    overlayWasVisible = false;
-                }
-
-                return;
-            }
-
-            if (overlayWasVisible && now - overlayDrawnAt < OVERLAY_INTERVAL_MS) {
-                return;
-            }
-
-            drawFieldOverlay(context, width, height, dpr, elapsed, {
-                scale: settings.noiseScale,
-                speed: settings.noiseSpeed,
-                strength: settings.strength,
-            });
-            overlayDrawnAt = now;
-            overlayWasVisible = true;
-        };
-
-        const tick = (now: number) => {
-            if (width === 0 || height === 0) {
-                resize();
-                lastTime = now;
-                frameId = window.requestAnimationFrame(tick);
-
-                return;
-            }
-
-            const settings = readSettings();
-            const dt = lastTime === 0 ? 0 : Math.min((now - lastTime) / 1000, MAX_DT);
-
-            lastTime = now;
-            elapsed += dt;
-            particles = stepParticles(
-                particles,
-                dt,
-                { gravity: 0, drag: settings.drag, wind: 0 },
-                {
-                    field: [
-                        {
-                            kind: 'noise',
-                            strength: settings.strength,
-                            scale: settings.noiseScale,
-                            speed: settings.noiseSpeed,
-                        },
-                    ],
-                    context: {
-                        time: elapsed,
-                        pointer,
-                        center: { x: width / 2, y: height / 2 },
-                        viewport: { width, height },
-                    },
-                },
-            );
-            renderer.draw(particles, dt, TRAIL);
-            drawOverlay(settings, now);
-
-            if (statsSince === 0) {
-                statsSince = now;
-            }
-
-            statsFrames += 1;
-
-            const statsElapsed = now - statsSince;
-
-            if (statsElapsed >= STATS_INTERVAL_MS) {
-                emitStats({
-                    fps: (statsFrames * 1000) / statsElapsed,
-                    frameMs: statsElapsed / statsFrames,
-                    width,
-                    height,
-                    dpr,
-                    pixelWidth: canvas.width,
-                    pixelHeight: canvas.height,
-                    engine: 'cpu',
-                    renderer: 'canvas2d',
-                    presetId: NOISE_FIELD_PRESET.id,
-                    trail: TRAIL,
-                    particles: particles.length,
-                    capacity: PARTICLE_CAPACITY,
-                    pointer: pointer === null ? null : { x: pointer.x, y: pointer.y },
-                });
-                statsSince = now;
-                statsFrames = 0;
-            }
-
-            frameId = window.requestAnimationFrame(tick);
-        };
-
-        const observer = new ResizeObserver(resize);
-
-        observer.observe(canvas);
-        resize();
-        frameId = window.requestAnimationFrame(tick);
-
-        return () => {
-            window.cancelAnimationFrame(frameId);
-            observer.disconnect();
-            renderer.dispose();
-            canvas.removeEventListener('pointermove', handlePointerMove);
-            canvas.removeEventListener('pointerleave', handlePointerLeave);
-            canvas.removeEventListener('pointerdown', handlePointerDown);
-        };
-    }, []);
+    const { canvasRef } = useParticleCanvas({
+        preset: NOISE_FIELD_PRESET,
+        overrides: {
+            forces: { drag },
+            field,
+        },
+        burstCount: burstSize,
+        onStats: setStats,
+        onFrame: drawOverlay,
+    });
 
     return (
         <div style={{ position: 'relative', width: '100%', height: '100%' }}>

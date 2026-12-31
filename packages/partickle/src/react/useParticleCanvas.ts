@@ -3,7 +3,7 @@ import type { RefObject } from 'react';
 
 import type { ParticleOverrides, PresetDefinition } from '../core/preset';
 import { resolveParticleFields } from '../core/preset';
-import type { Point } from '../core/types';
+import type { Point, Viewport } from '../core/types';
 import { createCpuParticleEngine } from '../engine/cpu/cpuParticleEngine';
 import { createGpuParticleEngine } from '../engine/gpu/gpuParticleEngine';
 import type { EngineKind, ParticleEngine } from '../engine/types';
@@ -30,6 +30,13 @@ export interface ParticleStats {
     readonly pointer: Point | null;
 }
 
+export interface ParticleFrame {
+    readonly time: number;
+    readonly dt: number;
+    readonly viewport: Viewport;
+    readonly dpr: number;
+}
+
 export interface ParticleCanvasOptions {
     readonly preset: PresetDefinition;
     readonly overrides?: ParticleOverrides;
@@ -37,6 +44,7 @@ export interface ParticleCanvasOptions {
     readonly renderer?: RendererKind;
     readonly engine?: EngineKind;
     readonly onStats?: (stats: ParticleStats) => void;
+    readonly onFrame?: (frame: ParticleFrame) => void;
 }
 
 export interface ParticleCanvasApi {
@@ -50,6 +58,9 @@ export function useParticleCanvas(options: ParticleCanvasOptions): ParticleCanva
     const readOptions = useEffectEvent(() => options);
     const emitStats = useEffectEvent((stats: ParticleStats) => {
         options.onStats?.(stats);
+    });
+    const emitFrame = useEffectEvent((frame: ParticleFrame) => {
+        options.onFrame?.(frame);
     });
     const rendererKind = options.renderer ?? 'canvas2d';
     const engineKind = options.engine ?? 'cpu';
@@ -70,6 +81,7 @@ export function useParticleCanvas(options: ParticleCanvasOptions): ParticleCanva
         let height = 0;
         let frameId = 0;
         let lastTime = 0;
+        let elapsed = 0;
         let activePreset: PresetDefinition | null = null;
         let pointer: Point | null = null;
         let currentDpr = 1;
@@ -79,6 +91,7 @@ export function useParticleCanvas(options: ParticleCanvasOptions): ParticleCanva
         const ensurePreset = (preset: PresetDefinition) => {
             if (preset !== activePreset) {
                 activePreset = preset;
+                elapsed = 0;
                 engine.setPreset(preset);
             }
         };
@@ -155,9 +168,16 @@ export function useParticleCanvas(options: ParticleCanvasOptions): ParticleCanva
             const dt = lastTime === 0 ? 0 : Math.min((now - lastTime) / 1000, MAX_DT);
 
             lastTime = now;
+            elapsed += dt;
 
             engine.advance(dt, { width, height }, { ...overrides, pointer });
             engine.draw();
+            emitFrame({
+                time: elapsed,
+                dt,
+                viewport: { width, height },
+                dpr: currentDpr,
+            });
 
             if (statsSince === 0) {
                 statsSince = now;
