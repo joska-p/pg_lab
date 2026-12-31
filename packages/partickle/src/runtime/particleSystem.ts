@@ -23,7 +23,7 @@ export interface ParticleSystem {
     reset: () => void;
 }
 
-function withLifecycle(preset: PresetDefinition, particle: Particle): Particle {
+function applyLifecycle(preset: PresetDefinition, particle: Particle): Particle {
     if (resolveLifecycle(preset) === 'persistent') {
         return { ...particle, lifetime: Number.POSITIVE_INFINITY };
     }
@@ -40,7 +40,7 @@ function spawnPresetParticle(
     const originY = viewport.height * preset.originY;
     const particle = spawnFromEmitter(originX, originY, preset.emitter, rand);
 
-    return withLifecycle(preset, particle);
+    return applyLifecycle(preset, particle);
 }
 
 export function createParticleSystem(rand: () => number): ParticleSystem {
@@ -107,7 +107,7 @@ export function createParticleSystem(rand: () => number): ParticleSystem {
             const spawned = spawnBurst(origin, preset.emitter, Math.min(count, room), rand);
 
             for (const particle of spawned) {
-                particles.push(withLifecycle(preset, particle));
+                particles.push(applyLifecycle(preset, particle));
             }
         },
         reset() {

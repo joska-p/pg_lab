@@ -72,10 +72,14 @@ export function useParticleCanvas(
         let statsSince = 0;
         let statsFrames = 0;
 
-        const handlePointerMove = (event: PointerEvent) => {
+        const pointFromEvent = (event: PointerEvent): Point => {
             const rect = canvas.getBoundingClientRect();
 
-            pointer = { x: event.clientX - rect.left, y: event.clientY - rect.top };
+            return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+        };
+
+        const handlePointerMove = (event: PointerEvent) => {
+            pointer = pointFromEvent(event);
         };
 
         const handlePointerLeave = () => {
@@ -87,8 +91,7 @@ export function useParticleCanvas(
                 return;
             }
 
-            const rect = canvas.getBoundingClientRect();
-            const point = { x: event.clientX - rect.left, y: event.clientY - rect.top };
+            const point = pointFromEvent(event);
             const { burstCount = 0, overrides } = readOptions();
 
             pointer = point;
