@@ -1,8 +1,10 @@
 import type { Rgb } from '../../core/color';
 import { hexToRgb, sampleGradient } from '../../core/color';
+import { spawnBurst } from '../../core/emitter';
 import type { ForceField } from '../../core/forceField';
-import type { PresetDefinition } from '../../core/preset';
-import { computeCapacity, resolveParticleFields } from '../../core/preset';
+import type { Particle, ParticleLifecycle } from '../../core/particle';
+import type { PresetDefinition, ResolvedParticleFields } from '../../core/preset';
+import { resolveParticleFields } from '../../core/preset';
 import { trailFade } from '../../render/trailFade';
 import { createTrailTarget } from '../../render/webgl/trailTarget';
 import type { ParticleEngine } from '../types';
@@ -158,33 +160,17 @@ function buildGradient(stops: readonly Rgb[]): Uint8Array {
     return data;
 }
 
-function createInitialState(
-    capacity: number,
-    cycleDuration: number,
-    preset: PresetDefinition,
-    width: number,
-    height: number,
-    rand: () => number,
-): Float32Array {
+function createInitialState(capacity: number, emitRate: number, rand: () => number): Float32Array {
     const data = new Float32Array(capacity * FLOATS_PER_PARTICLE);
-    const originX = width * 0.5;
-    const originY = height * preset.originY;
-    const { emitter } = preset;
+    const spawnInterval = emitRate > 0 ? 1 / emitRate : 0;
 
     for (let i = 0; i < capacity; i += 1) {
-        const angle = emitter.angle + (rand() - 0.5) * emitter.spread;
-        const speed = emitter.speed.min + (emitter.speed.max - emitter.speed.min) * rand();
-        const lifetime =
-            emitter.lifetime.min + (emitter.lifetime.max - emitter.lifetime.min) * rand();
         const offset = i * FLOATS_PER_PARTICLE;
 
-        data[offset] = originX + (rand() - 0.5) * emitter.originSpreadX;
-        data[offset + 1] = originY;
-        data[offset + 2] = Math.cos(angle) * speed;
-        data[offset + 3] = Math.sin(angle) * speed;
-        data[offset + 4] = (i / capacity) * cycleDuration - cycleDuration;
-        data[offset + 5] = lifetime;
+        // meta.y = 0 marks the slot free; meta.w staggers continuous emission attempts.
+        data[offset + 5] = 0;
         data[offset + 6] = rand() * 4096;
+        data[offset + 7] = (i + 1) * spawnInterval;
     }
 
     return data;
@@ -225,6 +211,7 @@ export function createGpuParticleEngine(
         speed: gl.getUniformLocation(updateProgram, 'u_speed'),
         lifetime: gl.getUniformLocation(updateProgram, 'u_lifetime'),
         originSpreadX: gl.getUniformLocation(updateProgram, 'u_originSpreadX'),
+        lifecycle: gl.getUniformLocation(updateProgram, 'u_lifecycle'),
         time: gl.getUniformLocation(updateProgram, 'u_time'),
         pointer: gl.getUniformLocation(updateProgram, 'u_pointer'),
         pointerActive: gl.getUniformLocation(updateProgram, 'u_pointerActive'),
@@ -280,7 +267,6 @@ export function createGpuParticleEngine(
     let width = 0;
     let height = 0;
     let capacity = 0;
-    let cycleDuration = 1;
     let preset: PresetDefinition | null = null;
     let needsReset = false;
     let initialized = false;
@@ -288,7 +274,10 @@ export function createGpuParticleEngine(
     let elapsed = 0;
     let lastDt = 0;
     let lastTrail = 0;
+    let lastLifecycle: ParticleLifecycle = 'timed';
+    let emitAccumulator = 0;
     let activeEstimate = 0;
+    let stateScratch = new Float32Array(0);
     let readBuffer = stateBufferA;
     let writeBuffer = stateBufferB;
     let readUpdateVao = updateVaoA;
@@ -296,15 +285,11 @@ export function createGpuParticleEngine(
     let readRenderVao = renderVaoA;
     let writeRenderVao = renderVaoB;
 
-    const initializeState = () => {
-        if (preset === null || width === 0 || height === 0) {
-            return;
-        }
-
-        capacity = computeCapacity(preset);
-        cycleDuration = capacity / Math.max(preset.emitRate, 0.001);
+    const initializeState = (resolved: ResolvedParticleFields) => {
+        capacity = resolved.capacity;
         elapsed = 0;
-        const initial = createInitialState(capacity, cycleDuration, preset, width, height, rand);
+        lastLifecycle = resolved.lifecycle;
+        const initial = createInitialState(capacity, resolved.emitRate, rand);
 
         gl.bindBuffer(gl.ARRAY_BUFFER, stateBufferA);
         gl.bufferData(gl.ARRAY_BUFFER, initial, gl.DYNAMIC_COPY);
@@ -317,8 +302,67 @@ export function createGpuParticleEngine(
         writeUpdateVao = updateVaoB;
         readRenderVao = renderVaoA;
         writeRenderVao = renderVaoB;
+        stateScratch = new Float32Array(capacity * FLOATS_PER_PARTICLE);
+        emitAccumulator = 0;
+        activeEstimate = 0;
         initialized = true;
         needsReset = false;
+    };
+
+    const readState = (): Float32Array => {
+        gl.bindBuffer(gl.ARRAY_BUFFER, readBuffer);
+        gl.getBufferSubData(gl.ARRAY_BUFFER, 0, stateScratch);
+        gl.bindBuffer(gl.ARRAY_BUFFER, null);
+
+        return stateScratch;
+    };
+
+    const findActiveSlots = (state: Float32Array): { activeCount: number; freeSlots: number[] } => {
+        const freeSlots: number[] = [];
+        let activeCount = 0;
+
+        for (let slot = 0; slot < capacity; slot += 1) {
+            if (state[slot * FLOATS_PER_PARTICLE + 5] === 0) {
+                freeSlots.push(slot);
+            } else {
+                activeCount += 1;
+            }
+        }
+
+        return { activeCount, freeSlots };
+    };
+
+    const uploadParticles = (
+        particles: readonly Particle[],
+        freeSlots: readonly number[],
+        state: Float32Array,
+        lifecycle: ParticleLifecycle,
+    ) => {
+        const chunk = new Float32Array(FLOATS_PER_PARTICLE);
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, readBuffer);
+
+        for (const [index, particle] of particles.entries()) {
+            const slot = freeSlots[index];
+
+            if (slot === undefined) {
+                continue;
+            }
+
+            const offset = slot * FLOATS_PER_PARTICLE;
+
+            chunk[0] = particle.x;
+            chunk[1] = particle.y;
+            chunk[2] = particle.vx;
+            chunk[3] = particle.vy;
+            chunk[4] = 0;
+            chunk[5] = lifecycle === 'persistent' ? -1 : particle.lifetime;
+            chunk[6] = state[offset + 6] ?? 0;
+            chunk[7] = state[offset + 7] ?? 0;
+            gl.bufferSubData(gl.ARRAY_BUFFER, offset * 4, chunk);
+        }
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, null);
     };
 
     return {
@@ -332,6 +376,8 @@ export function createGpuParticleEngine(
         setPreset(nextPreset) {
             preset = nextPreset;
             needsReset = true;
+            initialized = false;
+            elapsed = 0;
             const pixels = buildGradient(nextPreset.stops);
 
             gl.bindTexture(gl.TEXTURE_2D, gradientTexture);
@@ -353,19 +399,17 @@ export function createGpuParticleEngine(
                 return elapsed;
             }
 
-            if (needsReset || !initialized) {
-                initializeState();
-            }
-
-            if (!initialized) {
-                return elapsed;
-            }
-
             const resolved = resolveParticleFields(preset, overrides);
+
+            if (needsReset || !initialized) {
+                initializeState(resolved);
+            }
+
             const { emitRate, forces, field } = resolved;
 
             lastDt = dt;
             lastTrail = resolved.trail;
+            lastLifecycle = resolved.lifecycle;
             const averageLifetime = (preset.emitter.lifetime.min + preset.emitter.lifetime.max) / 2;
 
             activeEstimate = Math.round(emitRate * averageLifetime);
@@ -373,6 +417,29 @@ export function createGpuParticleEngine(
             const pointer = overrides?.pointer ?? null;
 
             elapsed += dt;
+
+            if (resolved.lifecycle === 'persistent' && emitRate > 0) {
+                emitAccumulator += emitRate * dt;
+                const due = Math.floor(emitAccumulator);
+
+                emitAccumulator -= due;
+
+                if (due > 0) {
+                    const state = readState();
+                    const { freeSlots } = findActiveSlots(state);
+                    const particles = spawnBurst(
+                        {
+                            x: viewport.width * 0.5,
+                            y: viewport.height * preset.originY,
+                        },
+                        preset.emitter,
+                        Math.min(due, freeSlots.length),
+                        rand,
+                    );
+
+                    uploadParticles(particles, freeSlots, state, resolved.lifecycle);
+                }
+            }
 
             gl.useProgram(updateProgram);
             gl.uniform1f(updateUniforms.dt, dt);
@@ -383,7 +450,13 @@ export function createGpuParticleEngine(
             gl.uniform4fv(updateUniforms.forceSources, packForceSources(field));
             gl.uniform2f(updateUniforms.resolution, viewport.width, viewport.height);
             gl.uniform1f(updateUniforms.originY, preset.originY);
-            gl.uniform1f(updateUniforms.cycle, capacity / Math.max(emitRate, 0.001));
+            gl.uniform1f(
+                updateUniforms.cycle,
+                resolved.lifecycle === 'timed' && emitRate > 0
+                    ? capacity / Math.max(emitRate, 0.001)
+                    : 0,
+            );
+            gl.uniform1i(updateUniforms.lifecycle, resolved.lifecycle === 'persistent' ? 1 : 0);
             gl.uniform1f(updateUniforms.gravity, forces.gravity);
             gl.uniform1f(updateUniforms.drag, forces.drag);
             gl.uniform1f(updateUniforms.wind, forces.wind);
@@ -425,8 +498,27 @@ export function createGpuParticleEngine(
 
             return elapsed;
         },
-        burst() {
-            // GPU burst emission lands with the GPU parity work; the CPU path owns bursts for now.
+        burst(origin, count, overrides) {
+            if (disposed || preset === null) {
+                return;
+            }
+
+            const resolved = resolveParticleFields(preset, overrides);
+
+            if (needsReset || !initialized) {
+                initializeState(resolved);
+            }
+
+            if (count <= 0) {
+                return;
+            }
+
+            const state = readState();
+            const { activeCount, freeSlots } = findActiveSlots(state);
+            const room = Math.min(Math.max(0, resolved.capacity - activeCount), freeSlots.length);
+            const particles = spawnBurst(origin, preset.emitter, Math.min(count, room), rand);
+
+            uploadParticles(particles, freeSlots, state, resolved.lifecycle);
         },
         draw() {
             if (disposed || preset === null || !initialized) {
@@ -477,7 +569,20 @@ export function createGpuParticleEngine(
             gl.deleteProgram(renderProgram);
         },
         getStats() {
-            return { particles: activeEstimate, capacity: initialized ? capacity : null };
+            if (!initialized) {
+                return { particles: activeEstimate, capacity: null };
+            }
+
+            if (!disposed && lastLifecycle === 'persistent') {
+                const state = readState();
+
+                return {
+                    particles: findActiveSlots(state).activeCount,
+                    capacity,
+                };
+            }
+
+            return { particles: activeEstimate, capacity };
         },
     };
 }

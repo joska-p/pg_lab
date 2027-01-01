@@ -17,8 +17,11 @@ out vec4 v_color;
 void main() {
     float age = a_meta.x;
     float lifetime = a_meta.y;
-    bool alive = age >= 0.0 && age < lifetime;
-    float t = alive ? clamp(age / max(lifetime, 0.0001), 0.0, 1.0) : 1.0;
+    bool isPersistent = lifetime < 0.0;
+    bool alive = lifetime != 0.0 && (isPersistent || age < lifetime);
+    float t = alive
+            ? (isPersistent ? 0.5 : clamp(age / max(lifetime, 0.0001), 0.0, 1.0))
+            : 1.0;
     float alpha = alive ? sin(t * 3.14159265) * u_peakAlpha : 0.0;
     float radius = alive ? mix(u_startRadius, u_endRadius, t) : 0.0;
     vec3 color = textureLod(u_gradient, vec2(t, 0.5), 0.0).rgb;

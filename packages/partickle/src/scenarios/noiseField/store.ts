@@ -1,6 +1,12 @@
 import { create } from 'zustand';
 
 import { DEFAULT_NOISE_SCALE, DEFAULT_NOISE_SPEED } from '../../core/forceField';
+import type { EngineKind } from '../../engine/types';
+
+export const engineOptions = [
+    { value: 'cpu', label: 'CPU' },
+    { value: 'gpu', label: 'GPU' },
+] as const satisfies readonly { value: EngineKind; label: string }[];
 
 interface NoiseFieldState {
     noiseScale: number;
@@ -9,6 +15,7 @@ interface NoiseFieldState {
     drag: number;
     burstSize: number;
     showField: boolean;
+    engine: EngineKind;
 }
 
 const store = create<NoiseFieldState>(() => ({
@@ -18,6 +25,7 @@ const store = create<NoiseFieldState>(() => ({
     drag: 0.85,
     burstSize: 80,
     showField: true,
+    engine: 'cpu',
 }));
 
 export function useNoiseScale() {
@@ -66,4 +74,12 @@ export function useShowField() {
 
 export function setShowField(showField: boolean) {
     store.setState({ showField });
+}
+
+export function useEngine() {
+    return store((state) => state.engine);
+}
+
+export function setEngine(engine: EngineKind) {
+    store.setState({ engine });
 }

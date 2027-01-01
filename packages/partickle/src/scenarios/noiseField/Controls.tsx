@@ -1,16 +1,20 @@
 import { Checkbox } from '@repo/ui/components/Checkbox';
+import { Segmented } from '@repo/ui/components/Segmented';
 import { Slider } from '@repo/ui/components/Slider';
 import { Text } from '@repo/ui/components/Text';
 
 import {
+    engineOptions,
     setBurstSize,
     setDrag,
+    setEngine,
     setNoiseScale,
     setNoiseSpeed,
     setShowField,
     setStrength,
     useBurstSize,
     useDrag,
+    useEngine,
     useNoiseScale,
     useNoiseSpeed,
     useShowField,
@@ -24,6 +28,7 @@ export function Controls() {
     const drag = useDrag();
     const burstSize = useBurstSize();
     const showField = useShowField();
+    const engine = useEngine();
 
     return (
         <>
@@ -79,6 +84,12 @@ export function Controls() {
                 label="Afficher le champ"
                 checked={showField}
                 onCheckedChange={setShowField}
+            />
+            <Segmented
+                label="Moteur"
+                options={engineOptions}
+                value={engine}
+                onValueChange={setEngine}
             />
         </>
     );

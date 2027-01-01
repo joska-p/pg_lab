@@ -10,6 +10,7 @@ import { NOISE_FIELD_PRESET } from './preset';
 import {
     useBurstSize,
     useDrag,
+    useEngine,
     useNoiseScale,
     useNoiseSpeed,
     useShowField,
@@ -26,6 +27,7 @@ export function Scene() {
     const drag = useDrag();
     const burstSize = useBurstSize();
     const showField = useShowField();
+    const engine = useEngine();
 
     const noise = { scale: noiseScale, speed: noiseSpeed, strength };
     const field: ForceField = [{ kind: 'noise', ...noise }];
@@ -54,6 +56,7 @@ export function Scene() {
             field,
         },
         burstCount: burstSize,
+        engine,
         onStats: setStats,
         onFrame: drawOverlay,
     });
@@ -61,6 +64,7 @@ export function Scene() {
     return (
         <div style={{ position: 'relative', width: '100%', height: '100%' }}>
             <canvas
+                key={engine}
                 ref={canvasRef}
                 style={{
                     position: 'absolute',

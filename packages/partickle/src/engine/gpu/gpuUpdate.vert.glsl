@@ -16,6 +16,7 @@ uniform float u_spread;
 uniform vec2 u_speed;
 uniform vec2 u_lifetime;
 uniform float u_originSpreadX;
+uniform int u_lifecycle;
 
 uniform float u_time;
 uniform vec2 u_pointer;
@@ -132,10 +133,19 @@ vec2 sampleNoiseForce(vec2 p, float scale, float speed, float strength) {
     return vec2(cos(angle), sin(angle)) * (magnitude * strength);
 }
 
+// Lifetime encoding in meta.y: 0 = free slot, < 0 = persistent, > 0 = timed lifetime.
+bool isAlive(vec4 meta) {
+    if (meta.y == 0.0) {
+        return false;
+    }
+
+    return meta.y < 0.0 || meta.x < meta.y;
+}
+
 void spawn(inout vec4 state, inout vec4 meta, float seed) {
     float angle = u_angle + (hash(seed + 17.0) - 0.5) * u_spread;
     float speed = mix(u_speed.x, u_speed.y, hash(seed + 41.0));
-    float lifetime = mix(u_lifetime.x, u_lifetime.y, hash(seed + 73.0));
+    float lifetime = u_lifecycle == 1 ? -1.0 : mix(u_lifetime.x, u_lifetime.y, hash(seed + 73.0));
 
     state = vec4(
             u_resolution.x * 0.5 + (hash(seed + 1.0) - 0.5) * u_originSpreadX,
@@ -143,7 +153,7 @@ void spawn(inout vec4 state, inout vec4 meta, float seed) {
             cos(angle) * speed,
             sin(angle) * speed
         );
-    meta = vec4(0.0, lifetime, seed, 0.0);
+    meta = vec4(0.0, lifetime, seed, meta.w);
 }
 
 vec2 fieldForce(vec2 p) {
@@ -184,23 +194,46 @@ vec2 fieldForce(vec2 p) {
 void main() {
     vec4 state = a_state;
     vec4 meta = a_meta;
-    float age = meta.x + u_dt;
     float seed = meta.z;
+    float spawnTimer = meta.w;
 
-    if (age >= u_cycle) {
-        age -= u_cycle;
-        seed = mod(seed + 1.0, 4096.0);
-        spawn(state, meta, seed);
+    if (u_cycle > 0.0) {
+        spawnTimer -= u_dt;
+
+        if (spawnTimer <= 0.0) {
+            if (!isAlive(meta)) {
+                seed = mod(seed + 1.0, 4096.0);
+                spawn(state, meta, seed);
+            }
+
+            float steps = floor(-spawnTimer / u_cycle) + 1.0;
+            spawnTimer += steps * u_cycle;
+        }
     }
-    meta.x = age;
 
-    if (age >= 0.0 && age < meta.y) {
+    meta.w = spawnTimer;
+
+    if (isAlive(meta)) {
         vec2 field = fieldForce(state.xy);
         float damping = exp(-u_drag * u_dt);
         state.z = state.z * damping + (u_wind + field.x) * u_dt;
         state.w = state.w * damping + (u_gravity + field.y) * u_dt;
         state.x += state.z * u_dt;
         state.y += state.w * u_dt;
+        meta.x += u_dt;
+
+        if (u_lifecycle == 1) {
+            if (
+                state.x < 0.0 ||
+                state.y < 0.0 ||
+                state.x > u_resolution.x ||
+                state.y > u_resolution.y
+            ) {
+                meta.y = 0.0;
+            }
+        } else if (meta.x >= meta.y) {
+            meta.y = 0.0;
+        }
     }
 
     v_state = state;
