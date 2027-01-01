@@ -42,7 +42,7 @@ export function createFieldOverlay(canvas: HTMLCanvasElement): FieldOverlay {
         context.setTransform(dpr, 0, 0, dpr, 0, 0);
         context.clearRect(0, 0, viewport.width, viewport.height);
 
-        if (config.strength <= 0) {
+        if (config.strength === 0) {
             return;
         }
 
@@ -55,7 +55,7 @@ export function createFieldOverlay(canvas: HTMLCanvasElement): FieldOverlay {
             for (let x = GRID_SPACING * 0.5; x < viewport.width; x += GRID_SPACING) {
                 const force = sampleNoiseForce(x, y, elapsedSeconds, config);
                 const magnitude = Math.hypot(force.x, force.y);
-                const normalized = Math.min(1, magnitude / config.strength);
+                const normalized = Math.min(1, magnitude / Math.abs(config.strength));
                 const angle = Math.atan2(force.y, force.x);
                 const length = maxLength * (0.25 + normalized * 0.75);
                 const dx = Math.cos(angle) * length;

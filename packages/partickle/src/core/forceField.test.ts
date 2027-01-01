@@ -16,6 +16,7 @@ describe('force field', () => {
         const sources: readonly ForceSource[] = [
             { kind: 'vortex', strength: 520, radius: 220 },
             { kind: 'flow', strength: 160, scale: 0.008, speed: 1.4 },
+            { kind: 'noise', strength: 720, scale: 0.0032, speed: 0.22 },
             { kind: 'pointer', strength: 760, radius: 220 },
         ];
         const combined = sampleForceField(sources, 120, 80, context);

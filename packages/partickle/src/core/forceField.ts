@@ -82,7 +82,11 @@ export function sampleForceField(
 
             fx += force.x;
             fy += force.y;
-        } else if (source.strength !== 0 && context.pointer !== null) {
+        } else if (source.kind === 'pointer') {
+            if (source.strength === 0 || context.pointer === null) {
+                continue;
+            }
+
             const dx = context.pointer.x - x;
             const dy = context.pointer.y - y;
             const distance = Math.hypot(dx, dy);

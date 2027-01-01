@@ -17,8 +17,11 @@ describe('cpu/gpu permutation parity', () => {
         }
 
         const expected = createPermutation(0x51f15e);
+        const entries = table.split(',');
 
-        table.split(',').forEach((entry, index) => {
+        expect(expected).toHaveLength(256);
+        expect(entries).toHaveLength(expected.length);
+        entries.forEach((entry, index) => {
             expect(Number.parseFloat(entry)).toBe(expected[index]);
         });
     });
@@ -40,6 +43,14 @@ describe('perlin noise', () => {
                 }
             }
         }
+    });
+
+    it('wraps coordinates modulo 256, including negative values', () => {
+        const x = 1.25;
+        const y = -2.5;
+        const z = 3.75;
+
+        expect(perlinNoise3D(x - 256, y + 256, z - 512)).toBe(perlinNoise3D(x, y, z));
     });
 
     it('varies smoothly between neighboring coordinates', () => {

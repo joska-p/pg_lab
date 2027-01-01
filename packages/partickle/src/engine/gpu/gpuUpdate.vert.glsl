@@ -22,6 +22,10 @@ uniform float u_time;
 uniform vec2 u_pointer;
 uniform float u_pointerActive;
 const int MAX_FORCE_SOURCES = 8;
+const int FORCE_KIND_VORTEX = 1;
+const int FORCE_KIND_FLOW = 2;
+const int FORCE_KIND_POINTER = 3;
+const int FORCE_KIND_NOISE = 4;
 uniform int u_forceCount;
 uniform vec4 u_forceSources[MAX_FORCE_SOURCES];
 
@@ -170,18 +174,18 @@ vec2 fieldForce(vec2 p) {
         int kind = int(source.x + 0.5);
         float strength = source.y;
 
-        if (kind == 1) {
+        if (kind == FORCE_KIND_VORTEX) {
             vec2 d = p - center;
             float dist = length(d);
             float falloff = max(0.0, 1.0 - dist / max(source.z, 1.0));
             force += vec2(-d.y, d.x) * (strength * falloff * falloff / max(dist, 1.0));
-        } else if (kind == 2) {
+        } else if (kind == FORCE_KIND_FLOW) {
             float a = p.x * source.z + u_time * source.w;
             float b = p.y * source.z + u_time * source.w * 0.7;
             force += -strength * vec2(sin(a) * sin(b), cos(a) * cos(b));
-        } else if (kind == 4) {
+        } else if (kind == FORCE_KIND_NOISE) {
             force += sampleNoiseForce(p, source.z, source.w, strength);
-        } else if (kind == 3 && u_pointerActive > 0.5) {
+        } else if (kind == FORCE_KIND_POINTER && u_pointerActive > 0.5) {
             vec2 pd = u_pointer - p;
             float pdist = length(pd);
             float pfalloff = max(0.0, 1.0 - pdist / max(source.z, 1.0));

@@ -21,6 +21,7 @@ const FLOATS_PER_PARTICLE = 8;
 const STRIDE = FLOATS_PER_PARTICLE * 4;
 const GRADIENT_STEPS = 64;
 const MAX_FORCE_SOURCES = 8;
+// Must match the FORCE_KIND_* constants in gpuUpdate.vert.glsl.
 const FORCE_SOURCE_KIND = {
     vortex: 1,
     flow: 2,
