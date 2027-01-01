@@ -5,11 +5,6 @@ import type { RendererKind } from '../../render/types';
 import type { PresetId } from './presets';
 import { DEFAULT_PRESET, getPreset } from './presets';
 
-export const engineOptions = [
-    { value: 'cpu', label: 'CPU' },
-    { value: 'gpu', label: 'GPU' },
-] as const satisfies readonly { value: EngineKind; label: string }[];
-
 export const rendererOptions = [
     { value: 'canvas2d', label: 'Canvas 2D' },
     { value: 'webgl', label: 'WebGL' },

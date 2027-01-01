@@ -3,11 +3,6 @@ import { create } from 'zustand';
 import { DEFAULT_NOISE_SCALE, DEFAULT_NOISE_SPEED } from '../../core/forceField';
 import type { EngineKind } from '../../engine/types';
 
-export const engineOptions = [
-    { value: 'cpu', label: 'CPU' },
-    { value: 'gpu', label: 'GPU' },
-] as const satisfies readonly { value: EngineKind; label: string }[];
-
 interface NoiseFieldState {
     noiseScale: number;
     noiseSpeed: number;

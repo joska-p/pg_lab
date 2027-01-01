@@ -134,12 +134,13 @@ vec2 sampleNoiseForce(vec2 p, float scale, float speed, float strength) {
 }
 
 // Lifetime encoding in meta.y: 0 = free slot, < 0 = persistent, > 0 = timed lifetime.
+// Timed slots with a negative age are pre-warmed but not yet on screen.
 bool isAlive(vec4 meta) {
     if (meta.y == 0.0) {
         return false;
     }
 
-    return meta.y < 0.0 || meta.x < meta.y;
+    return meta.y < 0.0 || (meta.x >= 0.0 && meta.x < meta.y);
 }
 
 void spawn(inout vec4 state, inout vec4 meta, float seed) {
@@ -191,38 +192,26 @@ vec2 fieldForce(vec2 p) {
     return force;
 }
 
+void integrate(inout vec4 state) {
+    vec2 field = fieldForce(state.xy);
+    float damping = exp(-u_drag * u_dt);
+    state.z = state.z * damping + (u_wind + field.x) * u_dt;
+    state.w = state.w * damping + (u_gravity + field.y) * u_dt;
+    state.x += state.z * u_dt;
+    state.y += state.w * u_dt;
+}
+
 void main() {
     vec4 state = a_state;
     vec4 meta = a_meta;
-    float seed = meta.z;
-    float spawnTimer = meta.w;
 
-    if (u_cycle > 0.0) {
-        spawnTimer -= u_dt;
+    if (u_lifecycle == 1) {
+        // Persistent particles live until they leave the viewport. Bursts and continuous
+        // emission place new particles into free slots from the CPU side.
+        if (isAlive(meta)) {
+            integrate(state);
+            meta.x += u_dt;
 
-        if (spawnTimer <= 0.0) {
-            if (!isAlive(meta)) {
-                seed = mod(seed + 1.0, 4096.0);
-                spawn(state, meta, seed);
-            }
-
-            float steps = floor(-spawnTimer / u_cycle) + 1.0;
-            spawnTimer += steps * u_cycle;
-        }
-    }
-
-    meta.w = spawnTimer;
-
-    if (isAlive(meta)) {
-        vec2 field = fieldForce(state.xy);
-        float damping = exp(-u_drag * u_dt);
-        state.z = state.z * damping + (u_wind + field.x) * u_dt;
-        state.w = state.w * damping + (u_gravity + field.y) * u_dt;
-        state.x += state.z * u_dt;
-        state.y += state.w * u_dt;
-        meta.x += u_dt;
-
-        if (u_lifecycle == 1) {
             if (
                 state.x < 0.0 ||
                 state.y < 0.0 ||
@@ -231,8 +220,19 @@ void main() {
             ) {
                 meta.y = 0.0;
             }
-        } else if (meta.x >= meta.y) {
-            meta.y = 0.0;
+        }
+    } else {
+        // Timed slots keep their original per-slot cycle, but refuse to respawn over a
+        // particle that is still alive.
+        meta.x += u_dt;
+
+        if (meta.x >= u_cycle && !isAlive(meta)) {
+            float seed = mod(meta.z + 1.0, 4096.0);
+            spawn(state, meta, seed);
+        }
+
+        if (isAlive(meta)) {
+            integrate(state);
         }
     }
 

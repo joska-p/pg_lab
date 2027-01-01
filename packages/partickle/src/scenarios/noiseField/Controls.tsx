@@ -3,8 +3,8 @@ import { Segmented } from '@repo/ui/components/Segmented';
 import { Slider } from '@repo/ui/components/Slider';
 import { Text } from '@repo/ui/components/Text';
 
+import { ENGINE_OPTIONS } from '../engineOptions';
 import {
-    engineOptions,
     setBurstSize,
     setDrag,
     setEngine,
@@ -87,7 +87,7 @@ export function Controls() {
             />
             <Segmented
                 label="Moteur"
-                options={engineOptions}
+                options={ENGINE_OPTIONS}
                 value={engine}
                 onValueChange={setEngine}
             />

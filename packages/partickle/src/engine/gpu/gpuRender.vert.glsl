@@ -18,7 +18,7 @@ void main() {
     float age = a_meta.x;
     float lifetime = a_meta.y;
     bool isPersistent = lifetime < 0.0;
-    bool alive = lifetime != 0.0 && (isPersistent || age < lifetime);
+    bool alive = lifetime != 0.0 && (isPersistent || (age >= 0.0 && age < lifetime));
     float t = alive
             ? (isPersistent ? 0.5 : clamp(age / max(lifetime, 0.0001), 0.0, 1.0))
             : 1.0;

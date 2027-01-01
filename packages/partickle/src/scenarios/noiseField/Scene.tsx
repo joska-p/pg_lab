@@ -64,6 +64,7 @@ export function Scene() {
     return (
         <div style={{ position: 'relative', width: '100%', height: '100%' }}>
             <canvas
+                // Switching context types requires a fresh canvas element.
                 key={engine}
                 ref={canvasRef}
                 style={{
