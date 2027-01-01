@@ -7,7 +7,7 @@ export interface NoiseForceConfig {
     readonly strength: number;
 }
 
-function requireByte(values: ArrayLike<number>, index: number): number {
+function requirePermutationValue(values: ArrayLike<number>, index: number): number {
     const value = values[index];
 
     if (value === undefined) {
@@ -24,8 +24,8 @@ export function createPermutation(seed: number): Uint8Array {
     for (let index = 255; index > 0; index -= 1) {
         state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
         const swapIndex = state % (index + 1);
-        const current = requireByte(values, index);
-        const swap = requireByte(values, swapIndex);
+        const current = requirePermutationValue(values, index);
+        const swap = requirePermutationValue(values, swapIndex);
 
         values[index] = swap;
         values[swapIndex] = current;
@@ -33,8 +33,8 @@ export function createPermutation(seed: number): Uint8Array {
 
     const permutation = new Uint8Array(256);
 
-    for (let index = 0; index < 256; index += 1) {
-        permutation[index] = requireByte(values, index);
+    for (const [index, value] of values.entries()) {
+        permutation[index] = value;
     }
 
     return permutation;
@@ -61,7 +61,7 @@ function gradient(hash: number, x: number, y: number, z: number): number {
 }
 
 function permute(index: number): number {
-    return requireByte(PERMUTATION, index & 255);
+    return requirePermutationValue(PERMUTATION, index & 255);
 }
 
 export function perlinNoise3D(x: number, y: number, z: number): number {

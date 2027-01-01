@@ -50,11 +50,11 @@ export function sampleForceField(
     let fy = 0;
 
     for (const source of field) {
-        if (source.kind === 'vortex') {
-            if (source.strength === 0) {
-                continue;
-            }
+        if (source.strength === 0) {
+            continue;
+        }
 
+        if (source.kind === 'vortex') {
             const dx = x - context.center.x;
             const dy = y - context.center.y;
             const distance = Math.hypot(dx, dy);
@@ -64,29 +64,17 @@ export function sampleForceField(
             fx += -dy * factor;
             fy += dx * factor;
         } else if (source.kind === 'flow') {
-            if (source.strength === 0) {
-                continue;
-            }
-
             const a = x * source.scale + context.time * source.speed;
             const b = y * source.scale + context.time * source.speed * 0.7;
 
             fx += -source.strength * Math.sin(a) * Math.sin(b);
             fy += -source.strength * Math.cos(a) * Math.cos(b);
         } else if (source.kind === 'noise') {
-            if (source.strength === 0) {
-                continue;
-            }
-
             const force = sampleNoiseForce(x, y, context.time, source);
 
             fx += force.x;
             fy += force.y;
-        } else if (source.kind === 'pointer') {
-            if (source.strength === 0 || context.pointer === null) {
-                continue;
-            }
-
+        } else if (source.kind === 'pointer' && context.pointer !== null) {
             const dx = context.pointer.x - x;
             const dy = context.pointer.y - y;
             const distance = Math.hypot(dx, dy);

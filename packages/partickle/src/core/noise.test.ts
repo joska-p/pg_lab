@@ -17,13 +17,10 @@ describe('cpu/gpu permutation parity', () => {
         }
 
         const expected = createPermutation(0x51f15e);
-        const entries = table.split(',');
+        const parsed = table.split(',').map((entry) => Number.parseFloat(entry));
 
         expect(expected).toHaveLength(256);
-        expect(entries).toHaveLength(expected.length);
-        entries.forEach((entry, index) => {
-            expect(Number.parseFloat(entry)).toBe(expected[index]);
-        });
+        expect(parsed).toEqual([...expected]);
     });
 });
 
